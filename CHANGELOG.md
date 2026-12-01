@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-01 (one switch for all news comments)
+
+### Added
+- **Comments can be switched off for the whole site in one click**, at the top of the Comments page or under Website modules as *Comments*. Switched off, every comment section disappears from the site at once and nobody can post, with no rebuild needed. Existing comments are kept and can still be moderated.
+- **Switching comments back on restores each post as it was.** A post's own "Allow comments" setting is kept while comments are off; the post editor simply hides it, since there is nothing to decide.
+- **A band that does not want comments at all** can leave the switch off. On an existing site it starts switched on, so nothing changes until someone switches it off.
+
 ## [Unreleased] — 2026-11-27 (news articles tell search engines their dates)
 
 ### Added

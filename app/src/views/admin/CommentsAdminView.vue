@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
 import AdminLayout from '@/components/admin/AdminLayout.vue'
 import CommentLimitForm from '@/components/admin/CommentLimitForm.vue'
+import CommentSwitchCard from '@/components/admin/CommentSwitchCard.vue'
 import { useAdminComments } from '@/composables/useAdminComments'
 import { useUiLang } from '@/composables/useUiLang'
 import { saveErrorMessage } from '@/api/client'
@@ -68,6 +69,7 @@ async function onDelete(c: AdminComment) {
       <h1 class="text-lg font-semibold mb-1" style="color:var(--c-e2e8f0);">{{ $t('content.comments.title') }}</h1>
       <p class="cm-lead">{{ $t('content.comments.lead') }}</p>
 
+      <CommentSwitchCard />
       <CommentLimitForm />
 
       <div v-if="query.isPending.value" class="state-msg">{{ $t('common.state.loading') }}</div>

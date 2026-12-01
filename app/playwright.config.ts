@@ -55,6 +55,10 @@ const POST_HIGHLIGHT_SPEC = /post-highlight\.spec\.ts/
 // spec (welcome-public) reads what it bakes, so they chain: admin, then public.
 const WELCOME_ADMIN_SPEC = /admin[\\/]welcome-screen\.spec\.ts/
 const WELCOME_PUBLIC_SPEC = /public[\\/]welcome-screen\.spec\.ts/
+// Switches news comments off site-wide, which every other comment spec would
+// trip over — so it runs alone and last: after the welcome chain and after
+// every leaf in WELCOME_AFTER, so a chain added there is waited for too.
+const COMMENTS_SWITCH_SPEC = /comments-switch\.spec\.ts/
 // Every chain's final project. Both welcome specs stamp a campaign, so both
 // wait for all of these; a new chain's leaf joins this list, or it can run
 // while a stamped campaign re-arms its seeded visitors.
@@ -128,7 +132,7 @@ export default defineConfig({
         storageState: 'e2e/.auth/admin.json',
       },
       dependencies: ['setup'],
-      testIgnore: [...EPK_PUBLISHING_SPECS, ...MEMBER_PAGE_READERS, ABOUT_VISIBILITY_SPEC, LIST_PER_PAGE_SPEC, POST_HIGHLIGHT_SPEC, WELCOME_ADMIN_SPEC, WELCOME_PUBLIC_SPEC],
+      testIgnore: [...EPK_PUBLISHING_SPECS, ...MEMBER_PAGE_READERS, ABOUT_VISIBILITY_SPEC, LIST_PER_PAGE_SPEC, POST_HIGHLIGHT_SPEC, WELCOME_ADMIN_SPEC, WELCOME_PUBLIC_SPEC, COMMENTS_SWITCH_SPEC],
     },
     {
       name: 'welcome-admin',
@@ -148,6 +152,12 @@ export default defineConfig({
       // new campaign, which makes every other spec's seeded visitor due for the
       // welcome screen. So it waits for every chain's final project too.
       dependencies: ['welcome-admin', ...WELCOME_AFTER],
+    },
+    {
+      name: 'comments-switch',
+      testMatch: COMMENTS_SWITCH_SPEC,
+      use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/admin.json' },
+      dependencies: ['welcome-public', ...WELCOME_AFTER],
     },
     {
       name: 'list-per-page',

@@ -302,6 +302,8 @@ async function saveEdit(slug: string) {
       <div
         v-for="(mod, i) in localModules"
         :key="mod.slug"
+        :data-testid="`module-row-${mod.slug}`"
+        :data-enabled="mod.enabled"
         class="rounded-card border bg-zinc-900 transition-colors select-none overflow-hidden"
         :class="{
           'border-zinc-700': mod.enabled,

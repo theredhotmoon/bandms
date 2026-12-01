@@ -37,8 +37,10 @@ export interface ModuleSettingField {
  * `footer` and `site` have no route at all; `home` and `privacy` have one, but
  * it is fixed (`/{lang}`, `/{lang}/privacy`). For all four a URL slug and a
  * per-page count would be inputs that do nothing, so the admin hides them.
+ * `welcome` and `comments` are switches with no page of their own — `comments`
+ * is the site-wide switch for news comments (also on the Comments page).
  */
-export const NON_PAGE_MODULES = new Set(['footer', 'site', 'home', 'privacy', 'welcome'])
+export const NON_PAGE_MODULES = new Set(['footer', 'site', 'home', 'privacy', 'welcome', 'comments'])
 
 /**
  * Rows whose `enabled` flag the public build ignores — there is no homepage

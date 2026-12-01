@@ -43,11 +43,11 @@ it('returns the baseline modules when nothing else is registered', function () {
     $this->getJson('/api/site-config')
         ->assertOk()
         // Keyed in sort_order: contact (11), about (12), home (89), footer (90),
-        // privacy (91), site (92), welcome (93).
+        // privacy (91), site (92), welcome (93), comments (94).
         ->assertJsonPath('modules', [
             'contact' => true, 'about' => true, 'home' => true,
             'footer' => true, 'privacy' => true, 'site' => true,
-            'welcome' => false,
+            'welcome' => false, 'comments' => true,
         ]);
 });
 
@@ -92,10 +92,10 @@ it('returns all modules and auto_rebuild for admin', function () {
     SiteSetting::create(['key' => 'auto_rebuild', 'value' => 'false']);
 
     // concerts (1), then the migrated baseline modules in sort_order:
-    // contact (11), about (12), home (89), footer (90), privacy (91), site (92), welcome (93).
+    // contact (11), about (12), home (89), footer (90), privacy (91), site (92), welcome (93), comments (94).
     $this->getJson('/api/admin/modules')
         ->assertOk()
-        ->assertJsonCount(8, 'data')
+        ->assertJsonCount(9, 'data')
         ->assertJsonPath('data.0.slug', 'concerts')
         ->assertJsonPath('data.1.slug', 'contact')
         ->assertJsonPath('data.2.slug', 'about')
@@ -104,6 +104,7 @@ it('returns all modules and auto_rebuild for admin', function () {
         ->assertJsonPath('data.5.slug', 'privacy')
         ->assertJsonPath('data.6.slug', 'site')
         ->assertJsonPath('data.7.slug', 'welcome')
+        ->assertJsonPath('data.8.slug', 'comments')
         ->assertJsonPath('auto_rebuild', false);
 });
 

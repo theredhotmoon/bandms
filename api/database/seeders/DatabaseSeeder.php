@@ -67,6 +67,9 @@ class DatabaseSeeder extends Seeder
             // which is all of them. Editing these values changes nothing;
             // /pl/kontakt is set by that migration and its custom_slug backfill.
             ['slug' => 'contact',    'display_name' => 'Contact',    'sort_order' => 11, 'custom_name' => json_encode(['pl' => 'Kontakt']), 'custom_slug' => json_encode(['en' => 'contact', 'pl' => 'kontakt']), 'content_width' => 'limited'],
+            // Same belt and braces: 2026_12_01_000001_add_comments_website_module
+            // creates it, enabled. The site-wide switch for news comments.
+            ['slug' => 'comments',   'display_name' => 'Comments',   'sort_order' => 94, 'custom_name' => json_encode(['pl' => 'Komentarze'])],
         ];
 
         DB::table('website_modules')->insertOrIgnore(self::uniformRows($modules, $defaults));

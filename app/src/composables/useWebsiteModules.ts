@@ -6,6 +6,7 @@ import {
   reorderModules,
 } from '@/api/website-modules'
 import { useAuth } from './useAuth'
+import { COMMENT_SWITCH_KEY } from './useCommentSwitch'
 import type { WebsiteModuleSettingsPayload } from '@/types/website-module'
 
 export function useWebsiteModules() {
@@ -21,7 +22,11 @@ export function useWebsiteModules() {
   const toggleModule = useMutation({
     mutationFn: ({ slug, enabled }: { slug: string; enabled: boolean }) =>
       updateModule(token.value!, slug, enabled),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['website-modules'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['website-modules'] })
+      // The `comments` row is also the Comments page's switch (useCommentSwitch).
+      queryClient.invalidateQueries({ queryKey: COMMENT_SWITCH_KEY })
+    },
   })
 
   const updateSettings = useMutation({
