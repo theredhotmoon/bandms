@@ -8,6 +8,7 @@ use App\Models\FanAccount;
 use App\Models\Post;
 use App\Models\PostComment;
 use App\Support\CommentSettings;
+use App\Support\CommentSwitch;
 use App\Support\DisplayName;
 use App\Support\FanSession;
 use Illuminate\Http\JsonResponse;
@@ -32,7 +33,9 @@ class PostCommentController extends Controller
     {
         abort_if($post->published_at === null, 404);
 
-        if (! $post->comments_enabled) {
+        // The island hides itself on `enabled: false`, so the site-wide switch
+        // takes effect on the next page view — no rebuild needed.
+        if (! $this->open($post)) {
             return response()->json(['data' => [], 'enabled' => false]);
         }
 
@@ -54,7 +57,7 @@ class PostCommentController extends Controller
         $fan = $request->attributes->get('fan');
 
         abort_if($post->published_at === null, 404);
-        abort_if(! $post->comments_enabled, 403, __('api.fan.comments_disabled'));
+        abort_if(! $this->open($post), 403, __('api.fan.comments_disabled'));
         abort_if($fan->isCommentBlocked(), 403, __('api.fan.comments_blocked'));
 
         // The band's own limit, per fan account (CommentSettings). `code` is
@@ -142,5 +145,11 @@ class PostCommentController extends Controller
             Cache::forget(SendCommentDigest::marker($comment->post_id));
             Log::warning("New-comment mail for comment {$comment->id} failed: {$e->getMessage()}");
         }
+    }
+
+    /** The site-wide switch AND the post's own flag (App\Support\CommentSwitch). */
+    private function open(Post $post): bool
+    {
+        return $post->comments_enabled && CommentSwitch::on();
     }
 }

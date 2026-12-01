@@ -10,6 +10,7 @@ import PostPreviewLink from '@/components/admin/PostPreviewLink.vue'
 import { useDirtyGuard, useModalGuard } from '@/composables/useDirtyGuard'
 import { useContentLocales } from '@/composables/useContentLocales'
 import { useAuth } from '@/composables/useAuth'
+import { useCommentSwitch } from '@/composables/useCommentSwitch'
 import { uploadPostImage } from '@/api/posts'
 import { LOCALES, bagFrom, bagHasText, compactBag, emptyBag, shortLabel, slugPayload, type Lang } from '@/locales'
 import { VISIBLE_LOCALES, loadLocaleView, saveLocaleView, visibleFor, type LocaleView } from '@/utils/editorLocales'
@@ -46,6 +47,9 @@ const props = defineProps<{
 const emit = defineEmits<{ submit: [PostPayload]; cancel: [] }>()
 
 const { order: contentLocales } = useContentLocales()
+// Off site-wide, a post has nothing to decide: the box is hidden, but its
+// stored value still rides the save, so switching back on restores it.
+const { enabled: commentsOn } = useCommentSwitch()
 const { token } = useAuth()
 const uploadImage = (file: File) => uploadPostImage(token.value!, file)
 
@@ -302,7 +306,7 @@ async function submit() {
           <p v-if="errors?.published_at" class="field-error">{{ errors.published_at[0] }}</p>
         </div>
 
-        <div>
+        <div v-if="commentsOn">
           <label class="pf-comments-toggle">
             <input v-model="form.comments_enabled" type="checkbox" data-testid="post-comments-enabled" />
             <span>

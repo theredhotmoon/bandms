@@ -331,6 +331,15 @@ welcome specs stamp it too, and put the original value back in `afterAll`
 `curl -s localhost:8081/api/site-config | grep -o '"campaign":[0-9]*'` against
 prod's before pushing.
 
+**So does the site-wide comments switch** — the `comments` row of
+`website_modules`, another content table. A push copies the local on/off onto
+production. A switch flipped on prod since your last pull is safe: that is a
+content change, so the push refuses until you pull it. The risk is a local
+value: `comments-switch.spec.ts` turns comments off and back on in `afterAll`,
+so a run that died in between leaves the dev row off. Check
+`curl -s localhost:8081/api/site-config | grep -o '"comments":[a-z]*'` against
+prod's before pushing.
+
 **Only `storage/app/public` ever moves.** The rest of `storage/` holds
 Passport's `oauth-*.key`; replacing it would log out every user on that side.
 

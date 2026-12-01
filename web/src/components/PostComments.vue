@@ -41,13 +41,21 @@ const props = defineProps<{
   /** This post's own path — where the sign-in link brings the fan back to. */
   returnPath: string
   copy: PostCommentsCopy
+  /**
+   * What the build knew of the site-wide `comments` switch. Built while it was
+   * off, the section starts hidden — no form baked for crawlers, no flash — and
+   * still asks the API, so switching back on needs no rebuild.
+   */
+  initiallyEnabled?: boolean
 }>()
 
 const comments = ref<PostComment[]>([])
 const loaded = ref(false)
-// The post was baked with comments on; the API has the last word, so a post
-// switched off since the last build shows nothing rather than a dead form.
-const enabled = ref(true)
+// The build's guess (the post's own flag gates the mount; the site-wide switch
+// arrives as initiallyEnabled). The API has the last word on both, so a post or
+// site switched off since the last build shows nothing rather than a dead form,
+// and one switched back on shows its comments again.
+const enabled = ref(props.initiallyEnabled !== false)
 
 const token = ref<string | null>(null)
 const fan = ref<FanProfile | null>(null)
@@ -241,6 +249,10 @@ function signOut() {
 </script>
 
 <template>
+  <!-- Always rendered: `client:visible` watches the island's first element, and
+       <astro-island> is display: contents, so a section that starts hidden
+       would leave nothing to watch and the island would never ask the API. -->
+  <div class="pc-root">
   <section v-if="enabled" class="pc" data-testid="post-comments" :data-loaded="loaded">
     <h2 class="pc-title">
       {{ copy.title }}<span v-if="comments.length" class="pc-count" data-testid="comment-count"> ({{ comments.length }})</span>
@@ -306,6 +318,7 @@ function signOut() {
 
     <p v-if="error" class="pc-error" role="alert" data-testid="comment-error">{{ error }}</p>
   </section>
+  </div>
 </template>
 
 <style scoped>

@@ -119,6 +119,15 @@ export default {
     blockedDone: 'Fan blocked — their comments are no longer shown',
     unblockedDone: 'Fan unblocked — their comments are shown again',
     deletedDone: 'Comment deleted',
+    switch: {
+      title: 'Comments on the site',
+      label: 'Fans can comment under news posts',
+      hint: 'Switched off, every comment section disappears from the site at once and nobody can post. Each post keeps its own setting, so switching back on restores them as they were. The same switch is under Website modules.',
+      offNotice: 'Comments are hidden everywhere on the site. Existing comments are kept and can still be moderated below.',
+      onDone: 'Comments switched on',
+      offDone: 'Comments switched off on the whole site',
+      loadFailed: 'Failed to load whether comments are on.',
+    },
     limit: {
       title: 'Limit per fan',
       sentenceStart: 'One fan may post at most',

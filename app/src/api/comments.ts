@@ -40,6 +40,12 @@ export async function saveCommentLimit(token: string, limit: CommentLimit): Prom
   return (await handleResponse<{ data: CommentLimit }>(res)).data
 }
 
+/** Whether news comments are on site-wide. Publishers may ask; only admins flip it (the `comments` module). */
+export async function fetchCommentSwitch(token: string): Promise<{ enabled: boolean }> {
+  const res = await fetch(`${API_BASE}/api/admin/comment-switch`, { headers: authHeaders(token) })
+  return handleResponse<{ enabled: boolean }>(res)
+}
+
 export async function setFanCommentsBlocked(token: string, fanId: number, blocked: boolean): Promise<void> {
   assertSafeId(fanId)
   const res = await fetch(`${API_BASE}/api/admin/fan-accounts/${fanId}/comments-block`, {

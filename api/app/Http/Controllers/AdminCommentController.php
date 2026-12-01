@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\FanAccount;
 use App\Models\PostComment;
 use App\Support\CommentSettings;
+use App\Support\CommentSwitch;
 use App\Support\Locales;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -61,6 +62,15 @@ class AdminCommentController extends Controller
             'id'                  => $fan->id,
             'comments_blocked_at' => $fan->comments_blocked_at,
         ]]);
+    }
+
+    // GET /api/admin/comment-switch — admin + publisher. The post editor hides
+    // its "allow comments" box while comments are off site-wide; publishers
+    // cannot read /api/admin/modules, so they ask here. Flipping it is the
+    // module toggle (PUT /api/admin/modules/comments), admin-only.
+    public function switch(): JsonResponse
+    {
+        return response()->json(['enabled' => CommentSwitch::on()]);
     }
 
     // GET /api/admin/comment-settings

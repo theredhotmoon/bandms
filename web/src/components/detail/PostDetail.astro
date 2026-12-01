@@ -282,8 +282,14 @@ const endClips = footClips(post.clips, post.blocks)
       </section>
     )}
 
-    <!-- ── COMMENTS: fetched and posted in the browser, never baked. `!== false`
-         so a post from an API that predates the switch still gets them. ── -->
+    <!-- ── COMMENTS: fetched and posted in the browser, never baked. Gated on
+         the post's own flag only (`!== false`, so an API that predates it still
+         shows them). The site-wide `comments` module is deliberately NOT a
+         build gate: the island asks the API, which answers for both switches,
+         so switching the site off and on again takes effect on the next page
+         view — a page built while it was off would otherwise have no island
+         left to switch back on. The build passes what it knew of the switch
+         as `initiallyEnabled`, so a page built while off bakes no form. ── -->
     {!preview && post.comments_enabled !== false && (
       <div class="ar-col" id="comments">
         <PostComments
@@ -292,6 +298,7 @@ const endClips = footClips(post.clips, post.blocks)
           lang={lang}
           returnPath={`/${lang}/${postsSection}/${postSlug(post, lang)}#comments`}
           copy={postCommentsCopy(siteConfig, lang)}
+          initiallyEnabled={siteConfig.modules?.comments !== false}
         />
       </div>
     )}

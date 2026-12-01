@@ -2204,6 +2204,31 @@ regardless (`enabled: false`, and a 403 on write), so a post switched off
 since the last build shows no block rather than a dead form. The page gates
 on `!== false`, for the same fail-open reason as the module map.
 
+**Above the post's flag sits a site-wide switch: the `comments` module.** A
+post takes comments only when `CommentSwitch::on()` (the `comments`
+`website_modules` row; a missing row counts as on) **and** its own
+`comments_enabled` are both true — `PostCommentController::open()` is the one
+check, for the list and the write. It is the band's brake for a spam wave and
+its setup choice for a site with no comments, so switching it off takes effect
+on the **next page view**, not the next build: the island hides itself on
+`enabled: false`. **The module is deliberately not a build gate** —
+`PostDetail` mounts the island on the post's own flag alone. Gating the build
+on it too was the first cut, and review caught the asymmetry: a rebuild while
+off baked every article without an island, so switching back on brought
+nothing back until someone rebuilt again (`comments-switch.spec.ts` pins it:
+off, rebuild, on). What the build knew is passed as the island's
+`initiallyEnabled`, so a page built while off bakes no form (no flash, nothing
+for crawlers) yet still asks and reappears when switched on — which needs the
+island's always-rendered `.pc-root`: `<astro-island>` is `display: contents`,
+so without a box `client:visible` would never fire. Off never writes a post's
+flag, so on again restores every post as it was, and the post editor hides its
+checkbox while off. A content push carries the switch — see `docs/prod-sync.md`. Admins flip it from Website modules or the top of the Comments page
+(`CommentSwitchCard`, `PUT /api/admin/modules/comments`); publishers edit
+posts but cannot read `/api/admin/modules`, so the editor asks
+`GET /api/admin/comment-switch` (`useCommentSwitch()`, fail-open while
+loading). `comments-switch.spec.ts` runs in its own Playwright project, last,
+because switching comments off would fail every other comment spec beside it.
+
 **"Verified" is the fan account** — the session `FanAuth` checks (link or password; see *Fan sign-in*).
 The island reads the `fan_token` / `fan` keys the SPA's `/account` page writes
 to `localStorage`; same origin behind Caddy, so one sign-in serves both. The

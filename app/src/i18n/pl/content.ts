@@ -119,6 +119,15 @@ export default {
     blockedDone: 'Fan zablokowany — jego komentarze nie są już wyświetlane',
     unblockedDone: 'Fan odblokowany — jego komentarze znów są widoczne',
     deletedDone: 'Komentarz usunięty',
+    switch: {
+      title: 'Komentarze na stronie',
+      label: 'Fani mogą komentować newsy',
+      hint: 'Po wyłączeniu wszystkie sekcje komentarzy od razu znikają ze strony i nikt nie może pisać. Każdy news zachowuje własne ustawienie, więc po ponownym włączeniu wszystko wraca jak było. Ten sam przełącznik jest w Modułach strony.',
+      offNotice: 'Komentarze są ukryte na całej stronie. Dotychczasowe komentarze zostają i nadal można je moderować poniżej.',
+      onDone: 'Komentarze włączone',
+      offDone: 'Komentarze wyłączone na całej stronie',
+      loadFailed: 'Nie udało się sprawdzić, czy komentarze są włączone.',
+    },
     limit: {
       title: 'Limit na fana',
       sentenceStart: 'Jeden fan może dodać najwyżej',

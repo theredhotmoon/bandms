@@ -342,6 +342,11 @@ Route::middleware('auth:api')->group(function () {
 
     // ── Publisher + Admin: posts ────────────────────────────────────────────
 
+    // Whether news comments are on site-wide — read by the post editor.
+    Route::get('/admin/comment-switch', [AdminCommentController::class, 'switch'])
+        ->middleware('role:admin,publisher')
+        ->name('api.admin.comment-switch.show');
+
     // The editor reads through these, not the public GETs, because the public
     // list and detail hide drafts (null published_at).
     Route::get('/admin/posts', [PostController::class, 'adminIndex'])
