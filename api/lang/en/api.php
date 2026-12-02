@@ -8,8 +8,8 @@ return [
     // Shown by an admin tab still running a bundle older than the API it saves to.
     'stale_admin'     => 'The admin panel was updated. Reload the page and save again.',
 
-    // A band member with no instrument and no role (BandMemberController).
-    'member_needs_part' => "Pick at least one instrument or describe the member's role.",
+    // A band member with no instrument (BandMemberController).
+    'member_needs_part' => 'Pick at least one instrument (vocals count).',
 
     // A draft cannot be pinned to the top of the News page — it is not public.
     'highlight_draft' => 'Publish the post before highlighting it.',

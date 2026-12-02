@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { useWebsiteModules } from '@/composables/useWebsiteModules'
 import { useBandProfile } from '@/composables/useBandProfile'
 import { memberPageBlocker, memberPageUrl } from '@/utils/memberPageUrl'
+import { memberInstrumentLine } from '@bandms/rider-core'
 import type { BandMember } from '@bandms/rider-core'
 
 /**
@@ -67,7 +68,8 @@ function printCard() {
   if (!url.value || !qrSvg.value) return
   const win = window.open('', '_blank', 'width=600,height=800')
   if (!win) return
-  const role = props.member.role ? `<p class="role">${escapeHtml(props.member.role)}</p>` : '' // i18n-ignore: print-card markup
+  const plays = memberInstrumentLine(props.member)
+  const role = plays ? `<p class="role">${escapeHtml(plays)}</p>` : '' // i18n-ignore: print-card markup
   win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(name.value)}</title>
 <style>
   @page { size: A6; margin: 8mm; }

@@ -12,6 +12,7 @@ import MemberPublicPage from '@/components/band-member/MemberPublicPage.vue'
 import { useBandMembers, useCreateBandMemberWithPhoto } from '@/composables/useBandMembers'
 import { useInstruments } from '@/composables/useInstruments'
 import { reportSaveError } from '@/utils/formErrors'
+import { memberInstrumentLine } from '@bandms/rider-core'
 import type { BandMember, BandMemberPayload } from '@bandms/rider-core'
 
 const { t } = useI18n()
@@ -174,8 +175,7 @@ async function confirmDelete() {
               </div>
               <div class="item-info">
                 <div class="item-name">{{ m.first_name }} {{ m.last_name }}</div>
-                <div v-if="m.role" class="item-role">{{ m.role }}</div>
-                <div v-if="m.instruments?.length" class="item-instrs">{{ m.instruments.map(i => i.name).join(', ') }}</div>
+                <div v-if="memberInstrumentLine(m)" class="item-role">{{ memberInstrumentLine(m) }}</div>
               </div>
             </div>
           </template>
@@ -201,7 +201,7 @@ async function confirmDelete() {
               </div>
               <div class="item-info">
                 <div class="item-name item-name--dim">{{ m.first_name }} {{ m.last_name }}</div>
-                <div v-if="m.role" class="item-role item-role--dim">{{ m.role }}</div>
+                <div v-if="memberInstrumentLine(m)" class="item-role item-role--dim">{{ memberInstrumentLine(m) }}</div>
               </div>
             </div>
           </template>
@@ -235,7 +235,7 @@ async function confirmDelete() {
               </div>
               <div>
                 <div class="topbar-name">{{ openMember.first_name }} {{ openMember.last_name }}</div>
-                <div v-if="openMember.role" class="topbar-role">{{ openMember.role }}</div>
+                <div v-if="memberInstrumentLine(openMember)" class="topbar-role">{{ memberInstrumentLine(openMember) }}</div>
               </div>
             </div>
             <button
@@ -422,7 +422,6 @@ async function confirmDelete() {
 .item-name--dim { color: var(--c-94a3b8); }
 .item-role  { font-size: var(--fs-2xs); color: var(--c-888888); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item-role--dim { color: var(--c-334155); }
-.item-instrs { font-size: var(--fs-2xs); color: var(--c-334155); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── Detail pane ──────────────────────────────────────────────────── */
 .detail-pane {

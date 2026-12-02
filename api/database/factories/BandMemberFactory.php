@@ -15,7 +15,6 @@ class BandMemberFactory extends Factory
             'profile_id' => 1,
             'first_name' => fake()->firstName(),
             'last_name'  => fake()->lastName(),
-            'role'       => fake()->randomElement(['Vocals', 'Guitar', 'Bass', 'Drums', 'Keyboard']),
             'is_current' => true,
             'sort_order' => 0,
             'can_login'  => false,

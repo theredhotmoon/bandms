@@ -1,15 +1,20 @@
 import { test, expect } from '@playwright/test'
 import { expectToast, closeModal, confirmDelete } from '../../fixtures/test-base'
+import { memberRequiredFields } from '../../fixtures/admin-api'
 
 test.use({ storageState: 'e2e/.auth/admin.json' })
 
 const FIRST_NAME = `E2E${Date.now()}`
 const LAST_NAME = 'Testmember'
 const EMAIL = `e2e${Date.now()}@bandms.test`
-const ROLE_INITIAL = 'Lead Vocals'
-const ROLE_UPDATED = 'Rhythm Guitar'
+// Every member plays something; the spec's own instrument, created once.
+const INSTRUMENT = 'E2E required instrument'
 
 test.describe.serial('Admin Band Members', () => {
+  test.beforeAll(async ({ request, baseURL }) => {
+    await memberRequiredFields(request, baseURL)
+  })
+
   test.beforeEach(async ({ page }) => {
     await page.goto('/admin/band-members')
     await page.waitForLoadState('networkidle')
@@ -41,28 +46,26 @@ test.describe.serial('Admin Band Members', () => {
     // email — required; placeholder "member@example.com"
     await modal.locator('input[placeholder="member@example.com"]').fill(EMAIL)
 
-    // role — optional; placeholder "Vocalist, Guitarist…"
-    const roleInput = modal.locator('input[placeholder*="Vocalist"]')
-    if (await roleInput.isVisible().catch(() => false)) {
-      await roleInput.fill(ROLE_INITIAL)
-    }
+    // A member needs an instrument: pick the main one.
+    // `.first()`: two workers seeding at once can each create the instrument.
+    await modal.locator('.main-inst-card').filter({ hasText: INSTRUMENT }).first().click()
 
     await modal.getByRole('button', { name: 'Add member' }).click()
 
     await expect(modal).not.toBeVisible({ timeout: 8000 })
     await expectToast(page, /member added/i)
 
-    // Member should appear as a sidebar item
-    await expect(
-      page.locator('.member-item').filter({ hasText: FIRST_NAME }),
-    ).toBeVisible({ timeout: 8000 })
+    // Member should appear as a sidebar item, described by what they play
+    const item = page.locator('.member-item').filter({ hasText: FIRST_NAME })
+    await expect(item).toBeVisible({ timeout: 8000 })
+    await expect(item.locator('.item-role')).toHaveText(INSTRUMENT)
   })
 
   // ---------------------------------------------------------------------------
   // 3. Edit member
   //    UI: click sidebar item → detail pane opens with BandMemberForm inline
   // ---------------------------------------------------------------------------
-  test('edit member: click sidebar item → change role → save → toast success', async ({ page }) => {
+  test('edit member: click sidebar item → save → toast success', async ({ page }) => {
     // Wait for the query to resolve (member-list only appears when query succeeds)
     await expect(page.locator('.member-list')).toBeVisible({ timeout: 20000 })
     const memberItem = page.locator('.member-item').filter({ hasText: FIRST_NAME })
@@ -76,11 +79,8 @@ test.describe.serial('Admin Band Members', () => {
       await emailInput.fill(EMAIL)
     }
 
-    const roleInput = page.locator('.tab-content').locator('input[placeholder*="Vocalist"]')
-    if (await roleInput.isVisible().catch(() => false)) {
-      await roleInput.clear()
-      await roleInput.fill(ROLE_UPDATED)
-    }
+    // There is no role field any more: the form describes a member by instruments.
+    await expect(page.locator('.tab-content').locator('input[placeholder*="Vocalist"]')).toHaveCount(0)
 
     await page.locator('.tab-content').getByRole('button', { name: 'Update member' }).click()
 
@@ -156,10 +156,10 @@ test.describe.serial('Admin Band Members', () => {
   })
 
   // ---------------------------------------------------------------------------
-  // 6b. A member needs an instrument or a role — the server's 422 is shown
+  // 6b. A member needs an instrument — the server's 422 is shown
   //     under the instruments, and nothing is created
   // ---------------------------------------------------------------------------
-  test('validation: no instrument and no role → error under instruments, modal stays open', async ({ page }) => {
+  test('validation: no instrument → error under instruments, modal stays open', async ({ page }) => {
     await page.locator('button.btn-new').click()
     const modal = page.locator('.modal-overlay')
     await expect(modal).toBeVisible()

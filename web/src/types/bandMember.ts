@@ -40,7 +40,6 @@ export interface BandMember {
   public_page?: boolean
   bio: string | null
   photo: string | null
-  role: string | null
   is_current: boolean
   joined_at: string | null
   /** Set for former members. */

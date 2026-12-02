@@ -141,3 +141,24 @@ it('does not sweep a fixture from the current run when seeding again', function 
     // Both are minutes old, so neither is in range — parallel workers stay safe.
     expect(DB::table('venues')->where('name', 'like', 'e2e-%')->count())->toBe(2);
 });
+
+// Every member an E2E spec seeds plays this instrument. Instruments are
+// content, so one left behind would reach production on a content push.
+it('removes the E2E member instrument and nothing else in the instrument list', function () {
+    $this->createProfile();
+    $e2e = \App\Models\Instrument::create(['name' => ['en' => 'E2E required instrument', 'pl' => 'E2E required instrument']]);
+    $real = \App\Models\Instrument::create(['name' => ['en' => 'Trombone', 'pl' => 'Puzon']]);
+    $member = \App\Models\BandMember::create([
+        'profile_id' => 1, 'first_name' => 'E2E', 'last_name' => 'Leftover', 'can_login' => false,
+        'main_instrument_id' => $e2e->id,
+    ]);
+    $member->instruments()->sync([$e2e->id, $real->id]);
+
+    $this->artisan('e2e:purge', ['--force' => true])->assertSuccessful();
+
+    expect(\App\Models\Instrument::find($e2e->id))->toBeNull()
+        ->and(\App\Models\Instrument::find($real->id))->not->toBeNull()
+        // The FKs, not the purge, let go of a member still holding it.
+        ->and($member->fresh()->main_instrument_id)->toBeNull()
+        ->and($member->fresh()->instruments->pluck('id')->all())->toBe([$real->id]);
+});

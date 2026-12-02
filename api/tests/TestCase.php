@@ -71,6 +71,18 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
+     * A band-member payload that passes the part rule: every member plays
+     * something, so it carries a main instrument. A test only spells out what
+     * it is about, and its own keys win.
+     */
+    protected function validMember(array $fields): array
+    {
+        return $fields + [
+            'main_instrument_id' => \App\Models\Instrument::create(['name' => 'Vocals', 'category' => 'Vocals'])->id,
+        ];
+    }
+
+    /**
      * Creates the singleton BandProfile at ID=1, which every band-profile
      * endpoint requires. Uses a raw DB insert to guarantee the ID regardless
      * of auto-increment state after prior transaction rollbacks.

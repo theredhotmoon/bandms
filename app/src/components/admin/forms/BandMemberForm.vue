@@ -33,7 +33,6 @@ const form = reactive({
   first_name: '',
   nickname: '',
   last_name: '',
-  role: '',
   photo: '',
   bio: '',
   is_current: true,
@@ -91,7 +90,6 @@ watch(
     form.first_name          = val?.first_name ?? ''
     form.nickname            = val?.nickname ?? ''
     form.last_name           = val?.last_name ?? ''
-    form.role                = val?.role ?? ''
     form.photo               = val?.photo ?? ''
     form.bio                 = val?.bio ?? ''
     form.is_current          = val?.is_current ?? true
@@ -148,7 +146,6 @@ function submit() {
     first_name:          form.first_name,
     nickname:            form.nickname || null,
     last_name:           form.last_name,
-    role:                form.role || null,
     bio:                 form.bio || null,
     public_page:         form.public_page,
     calendar_url:        form.calendar_url || null,
@@ -194,8 +191,8 @@ function submit() {
           </div>
         </div>
 
-        <!-- Role + Google Calendar in one row -->
-      <div class="grid gap-3" :class="selfEdit ? 'grid-cols-2' : 'grid-cols-3'">
+        <!-- Login email + Google Calendar in one row -->
+      <div class="grid gap-3" :class="selfEdit ? 'grid-cols-1' : 'grid-cols-2'">
           <div v-if="!selfEdit">
               <label class="field-label">{{ $t('band.members.form.email') }} <span style="color:var(--c-f87171);">*</span></label>
               <input v-model="form.login_email" type="email" required class="field-input" :placeholder="$t('band.members.form.emailPlaceholder')" />
@@ -205,11 +202,6 @@ function submit() {
             <label class="field-label">{{ $t('band.members.form.calendar') }} <span class="hint">{{ $t('band.members.form.optional') }}</span></label>
             <input v-model="form.calendar_url" class="field-input" :placeholder="$t('band.members.form.calendarPlaceholder')" />
             <p v-if="errors?.calendar_url" class="field-error">{{ errors.calendar_url[0] }}</p>
-          </div>
-          <div>
-              <label class="field-label">{{ $t('band.members.form.role') }}</label>
-              <input v-model="form.role" class="field-input" :placeholder="$t('band.members.form.rolePlaceholder')" />
-              <p v-if="errors?.role" class="field-error">{{ errors.role[0] }}</p>
           </div>
         </div>
 
@@ -369,7 +361,7 @@ function submit() {
             </label>
           </div>
           </template>
-          <!-- Outside the template: the rule "an instrument or a role" fails
+          <!-- Outside the template: the rule "every member plays something" fails
                hardest when the band has no instruments to pick. -->
           <p v-if="errors?.instrument_ids" class="field-error" data-testid="member-instruments-error">{{ errors.instrument_ids[0] }}</p>
 

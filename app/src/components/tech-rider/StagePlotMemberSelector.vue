@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { memberInstrumentLine } from '@bandms/rider-core'
 import type { BandMember } from '@bandms/rider-core'
 import type { GigLineup, GigRegularMember, GigTempMusician } from '@bandms/rider-core'
 
@@ -124,7 +125,7 @@ function initials(m: BandMember): string {
               {{ member.nickname ?? `${member.first_name} ${member.last_name}` }}
             </div>
             <div class="text-xs truncate" :class="isAvailable(member.id) ? 'text-zinc-400' : 'text-zinc-600'">
-              {{ member.role ?? $t('rider.lineup.musician') }}
+              {{ memberInstrumentLine(member) || $t('rider.lineup.musician') }}
             </div>
           </div>
 

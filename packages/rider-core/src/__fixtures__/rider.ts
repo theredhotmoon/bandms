@@ -114,7 +114,6 @@ export function member(over: Partial<RiderMember> = {}): RiderMember {
     first_name: 'Marek',
     last_name: 'Kowalski',
     nickname: null,
-    role: 'Drums',
     photo: null,
     is_current: true,
     main_instrument_id: null,

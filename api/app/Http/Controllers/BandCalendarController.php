@@ -297,7 +297,6 @@ class BandCalendarController extends Controller
                     'extendedProps' => [
                         'memberId'    => $member->id,
                         'memberName'  => $member->first_name . ' ' . $member->last_name,
-                        'memberRole'  => $member->role,
                         'description' => isset($vevent->DESCRIPTION) ? (string) $vevent->DESCRIPTION : null,
                     ],
                 ];

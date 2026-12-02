@@ -50,8 +50,7 @@ default_gear (JSON)
 **Calendar availability response:**
 ```
 data: {
-  date (YYYY-MM-DD), available (bool), total_members, busy_count,
-  busy_members[]: { id, name, role }
+  date (YYYY-MM-DD), available (bool), total_members, busy_count
 }
 ```
 
@@ -365,7 +364,7 @@ GET    /api/band-profile/member-setups            (all setups for all members)
 **Calendar events response:**
 ```
 data[]: { id, title, start (ISO/Y-m-d), end, allDay,
-          color, extendedProps: { memberId, memberName, memberRole, description } }
+          color, extendedProps: { memberId, memberName, description } }
 ```
 
 ### Band Logos (Admin)
@@ -536,7 +535,7 @@ POST/PUT/DELETE /api/venues/{venue}   (admin only)
 
 **About / Bio**: Switchable bio length (short → full), genre badges, social stats chips, formation_year + hometown, comparable_artists
 
-**Members grid**: Photo, name, role, instruments — current members prominent, former expandable
+**Members grid**: Photo, name, instruments (main first) — current members prominent, former expandable
 
 **Discography**: Cover grid, type filter (LP/EP/Single), release_date, streaming links, presale CTA for upcoming
 

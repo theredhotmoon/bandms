@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { expectToast } from '../../fixtures/test-base'
-import { adminHeaders, TEST_PNG } from '../../fixtures/admin-api'
+import { adminHeaders, memberRequiredFields, TEST_PNG } from '../../fixtures/admin-api'
 
 test.use({ storageState: 'e2e/.auth/admin.json' })
 
@@ -64,8 +64,10 @@ test.describe('Admin — relations panel creates its own records', () => {
     await discard(page, outer)
   })
 
-  test('post form: a band member created from the Band members section is listed and ticked', async ({ page }) => {
+  test('post form: a band member created from the Band members section is listed and ticked', async ({ page, request, baseURL }) => {
     const first = `E2EQuick${stamp.replace(/\W/g, '')}`
+    // Before the page loads, so the member form's instrument list holds it.
+    await memberRequiredFields(request, baseURL)
     await page.goto('/admin/posts')
     await page.getByRole('button', { name: '+ Add post' }).click()
     const outer = page.locator('.modal-overlay').nth(0)
@@ -79,8 +81,8 @@ test.describe('Admin — relations panel creates its own records', () => {
 
     await inner.locator('input[placeholder="Jane"]').fill(first)
     await inner.locator('input[placeholder="Smith"]').fill('Quickadd')
-    // A member needs an instrument or a role, or the save is a 422.
-    await inner.locator('input[placeholder*="Vocalist"]').fill('Vocals')
+    // A member needs an instrument, or the save is a 422 (created up top).
+    await inner.locator('.main-inst-card').filter({ hasText: 'E2E required instrument' }).first().click()
     await inner.locator('input[placeholder="member@example.com"]').fill(`e2e-quickadd-${stamp}@example.com`)
     const created = page.waitForResponse(r => r.url().endsWith('/api/band-profile/members') && r.request().method() === 'POST')
     await inner.getByRole('button', { name: 'Add member' }).click()

@@ -27,7 +27,7 @@ use Illuminate\Http\Request;
  * you want from a rendering change and never wanted from a data change.
  *
  * Only the members a placement actually references are frozen. A snapshot is
- * a public document: it carries display identity (name, role, photo,
+ * a public document: it carries display identity (name, photo,
  * instruments) and never the admin-only fields BandMemberResource exposes to
  * authenticated staff.
  */
@@ -75,7 +75,6 @@ class TechRiderSnapshotBuilder
                 'first_name' => $m->first_name,
                 'last_name'  => $m->last_name,
                 'nickname'   => $m->nickname,
-                'role'       => $m->role,
                 // Same host-stripping as BandMemberResource, so a snapshot taken
                 // behind one hostname still renders behind another.
                 'photo'      => $m->photo ? preg_replace('#^https?://[^/]+#', '', $m->photo) : null,

@@ -81,7 +81,7 @@ class BandMemberSetupController extends Controller
      */
     public function allSetups(): JsonResponse
     {
-        $setups = BandMemberSetup::with('member:id,first_name,last_name,role')
+        $setups = BandMemberSetup::with('member:id,first_name,last_name')
             ->orderBy('band_member_id')
             ->orderBy('updated_at', 'desc')
             ->get();
@@ -92,7 +92,6 @@ class BandMemberSetupController extends Controller
             return [
                 'member_id'    => $member->id,
                 'member_name'  => $member->first_name . ' ' . $member->last_name,
-                'member_role'  => $member->role,
                 'setups'       => BandMemberSetupResource::collection($group)->resolve(),
             ];
         })->values();

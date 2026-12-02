@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import { test, expect, searchTable } from '../../fixtures/test-base'
+import { memberRequiredFields } from '../../fixtures/admin-api'
 
 /**
  * "Who played on it" on a release, through the shared MemberPicker: two
@@ -25,7 +26,7 @@ const memberIds: number[] = []
 
 test.beforeEach(async ({ request, baseURL }) => {
   for (const first of ['Ania', 'Bartek']) {
-    const res = await request.post(`${baseURL}/api/band-profile/members`, { headers: headers(), data: { role: 'E2E', first_name: first, last_name: `Rec${stamp}` } })
+    const res = await request.post(`${baseURL}/api/band-profile/members`, { headers: headers(), data: { ...(await memberRequiredFields(request, baseURL)), first_name: first, last_name: `Rec${stamp}` } })
     expect(res.status(), await res.text()).toBe(201)
     memberIds.push((await res.json()).data.id)
   }

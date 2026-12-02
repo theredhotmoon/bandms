@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import { test, expect } from '../../fixtures/test-base'
+import { memberRequiredFields } from '../../fixtures/admin-api'
 
 /**
  * Tagging band members on a photo, from the album's photo grid. A photo can
@@ -33,7 +34,7 @@ test.beforeEach(async ({ request, baseURL }) => {
   for (const first of ['Ania', 'Bartek']) {
     const res = await request.post(`${baseURL}/api/band-profile/members`, {
       headers: headers(),
-      data: { role: 'E2E', first_name: first, last_name: `Tag${stamp}` },
+      data: { ...(await memberRequiredFields(request, baseURL)), first_name: first, last_name: `Tag${stamp}` },
     })
     expect(res.status(), await res.text()).toBe(201)
     memberIds.push((await res.json()).data.id)

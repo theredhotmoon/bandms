@@ -7,6 +7,7 @@ import PageHero from '@/components/PageHero.astro'
 import { resolveHeroImages } from '@/lib/heroImages'
 import Icon from '@/components/Icon.astro'
 import MemberGrid from '@/components/MemberGrid.vue'
+import { memberInstrumentNames } from '@bandms/rider-core'
 import MembersTimeline from '@/components/MembersTimeline.astro'
 import FaqSection from '@/components/sections/FaqSection.astro'
 import { getBandProfile, getMembers, getConcerts, getReleases, getSiteConfig } from '@/lib/cms'
@@ -120,11 +121,10 @@ const gridMembers = [...members]
     id: m.id,
     // Nickname sits between the names the way a stage name does.
     name: [m.first_name, m.nickname ? `“${m.nickname}”` : null, m.last_name].filter(Boolean).join(' '),
-    role: m.role ?? '',
     bio: m.bio,
     photoUrl: m.photo,
     isCurrent: m.is_current,
-    instruments: (m.instruments ?? []).map(i => i.name),
+    instruments: memberInstrumentNames(m),
     socials: (m.social_links ?? []).map(s => ({ platform: s.platform, url: s.url })),
     // Set only when the page is built; MemberGrid then links the card straight
     // to it, and opens the details modal otherwise.

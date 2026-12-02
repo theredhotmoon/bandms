@@ -27,12 +27,21 @@ class PurgeE2eFixtures extends Command
 {
     use ConfirmableTrait;
 
+    /**
+     * The instrument E2E specs give every member they seed, because a member
+     * must play something (memberRequiredFields() in app/e2e/fixtures). It is
+     * content: left behind, a `sync_db.py push --content` would put it in
+     * production's instrument picker. Members still holding it lose it to the
+     * FKs (pivot cascade, main instrument set null).
+     */
+    public const MEMBER_INSTRUMENT = 'E2E required instrument';
+
     protected $signature = 'e2e:purge
                             {--older-than=0 : Only remove fixtures created more than this many hours ago}
                             {--dry-run : Report what would be deleted without deleting it}
                             {--force : Skip the production confirmation}';
 
-    protected $description = 'Delete the venues, concerts, orders and tickets left behind by e2e:seed-ticket';
+    protected $description = 'Delete the venues, concerts, orders and tickets left behind by e2e:seed-ticket, and the E2E member instrument';
 
     public function handle(): int
     {
@@ -73,6 +82,7 @@ class PurgeE2eFixtures extends Command
             'orders' => self::stale(DB::table('orders')->where('email', 'like', 'e2e-%'), $cutoff)->count(),
             'fan accounts' => self::stale(DB::table('fan_accounts')->where('email', 'like', 'e2e-%'), $cutoff)->count(),
             'venues' => self::stale(DB::table('venues')->where('name', 'like', 'e2e-%'), $cutoff)->count(),
+            'instruments' => self::stale(self::memberInstruments(), $cutoff)->count(),
         ];
 
         // Reported separately because they are removed by the venue cascade, not
@@ -103,6 +113,8 @@ class PurgeE2eFixtures extends Command
                 // A ticket type created directly by an admin spec has no e2e
                 // venue above it to cascade from, so sweep those by name too.
                 self::stale(DB::table('concert_ticket_types')->where('name', 'like', 'e2e-%'), $cutoff)->delete();
+
+                self::stale(self::memberInstruments(), $cutoff)->delete();
             });
         }
 
@@ -116,6 +128,16 @@ class PurgeE2eFixtures extends Command
         $this->info(sprintf('%s %d row(s).', $dryRun ? 'Would delete' : 'Purged', array_sum($counts)));
 
         return self::SUCCESS;
+    }
+
+    /** Matched by every locale of its name, so a spec creating it in one locale is found too. */
+    private static function memberInstruments()
+    {
+        return DB::table('instruments')->where(function ($q) {
+            foreach (\App\Support\Locales::codes() as $locale) {
+                $q->orWhere("name->{$locale}", self::MEMBER_INSTRUMENT);
+            }
+        });
     }
 
     /** Applies the age filter, or no filter at all when none was asked for. */

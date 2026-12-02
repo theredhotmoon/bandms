@@ -2,6 +2,7 @@ import { anonymousVisitor } from '../../fixtures/visitor'
 import { test, expect, type APIRequestContext } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { failOnPageError } from '../../fixtures/page-errors'
+import { memberRequiredFields } from '../../fixtures/admin-api'
 
 /**
  * A member's page lists their own gear, with each item's type named in the
@@ -52,7 +53,7 @@ test.describe.serial('Public — member gear', () => {
     const res = await request.post(`${API}/api/band-profile/members`, {
       headers: headers(),
       data: {
-        role: 'E2E',
+        ...(await memberRequiredFields(request, API)),
         first_name: 'Gear',
         last_name: `Member${stamp}`,
         default_gear: [

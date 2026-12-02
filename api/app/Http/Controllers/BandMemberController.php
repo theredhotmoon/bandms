@@ -72,7 +72,6 @@ class BandMemberController extends Controller
             'last_name'               => ['required', 'string', 'max:255'],
             'bio'                     => ['nullable', 'string'],
             'photo'                   => ['nullable', 'string', 'max:1000'],
-            'role'                    => ['nullable', 'string', 'max:255'],
             'is_current'              => ['boolean'],
             // A member may switch their own page off; not stripped below.
             'public_page'             => ['boolean'],
@@ -144,7 +143,6 @@ class BandMemberController extends Controller
             'last_name'               => ['sometimes', 'required', 'string', 'max:255'],
             'bio'                     => ['nullable', 'string'],
             'photo'                   => ['nullable', 'string', 'max:1000'],
-            'role'                    => ['nullable', 'string', 'max:255'],
             'is_current'              => ['boolean'],
             // A member may switch their own page off; not stripped below.
             'public_page'             => ['boolean'],
@@ -212,9 +210,10 @@ class BandMemberController extends Controller
     }
 
     /**
-     * A band member plays something or has some other part in the band — a
-     * member with neither is never right, so it is refused like any other
-     * invalid field. Reported under `instrument_ids`, where the form shows it.
+     * Every band member plays something — vocals count — so a member with no
+     * instrument is refused like any other invalid field. Reported under
+     * `instrument_ids`, where the form shows it. (A free-text `role` used to
+     * count too; it only repeated the instruments, untranslated, and is gone.)
      *
      * `$member` is null on create. On update, a field the request did not send
      * keeps its stored value: `$request->has(...)` tells you which, and the
@@ -230,13 +229,10 @@ class BandMemberController extends Controller
         // not judged: a member stored before the rule existed must still be
         // able to change their bio through a partial update. (The admin form
         // and My Profile always send them, so they are judged.)
-        if ($member && ! $request->hasAny(['role', 'instrument_ids', 'main_instrument_id'])) {
+        if ($member && ! $request->hasAny(['instrument_ids', 'main_instrument_id'])) {
             return;
         }
 
-        $hasRole = $request->has('role')
-            ? $request->filled('role')
-            : filled($member?->role);
         $hasInstrument = $request->has('instrument_ids')
             ? count($request->input('instrument_ids') ?? []) > 0
             : (bool) $member?->instruments()->exists();
@@ -244,7 +240,7 @@ class BandMemberController extends Controller
             ? $request->filled('main_instrument_id')
             : filled($member?->main_instrument_id);
 
-        if (! $hasRole && ! $hasInstrument && ! $hasMain) {
+        if (! $hasInstrument && ! $hasMain) {
             throw ValidationException::withMessages(['instrument_ids' => __('api.member_needs_part')]);
         }
     }

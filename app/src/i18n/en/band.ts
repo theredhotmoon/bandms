@@ -443,8 +443,6 @@ export default {
       emailPlaceholder: "member{'@'}example.com",
       calendar: 'Google Calendar link',
       calendarPlaceholder: 'https://calendar.google.com/…',
-      role: 'Role',
-      rolePlaceholder: 'Vocalist, Guitarist…',
       bio: 'Bio',
       bioPlaceholder: 'Short biography…',
       photo: 'Photo',

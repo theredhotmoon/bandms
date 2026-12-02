@@ -75,24 +75,17 @@ export interface FacebookSyncResult {
   synced_at: string
 }
 
-export interface CalendarBusyMember {
-  id: number
-  name: string
-  role: string
-}
-
+/** Aggregate only: the endpoint stopped naming busy members (a private-calendar leak). */
 export interface CalendarAvailability {
   date: string
   available: boolean
   total_members: number
   busy_count: number
-  busy_members: CalendarBusyMember[]
 }
 
 export interface CalendarEventExtendedProps {
   memberId: number
   memberName: string
-  memberRole: string
   description: string | null
 }
 

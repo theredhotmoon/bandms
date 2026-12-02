@@ -20,7 +20,6 @@ class BandMemberResource extends JsonResource
             'public_page' => $this->public_page,
             'bio'        => $this->bio,
             'photo'      => $this->photo ? preg_replace('#^https?://[^/]+#', '', $this->photo) : null,
-            'role'       => $this->role,
             'is_current' => $this->is_current,
             'joined_at'  => $this->joined_at?->format('Y-m-d'),
             'quit_at'    => $this->quit_at?->format('Y-m-d'),

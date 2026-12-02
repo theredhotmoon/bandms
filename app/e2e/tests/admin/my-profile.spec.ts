@@ -23,7 +23,6 @@ const MEMBER_ROW = {
   first_name: 'Mia',
   nickname: null,
   last_name: 'Selfedit',
-  role: 'Bass',
   is_current: true,
   public_page: true,
   can_login: true,
@@ -63,7 +62,7 @@ async function openAsMember(page: Page): Promise<() => string | null> {
   await page.route('**/api/band-profile/members', (route) => route.fulfill({ json: { data: [MEMBER_ROW] } }))
   await page.route(`**/api/band-profile/members/${MEMBER_ID}`, (route) => {
     saved = route.request().postData() ?? ''
-    return route.fulfill({ json: { data: { ...MEMBER_ROW, role: 'Rhythm Guitar' } } })
+    return route.fulfill({ json: { data: { ...MEMBER_ROW, nickname: 'Rhythm' } } })
   })
 
   await page.goto('/admin/my-profile')
@@ -75,11 +74,11 @@ test.describe('My Profile', () => {
   test('a member with no login email on their row can save', async ({ page }) => {
     const savedBody = await openAsMember(page)
 
-    await page.locator('input[placeholder*="Vocalist"]').fill('Rhythm Guitar')
+    await page.locator('input[placeholder="JJ"]').fill('Rhythm')
     await page.getByRole('button', { name: 'Update member' }).click()
 
     await expectToast(page, 'Profile updated')
-    expect(savedBody()).toContain('Rhythm Guitar')
+    expect(savedBody()).toContain('Rhythm')
   })
 
   test('the member is not asked for a login email', async ({ page }) => {

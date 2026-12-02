@@ -96,28 +96,37 @@ describe('POST /api/band-profile/members', function () {
     it('creates a band member with required fields', function () {
         $this->actingAsAdmin();
 
-        $this->postJson('/api/band-profile/members', [
+        $this->postJson('/api/band-profile/members', $this->validMember([
             'first_name' => 'John',
             'last_name'  => 'Doe',
-            'role'       => 'Vocals', // a member needs an instrument or a role
-        ])->assertCreated()
+        ]))->assertCreated()
           ->assertJsonPath('data.first_name', 'John')
           ->assertJsonPath('data.last_name', 'Doe');
 
         $this->assertDatabaseHas('band_members', ['profile_id' => 1, 'first_name' => 'John', 'last_name' => 'Doe']);
     });
 
-    it('creates a member with nickname and role', function () {
+    it('creates a member with a nickname', function () {
         $this->actingAsAdmin();
 
-        $this->postJson('/api/band-profile/members', [
+        $this->postJson('/api/band-profile/members', $this->validMember([
             'first_name' => 'Jane',
             'nickname'   => 'JJ',
             'last_name'  => 'Smith',
+        ]))->assertCreated()
+          ->assertJsonPath('data.nickname', 'JJ');
+    });
+
+    // `role` was dropped: a member is described by their instruments.
+    it('sends no role and ignores one from an old client', function () {
+        $this->actingAsAdmin();
+
+        $this->postJson('/api/band-profile/members', $this->validMember([
+            'first_name' => 'Jane',
+            'last_name'  => 'Smith',
             'role'       => 'Vocals',
-        ])->assertCreated()
-          ->assertJsonPath('data.nickname', 'JJ')
-          ->assertJsonPath('data.role', 'Vocals');
+        ]))->assertCreated()
+          ->assertJsonMissingPath('data.role');
     });
 
     it('validates that first_name is required', function () {
@@ -139,14 +148,13 @@ describe('POST /api/band-profile/members', function () {
     it('creates a member with social links', function () {
         $this->actingAsAdmin();
 
-        $this->postJson('/api/band-profile/members', [
+        $this->postJson('/api/band-profile/members', $this->validMember([
             'first_name'   => 'John',
             'last_name'    => 'Doe',
-            'role'         => 'Vocals',
             'social_links' => [
                 ['platform' => 'instagram', 'url' => 'https://instagram.com/johndoe'],
             ],
-        ])->assertCreated()
+        ]))->assertCreated()
           ->assertJsonPath('data.social_links.0.platform', 'instagram')
           ->assertJsonPath('data.social_links.0.url', 'https://instagram.com/johndoe');
 
@@ -196,10 +204,8 @@ describe('PUT /api/band-profile/members/{member}', function () {
         $this->putJson("/api/band-profile/members/{$member->id}", [
             'first_name' => 'Jane',
             'last_name'  => 'Smith',
-            'role'       => 'Guitar',
         ])->assertSuccessful()
-          ->assertJsonPath('data.first_name', 'Jane')
-          ->assertJsonPath('data.role', 'Guitar');
+          ->assertJsonPath('data.first_name', 'Jane');
 
         $this->assertDatabaseHas('band_members', ['id' => $member->id, 'first_name' => 'Jane']);
     });
@@ -355,16 +361,16 @@ describe('PUT /api/band-profile/members/reorder', function () {
     });
 });
 
-// ── Every member plays something or has a role ───────────────────────────────
+// ── Every member plays something ─────────────────────────────────────────────
 
-describe('a member has an instrument or a role', function () {
+describe('a member has an instrument', function () {
     beforeEach(function () {
         $this->createProfile();
         $this->actingAsAdmin();
         $this->trumpet = \App\Models\Instrument::create(['name' => 'Trumpet', 'category' => 'Brass']);
     });
 
-    it('refuses a new member with neither', function () {
+    it('refuses a new member with no instrument', function () {
         $this->postJson('/api/band-profile/members', ['first_name' => 'No', 'last_name' => 'Part'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['instrument_ids']);
@@ -372,8 +378,10 @@ describe('a member has an instrument or a role', function () {
         $this->assertDatabaseMissing('band_members', ['first_name' => 'No']);
     });
 
-    it('refuses a role that is only whitespace', function () {
-        $this->postJson('/api/band-profile/members', ['first_name' => 'No', 'last_name' => 'Part', 'role' => '   '])
+    // A role used to count as a part. It no longer exists, so an old client
+    // sending one alone is refused like a member with nothing.
+    it('does not count a role sent by an old client', function () {
+        $this->postJson('/api/band-profile/members', ['first_name' => 'No', 'last_name' => 'Part', 'role' => 'Sound engineer'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['instrument_ids']);
     });
@@ -384,42 +392,30 @@ describe('a member has an instrument or a role', function () {
         ])->assertCreated();
     });
 
-    it('accepts a new member with only a role', function () {
-        $this->postJson('/api/band-profile/members', ['first_name' => 'Has', 'last_name' => 'Role', 'role' => 'Sound engineer'])
-            ->assertCreated();
-    });
+    it('refuses an update that clears every instrument', function () {
+        $member = BandMember::create(['profile_id' => 1, 'first_name' => 'A', 'last_name' => 'B', 'can_login' => false]);
+        $member->instruments()->sync([$this->trumpet->id]);
 
-    it('refuses an update that clears both', function () {
-        $member = BandMember::create(['profile_id' => 1, 'first_name' => 'A', 'last_name' => 'B', 'role' => 'Manager', 'can_login' => false]);
-
-        $this->putJson("/api/band-profile/members/{$member->id}", ['role' => null, 'instrument_ids' => []])
+        $this->putJson("/api/band-profile/members/{$member->id}", ['instrument_ids' => []])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['instrument_ids']);
 
-        expect($member->fresh()->role)->toBe('Manager');
+        expect($member->fresh()->instruments->pluck('id')->all())->toBe([$this->trumpet->id]);
     });
 
-    it('lets an update that touches neither field through, even for a member with no part', function () {
+    it('lets an update that touches no instrument through, even for a member with none', function () {
         $member = BandMember::create(['profile_id' => 1, 'first_name' => 'A', 'last_name' => 'B', 'can_login' => false]);
 
         $this->putJson("/api/band-profile/members/{$member->id}", ['bio' => 'New bio'])
             ->assertSuccessful();
     });
 
-    it('refuses clearing the role of a member who has no instrument', function () {
-        $member = BandMember::create(['profile_id' => 1, 'first_name' => 'A', 'last_name' => 'B', 'role' => 'Manager', 'can_login' => false]);
-
-        $this->putJson("/api/band-profile/members/{$member->id}", ['role' => null])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['instrument_ids']);
-    });
-
     it('judges a field the update did not send by its stored value', function () {
         $member = BandMember::create(['profile_id' => 1, 'first_name' => 'A', 'last_name' => 'B', 'can_login' => false]);
         $member->instruments()->sync([$this->trumpet->id]);
 
-        // Clearing the role is fine: the stored instrument still counts.
-        $this->putJson("/api/band-profile/members/{$member->id}", ['role' => null])
+        // Clearing the main instrument is fine: the stored pivot still counts.
+        $this->putJson("/api/band-profile/members/{$member->id}", ['main_instrument_id' => null])
             ->assertSuccessful();
     });
 
@@ -437,7 +433,7 @@ describe('a member has an instrument or a role', function () {
 
     // Same wipe, for links: `socialLinks()->delete()` ran on every update.
     it('keeps the social links when an update does not send them', function () {
-        $member = BandMember::create(['profile_id' => 1, 'first_name' => 'A', 'last_name' => 'B', 'role' => 'Manager', 'can_login' => false]);
+        $member = BandMember::create(['profile_id' => 1, 'first_name' => 'A', 'last_name' => 'B', 'can_login' => false]);
         $member->socialLinks()->create(['profile_id' => 1, 'platform' => 'instagram', 'url' => 'https://instagram.com/a', 'position' => 0]);
 
         $this->putJson("/api/band-profile/members/{$member->id}", ['public_page' => false])
@@ -447,7 +443,7 @@ describe('a member has an instrument or a role', function () {
     });
 
     it('still clears the social links when an update sends an empty list', function () {
-        $member = BandMember::create(['profile_id' => 1, 'first_name' => 'A', 'last_name' => 'B', 'role' => 'Manager', 'can_login' => false]);
+        $member = BandMember::create(['profile_id' => 1, 'first_name' => 'A', 'last_name' => 'B', 'can_login' => false]);
         $member->socialLinks()->create(['profile_id' => 1, 'platform' => 'instagram', 'url' => 'https://instagram.com/a', 'position' => 0]);
 
         $this->putJson("/api/band-profile/members/{$member->id}", ['social_links' => []])
@@ -458,15 +454,16 @@ describe('a member has an instrument or a role', function () {
 
     // My Profile: the rule reads the request, the write reads the validated
     // data, and a member's data has fields stripped — the two must agree.
-    it('refuses a musician clearing both on their own profile', function () {
-        $member = BandMember::create(['profile_id' => 1, 'first_name' => 'A', 'last_name' => 'B', 'role' => 'Manager', 'can_login' => false]);
+    it('refuses a musician clearing their instruments on their own profile', function () {
+        $member = BandMember::create(['profile_id' => 1, 'first_name' => 'A', 'last_name' => 'B', 'can_login' => false]);
+        $member->instruments()->sync([$this->trumpet->id]);
         $this->actingAsMember($member->id);
 
-        $this->putJson("/api/band-profile/members/{$member->id}", ['role' => null, 'instrument_ids' => []])
+        $this->putJson("/api/band-profile/members/{$member->id}", ['instrument_ids' => []])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['instrument_ids']);
 
-        expect($member->fresh()->role)->toBe('Manager');
+        expect($member->fresh()->instruments->pluck('id')->all())->toBe([$this->trumpet->id]);
     });
 
     // The main instrument is a column beside the pivot; on its own it counts.
@@ -478,11 +475,11 @@ describe('a member has an instrument or a role', function () {
 
     it('counts a stored main instrument when the pivot is empty', function () {
         $member = BandMember::create([
-            'profile_id' => 1, 'first_name' => 'A', 'last_name' => 'B', 'role' => 'Manager',
+            'profile_id' => 1, 'first_name' => 'A', 'last_name' => 'B',
             'main_instrument_id' => $this->trumpet->id, 'can_login' => false,
         ]);
 
-        $this->putJson("/api/band-profile/members/{$member->id}", ['role' => null, 'instrument_ids' => []])
+        $this->putJson("/api/band-profile/members/{$member->id}", ['instrument_ids' => []])
             ->assertSuccessful();
     });
 
