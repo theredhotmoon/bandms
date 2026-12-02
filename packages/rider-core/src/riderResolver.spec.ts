@@ -181,7 +181,7 @@ describe('resolveRider', () => {
     const resolved = resolveRider(
       rider({ placements: [p] }),
       {},
-      [member({ main_instrument: null, role: null })],
+      [member({ main_instrument: null })],
     )
 
     expect(resolved.inputs[0].source.detail).toBe('No saved rig')
@@ -412,7 +412,7 @@ describe('riderCompleteness', () => {
   it('names what each unready musician is missing', () => {
     const p = placement({ setup_id: null, instruments: [] })
 
-    const result = riderCompleteness(rider({ placements: [p] }), {}, [member({ main_instrument: null, role: null })])
+    const result = riderCompleteness(rider({ placements: [p] }), {}, [member({ main_instrument: null })])
 
     expect(result.complete).toBe(0)
     expect(result.statuses[0].missing).toEqual(['instrument', 'inputs', 'monitor'])

@@ -12,6 +12,7 @@ import type { EventSourceFuncArg } from '@fullcalendar/core'
 import { useAuth } from '@/composables/useAuth'
 import { useBandMembers } from '@/composables/useBandMembers'
 import { API_BASE, authHeaders } from '@/api/client'
+import { memberInstrumentLine } from '@bandms/rider-core'
 import type { BandMember } from '@bandms/rider-core'
 
 const { t } = useI18n()
@@ -33,11 +34,17 @@ interface SelectedEvent {
   end: string | null
   allDay: boolean
   memberName: string
-  memberRole: string | null
+  /** What the member plays, read from the members list rather than the feed. */
+  memberPlays: string
   description: string | null
   color: string
 }
 const selected = ref<SelectedEvent | null>(null)
+
+function memberPlays(id: number): string {
+  const m = (membersQuery.data.value ?? []).find((x: BandMember) => x.id === id)
+  return m ? memberInstrumentLine(m) : ''
+}
 
 function onEventClick(arg: EventClickArg) {
   const e = arg.event
@@ -47,7 +54,7 @@ function onEventClick(arg: EventClickArg) {
     end:         e.endStr || null,
     allDay:      e.allDay,
     memberName:  e.extendedProps.memberName as string,
-    memberRole:  e.extendedProps.memberRole as string | null,
+    memberPlays: memberPlays(e.extendedProps.memberId as number),
     description: e.extendedProps.description as string | null,
     color:       (e.backgroundColor || '#888888'),
   }
@@ -114,7 +121,7 @@ const calendarOptions = computed<CalendarOptions>(() => ({
       <div v-for="(m, i) in calendarMembers" :key="m.id" class="legend-item">
         <span class="legend-dot" :style="`background:${COLORS[i % COLORS.length]}`" />
         <span class="legend-name">{{ m.first_name }} {{ m.last_name }}</span>
-        <span v-if="m.role" class="legend-role">{{ m.role }}</span>
+        <span v-if="memberInstrumentLine(m)" class="legend-role">{{ memberInstrumentLine(m) }}</span>
       </div>
     </div>
     <div v-else-if="!membersQuery.isPending.value" class="cal-notice">
@@ -138,7 +145,7 @@ const calendarOptions = computed<CalendarOptions>(() => ({
               <button class="ev-close" @click="selected = null">✕</button>
               <div class="ev-meta">
                 <span class="ev-member" :style="`color:${selected.color}`">
-                  {{ selected.memberName }}<span v-if="selected.memberRole"> · {{ selected.memberRole }}</span>
+                  {{ selected.memberName }}<span v-if="selected.memberPlays"> · {{ selected.memberPlays }}</span>
                 </span>
               </div>
               <h3 class="ev-title">{{ selected.title }}</h3>

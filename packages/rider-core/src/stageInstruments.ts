@@ -5,12 +5,13 @@
  * shared by the stage-plot editor, the tech rider preview and the public rider.
  *
  * A musician placed on stage before any instrument was attached would otherwise
- * render nothing at all. We fall back to their profile — main instrument first,
- * then a guess from their role text — and flag it as `inferred` so each surface
+ * render nothing at all. We fall back to their profile's main instrument
+ * (or, in a rider published before roles were dropped, a guess from the role
+ * frozen in its snapshot) and flag it as `inferred` so each surface
  * can mark it as assumed rather than configured.
  */
 
-import type { RiderMember } from './types/bandMember'
+import { legacyRole, type RiderMember } from './types/bandMember'
 import type { StagePlacement } from './types/stagePlot'
 import type { StagePlotItemType } from './types/instrumentType'
 import type { InstrumentLabels } from './labels/types'
@@ -59,7 +60,8 @@ export function resolveStageInstruments(
   const member = members.find(m => m.id === item.band_member_id)
   if (!member) return []
 
-  const type = memberMainInstrumentType(member) ?? guessInstrumentType(member.role ?? '')
+  const role = legacyRole(member)
+  const type = memberMainInstrumentType(member) ?? (role ? guessInstrumentType(role) : null)
   if (!type) return []
 
   return [{
@@ -67,7 +69,7 @@ export function resolveStageInstruments(
     type,
     // `|| type` for the same reason the branch above carries it: `type` comes
     // from the DB's stage_plot_type, which no compiler constrains.
-    label:    member.main_instrument?.name ?? member.role ?? labels[type] ?? type,
+    label:    member.main_instrument?.name || role || labels[type] || type,
     inferred: true,
   }]
 }

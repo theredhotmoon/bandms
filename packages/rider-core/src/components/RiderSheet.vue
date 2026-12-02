@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { TechRider } from '../types/techRider'
-import type { RiderMember } from '../types/bandMember'
+import { legacyRole, type RiderMember } from '../types/bandMember'
 import type { TechRiderVersion } from '../types/techRiderVersion'
 import type { StagePlacement, GigTempMusician } from '../types/stagePlot'
 import type { RiderSheetLabels } from '../labels/types'
 import { fillLabel } from '../labels'
 import { placementStatus, resolveRider, resolveRig } from '../riderResolver'
 import { resolveStageInstruments, instrumentBadgesFor, BADGE_R } from '../stageInstruments'
+import { memberInstrumentLine } from '../memberInstruments'
 import InstrumentIcon from './InstrumentIcon.vue'
 
 /**
@@ -126,12 +127,22 @@ function memberInitials(item: StagePlacement): string {
   return '?'
 }
 
-function memberRole(item: StagePlacement): string {
+/**
+ * The line under a musician's name. A guest has only the part typed into the
+ * gig lineup. A member is described by what this position says they play,
+ * printed beside it, so their own instruments are the fallback for a position
+ * that says nothing. Printing both would read "Drums — Drums". A rider
+ * published before roles were dropped may hold a member with no instruments
+ * but a role; that role is the last fallback, so its sheet reads as it did.
+ */
+function memberPart(item: StagePlacement): string {
   if (item.temp_id) {
     const guest = rider.value?.gig_lineup?.temp_musicians?.find((m: GigTempMusician) => m.id === item.temp_id)
     return guest?.role || t.value.resolver.guest
   }
-  return findMember(item.band_member_id)?.role ?? ''
+  if (item.instruments?.length) return ''
+  const member = findMember(item.band_member_id)
+  return member ? (memberInstrumentLine(member, ', ') || legacyRole(member)) : ''
 }
 
 // ── Printed lists ─────────────────────────────────────────────────────────────
@@ -330,8 +341,8 @@ function printPage() { window.print() }
               <div class="member-header-info">
                 <div class="member-name">{{ memberDisplayName(item) }}</div>
                 <div class="member-role-line">
-                  {{ memberRole(item) }}
-                  <span v-if="item.instruments?.length"> — {{ (item.instruments ?? []).map(i => i.label || t.instruments[i.type] || i.type).join(', ') }}</span>
+                  {{ memberPart(item) }}
+                  <span v-if="item.instruments?.length">{{ memberPart(item) ? ' — ' : '' }}{{ (item.instruments ?? []).map(i => i.label || t.instruments[i.type] || i.type).join(', ') }}</span>
                 </div>
               </div>
               <span v-if="item.temp_id" class="guest-badge">{{ t.stage.guest }}</span>

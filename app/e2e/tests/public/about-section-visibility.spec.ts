@@ -80,8 +80,8 @@ interface PublicMember {
 /**
  * A member's opt-out, sent alone. The update endpoint replaces links and
  * instruments only when the payload carries them, and judges the
- * instrument-or-role rule only then, so a bare {public_page} touches nothing else
- * — even on a prod-synced member who has neither.
+ * instrument rule only then, so a bare {public_page} touches nothing else
+ * — even on a prod-synced member who has no instrument.
  */
 async function setPublicPage(request: APIRequestContext, m: PublicMember, publicPage: boolean) {
   await api(request, 'put', `/api/band-profile/members/${m.id}`, { public_page: publicPage })

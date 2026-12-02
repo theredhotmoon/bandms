@@ -5,10 +5,10 @@ import { bioParagraphs } from '@/lib/bio'
 export interface GridMember {
   id: number
   name: string
-  role: string
   bio: string | null
   photoUrl: string | null
   isCurrent: boolean
+  /** Main instrument first, from memberInstrumentNames(): how the grid describes a member. */
   instruments: readonly string[]
   socials: readonly { platform: string; url: string }[]
   /**
@@ -99,7 +99,6 @@ onMounted(() => {
           <span v-else class="mg-photo-fallback" aria-hidden="true" />
         </span>
         <span class="mg-body">
-          <span v-if="member.role" class="mg-role">{{ member.role }}</span>
           <span class="mg-name">{{ member.name }}</span>
           <span v-if="member.instruments.length > 0" class="mg-chips">
             <span v-for="inst in member.instruments" :key="inst" class="mg-chip">{{ inst }}</span>
@@ -126,7 +125,7 @@ onMounted(() => {
           </span>
           <span>
             <span class="mg-pill-name">{{ member.name }}</span>
-            <span v-if="member.role" class="mg-pill-role">{{ member.role }}</span>
+            <span v-if="member.instruments.length > 0" class="mg-pill-role">{{ member.instruments.join(' · ') }}</span>
           </span>
         </component>
       </div>
@@ -151,7 +150,6 @@ onMounted(() => {
           <div class="mg-panel-body">
             <button type="button" class="mg-close" :aria-label="copy.close" @click="close">✕</button>
 
-            <span v-if="open.role" class="mg-role">{{ open.role }}</span>
             <h3 class="mg-panel-name">{{ open.name }}</h3>
 
             <div v-if="open.instruments.length > 0" class="mg-plays">
@@ -229,14 +227,6 @@ onMounted(() => {
   display: block;
   padding: 16px 18px 18px;
   border-top: var(--border-width-card) solid var(--color-border);
-}
-
-.mg-role {
-  display: block;
-  font: 800 11px/1 var(--font-body);
-  letter-spacing: .12em;
-  text-transform: uppercase;
-  color: var(--color-accent);
 }
 
 .mg-name {

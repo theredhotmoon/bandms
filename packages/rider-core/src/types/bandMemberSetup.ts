@@ -43,7 +43,6 @@ export type BandMemberSetupPayload = Partial<RigSpec> & {
 export interface MemberSetupGroup {
   member_id: number
   member_name: string
-  member_role: string | null
   setups: BandMemberSetup[]
 }
 

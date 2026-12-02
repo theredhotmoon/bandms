@@ -23,7 +23,6 @@ class BandMember extends Model
         'public_page',
         'bio',
         'photo',
-        'role',
         'is_current',
         'joined_at',
         'quit_at',

@@ -11,7 +11,7 @@ import ClipsGrid from '@/components/ClipsGrid.astro'
 import { fmtDate, postSlug } from '@/lib/i18n'
 import { getSlugMap } from '@/lib/slugs'
 import { ABOUT_COPY, fillCopy } from '@bandms/site-copy'
-import { gearTypeLabels } from '@bandms/rider-core'
+import { gearTypeLabels, memberInstrumentNames } from '@bandms/rider-core'
 import { moduleCopy, siteCopy } from '@/lib/copy'
 
 /**
@@ -57,10 +57,7 @@ const tenure = member.is_current
       : t.former)
 
 // Main instrument first, then the rest without repeating it.
-const instruments = [
-  ...(member.main_instrument ? [member.main_instrument.name] : []),
-  ...(member.instruments ?? []).map((i) => i.name).filter((n) => n !== member.main_instrument?.name),
-]
+const instruments = memberInstrumentNames(member)
 
 // News linked to the member, in the order the API gives (newest first). The
 // titles, dates and per-language URLs come from the post list the site
@@ -142,7 +139,7 @@ const ICONS = new Set(['instagram', 'facebook', 'youtube', 'spotify', 'bandcamp'
 const socials = (member.social_links ?? []).map((s) => ({ ...s, icon: ICONS.has(s.platform) ? s.platform : 'external' }))
 
 // `||`, not `??`: a bio saved as '' would otherwise give an empty description.
-const description = (member.bio ? stripHtmlText(member.bio) : '').slice(0, 160) || [member.role, profile.name].filter(Boolean).join(' · ')
+const description = (member.bio ? stripHtmlText(member.bio) : '').slice(0, 160) || [...instruments, profile.name].filter(Boolean).join(' · ')
 // Structured data needs an absolute URL; the API strips the host from photos.
 const origin = (Astro.site?.toString() ?? Astro.url.origin).replace(/\/$/, '')
 const photoUrl = member.photo ? (member.photo.startsWith('http') ? member.photo : `${origin}${member.photo}`) : null
@@ -151,7 +148,6 @@ const structuredData = {
   '@context': 'https://schema.org',
   '@type': 'Person',
   name,
-  ...(member.role ? { jobTitle: member.role } : {}),
   ...(photoUrl ? { image: photoUrl } : {}),
   memberOf: { '@type': 'MusicGroup', name: profile.name },
   ...(socials.length ? { sameAs: socials.map((s) => s.url) } : {}),
@@ -176,7 +172,6 @@ const structuredData = {
         <span class="md-crumb-cur">{name}</span>
       </nav>
 
-      {member.role && <span class="md-kicker">{member.role}</span>}
       <h1 class="md-h1" data-testid="member-name">{name}</h1>
       <p class="md-band">{profile.name}</p>
       {tenure && <p class="md-tenure" data-testid="member-tenure">{tenure}</p>}
@@ -381,7 +376,6 @@ const structuredData = {
   .md-crumb a:hover { color: var(--color-on-inverse); }
   .md-crumb-sep { color: var(--color-accent); }
   .md-crumb-cur { color: var(--color-on-inverse); }
-  .md-kicker { display: block; font: 800 13px/1 var(--font-body); letter-spacing: .18em; text-transform: uppercase; color: var(--color-accent); }
   .md-h1 { margin: 14px 0 0; font-size: 84px; line-height: .86; text-wrap: balance; }
   .md-band { margin: 14px 0 0; font: 700 18px/1.2 var(--font-body); color: color-mix(in oklab, var(--color-on-inverse) 82%, transparent); }
   .md-tenure { margin: 8px 0 0; font: 700 13px/1 var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: color-mix(in oklab, var(--color-on-inverse) 62%, transparent); }

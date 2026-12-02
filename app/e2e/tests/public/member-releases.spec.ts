@@ -2,6 +2,7 @@ import { anonymousVisitor } from '../../fixtures/visitor'
 import { test, expect, type APIRequestContext } from '@playwright/test'
 import fs from 'node:fs'
 import { failOnPageError } from '../../fixtures/page-errors'
+import { memberRequiredFields } from '../../fixtures/admin-api'
 
 /**
  * A member's page lists the releases they played on, each leading to the
@@ -55,7 +56,7 @@ test.describe.serial('Public — member releases', () => {
 
   test.beforeAll(async ({ request }) => {
     test.setTimeout(240_000)
-    const member = await request.post(`${API}/api/band-profile/members`, { headers: headers(), data: { role: 'E2E', first_name: 'Record', last_name: `Member${stamp}` } })
+    const member = await request.post(`${API}/api/band-profile/members`, { headers: headers(), data: { ...(await memberRequiredFields(request, API)), first_name: 'Record', last_name: `Member${stamp}` } })
     expect(member.status(), await member.text()).toBe(201)
     memberId = (await member.json()).data.id
     slug = (await member.json()).data.slug

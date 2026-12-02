@@ -11,7 +11,7 @@ function member(over: Partial<BandMember>): BandMember {
   const id = nextId++
   return {
     id, first_name: `First${id}`, last_name: 'Last', nickname: null, slug: `m${id}`,
-    bio: null, photo: null, role: null, is_current: true, joined_at: null, quit_at: null,
+    bio: null, photo: null, is_current: true, joined_at: null, quit_at: null,
     sort_order: id, main_instrument: null, instruments: [], social_links: [],
     created_at: '', updated_at: '', ...over,
   }

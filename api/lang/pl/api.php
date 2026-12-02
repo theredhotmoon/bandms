@@ -6,8 +6,8 @@ return [
     'not_found'       => 'Nie znaleziono.',
     'stale_admin'     => 'Panel administracyjny został zaktualizowany. Odśwież stronę i zapisz ponownie.',
 
-    // A band member with no instrument and no role (BandMemberController).
-    'member_needs_part' => 'Wybierz co najmniej jeden instrument albo wpisz rolę w zespole.',
+    // A band member with no instrument (BandMemberController).
+    'member_needs_part' => 'Wybierz co najmniej jeden instrument (wokal też się liczy).',
 
     'highlight_draft' => 'Opublikuj wpis, zanim go wyróżnisz.',
 

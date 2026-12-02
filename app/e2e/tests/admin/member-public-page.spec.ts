@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import { test, expect } from '../../fixtures/test-base'
+import { memberRequiredFields } from '../../fixtures/admin-api'
 
 /**
  * A member's Public page tab: the link to their page on the website, a QR
@@ -33,7 +34,7 @@ test.beforeEach(async ({ request, baseURL }) => {
     headers: headers(),
     // login_email: the Profile form requires one, so the opt-out test's Save
     // would otherwise be blocked by the browser's own validation.
-    data: { first_name: 'Qr', last_name: `Member${stamp}`, role: 'Trombone', login_email: `qr${stamp}@example.test` },
+    data: { first_name: 'Qr', last_name: `Member${stamp}`, ...(await memberRequiredFields(request, baseURL)), login_email: `qr${stamp}@example.test` },
   })
   expect(res.status(), await res.text()).toBe(201)
   const body = (await res.json()).data

@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-02 (band members are described by what they play)
+
+### Changed
+- **A band member is described by their instruments, not by a separate "Role".** The Role field is gone from the member form and My Profile. Everywhere a member's role used to show (the About page, a member's own page, the admin's member list, the band calendar, the printed QR card and the tech rider sheet), their instruments show instead, main instrument first.
+- **Polish no longer appears on the English site under a member's name.** The role was typed once, in one language; instrument names are translated.
+- **Every member needs at least one instrument** (vocals count). Before, a role on its own was enough.
+
+### Removed
+- **The members' role text.** It only repeated the instruments. Published tech riders keep printing correctly.
+
 ## [Unreleased] — 2026-12-01 (one switch for all news comments)
 
 ### Added

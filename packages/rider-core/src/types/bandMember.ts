@@ -60,7 +60,6 @@ export interface BandMember {
   public_page?: boolean
   bio: string | null
   photo: string | null
-  role: string | null
   is_current: boolean
   joined_at: string | null
   quit_at: string | null
@@ -79,7 +78,7 @@ export interface BandMember {
 
 /**
  * The only member fields a rider needs: enough to name a musician, draw them on
- * the stage plot, and guess their instrument when the placement does not say.
+ * the stage plot, and name their instrument when the placement does not say.
  *
  * Published rider snapshots carry exactly this and no more — a snapshot is a
  * public document, so it must not be typed as a full `BandMember`, which
@@ -94,13 +93,25 @@ export type RiderMember = Pick<
   | 'first_name'
   | 'last_name'
   | 'nickname'
-  | 'role'
   | 'photo'
   | 'is_current'
   | 'main_instrument_id'
   | 'main_instrument'
   | 'instruments'
->
+> & {
+  /**
+   * Read-only legacy: the free-text role a member had before it was dropped
+   * (Dec 2026). Never sent by the API now, but a rider published earlier keeps
+   * it in its frozen snapshot, and for a musician with no instrument there it
+   * was the only part the sheet could print. Read through `legacyRole()`.
+   */
+  role?: string | null
+}
+
+/** A frozen snapshot's role, for the fallbacks only; blank counts as none. */
+export function legacyRole(member: RiderMember): string {
+  return member.role?.trim() ?? ''
+}
 
 export interface BandMemberPayload {
   first_name: string
@@ -109,7 +120,6 @@ export interface BandMemberPayload {
   bio?: string | null
   photo?: string | null
   photo_file?: File | null   // handled by view before API call; not sent as JSON
-  role?: string | null
   is_current?: boolean
   joined_at?: string | null
   quit_at?: string | null

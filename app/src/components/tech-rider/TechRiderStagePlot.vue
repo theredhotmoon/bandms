@@ -19,7 +19,7 @@ import type { RigSpec } from '@bandms/rider-core'
 import type { GigLineup, GigTempMusician, StagePlacement } from '@bandms/rider-core'
 import { defaultPlacement, defaultPlacedInstrument } from '@bandms/rider-core'
 import { placementStatus, resolveRig, overriddenFields } from '@bandms/rider-core'
-import { instrumentLabels, memberMainInstrumentType, resolveStageInstruments } from '@bandms/rider-core'
+import { instrumentLabels, memberInstrumentLine, memberMainInstrumentType, resolveStageInstruments } from '@bandms/rider-core'
 
 interface Props {
   modelValue: StagePlacement[]
@@ -408,7 +408,7 @@ function cardBorderClass(item: StagePlacement): string {
 
           <div class="flex-1 min-w-0">
             <div class="text-xs font-medium text-white truncate">{{ memberName(member) }}</div>
-            <div class="text-[length:var(--fs-2xs)] text-zinc-400 truncate">{{ member.role ?? $t('rider.stagePlot.musician') }}</div>
+            <div class="text-[length:var(--fs-2xs)] text-zinc-400 truncate">{{ memberInstrumentLine(member) || $t('rider.stagePlot.musician') }}</div>
           </div>
 
           <!-- Main instrument icon -->

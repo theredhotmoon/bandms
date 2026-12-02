@@ -86,6 +86,39 @@ export async function postRequiredFields(
   return { intro: { en: 'E2E intro' }, tag_ids: [requiredTagId] }
 }
 
+/**
+ * What every band member needs before the API will save one: an instrument
+ * (vocals count; there is no free-text role any more). Spread into a seeded
+ * member's payload. An instrument of its own, found by name, so another spec
+ * deleting "the first instrument" cannot make this worker's seeds 422. Unlike
+ * the tag above it is not left behind: the suite's `e2e:purge` teardown
+ * removes it.
+ */
+const REQUIRED_INSTRUMENT = 'E2E required instrument'
+
+export async function memberRequiredFields(
+  request: APIRequestContext,
+  apiBase = '',
+): Promise<{ main_instrument_id: number; instrument_ids: number[] }> {
+  // Looked up on every call, never cached: `e2e:purge` deletes the row (it is
+  // content, and a content push would ship it), and a cached id outliving it
+  // would 422 every later seed in the worker. Two workers seeding at once can
+  // each create one; the purge removes both, and the lookup takes either.
+  const res = await request.get(`${apiBase}/api/instruments`, { headers: adminHeaders() })
+  if (!res.ok()) throw new Error(`GET /api/instruments failed: ${res.status()} ${await res.text()}`)
+  const list = ((await res.json()) as { data: { id: number; name: string }[] }).data
+  let id = list.find(i => i.name === REQUIRED_INSTRUMENT)?.id
+  if (id === undefined) {
+    const created = await request.post(`${apiBase}/api/instruments`, {
+      headers: adminHeaders(),
+      data: { name: { en: REQUIRED_INSTRUMENT, pl: REQUIRED_INSTRUMENT } },
+    })
+    if (!created.ok()) throw new Error(`POST /api/instruments failed: ${created.status()} ${await created.text()}`)
+    id = ((await created.json()) as { data: { id: number } }).data.id
+  }
+  return { main_instrument_id: id, instrument_ids: [id] }
+}
+
 /** A 1×1 transparent PNG — small enough to embed, real enough to pass Laravel's `image` rule. */
 export const TEST_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
