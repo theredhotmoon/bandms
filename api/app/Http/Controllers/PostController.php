@@ -12,6 +12,7 @@ use App\Support\ContentLocales;
 use App\Support\Locales;
 use App\Support\PostBlockSync;
 use App\Support\PostContent;
+use App\Support\PostImageFiles;
 use App\Support\SiteRebuild;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -406,8 +407,9 @@ class PostController extends Controller
             }
         }, 3);
 
+        // Not if a block took it over in the same save (PostImageFiles).
         if ($replacedImage) {
-            Storage::disk('public')->delete($replacedImage);
+            PostImageFiles::deleteUnused([$replacedImage]);
         }
 
         SiteRebuild::markDirty('posts');
@@ -450,9 +452,8 @@ class PostController extends Controller
 
         $post->delete();
 
-        foreach ($paths as $path) {
-            Storage::disk('public')->delete($path);
-        }
+        // Its blocks are gone with it; another post may still use a file.
+        PostImageFiles::deleteUnused($paths);
 
         SiteRebuild::markDirty('posts');
 

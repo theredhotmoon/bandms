@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-02 (a failed news save keeps its pictures)
+
+### Fixed
+- **A news article no longer loses a picture when saving it fails.** Pictures removed from an article were deleted from the server before the save had finished; if the save then failed, the article stayed as it was but pointed at a deleted picture. They are now deleted only once the save has gone through.
+- **A picture still used somewhere else is never deleted.** Removing a picture from one article, replacing an article's main image, or deleting an article now leaves a file alone while another article (or the same one, elsewhere on the page) still shows it.
+
 ## [Unreleased] — 2026-12-02 (band members are described by what they play)
 
 ### Changed

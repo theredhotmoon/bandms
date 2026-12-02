@@ -5,7 +5,6 @@ namespace App\Support;
 use App\Models\Post;
 use App\Support\Activity\ActivityRecorder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Replaces a post's blocks and cleans up the images that fall out of use.
@@ -60,8 +59,15 @@ final class PostBlockSync
         );
         $newPaths = array_filter(array_column($newPaths, 'path'));
 
-        foreach (array_diff($oldPaths, $newPaths) as $orphan) {
-            Storage::disk('public')->delete($orphan);
+        // After the commit, never inside the caller's transaction: a save that
+        // fails later is rolled back to the old blocks, and they must still
+        // find their pictures. And only what nothing uses by then: the file may
+        // have become the main image in this same save, belong to another
+        // post, or (when a COMMIT fails, Laravel keeps this callback for the
+        // next commit) still sit in the live blocks. PostImageFiles checks.
+        $orphans = array_values(array_diff($oldPaths, $newPaths));
+        if ($orphans !== []) {
+            DB::afterCommit(fn () => PostImageFiles::deleteUnused($orphans));
         }
     }
 
