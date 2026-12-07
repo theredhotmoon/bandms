@@ -903,7 +903,7 @@ check `.astro` files at all, so wiring bugs inside them surface only in `dist/`.
 **Symptom:** `vue-tsc --noEmit -p tsconfig.json` reports zero errors, a PR merges
 on that basis, and the very next push-to-main deploy fails at
 `docker buildx build` (the `Build & push images` job — the PR's own `Tests` check
-never runs it, since that job is gated to `push`, not `pull_request`) with
+never runs it, since that job is gated to `main`, never `pull_request`) with
 `error TS6133: 'toast' is declared but its value is never read.` in a file the
 "clean" check had just passed. This shipped in #104 and broke `main`'s deploy
 pipeline until #105.
@@ -1270,7 +1270,8 @@ Nothing looks wrong: the PR's checks are green, `main` has the commit, and
 *previous* images.
 
 **Root cause:** `Build & push images` and `Deploy to Hetzner` both carry
-`if: github.event_name == 'push'`, so on a pull request they report **skipping**,
+`if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'`, so
+on a pull request they report **skipping**,
 not passing. The only check a PR actually exercises is `Tests`. The deploy runs
 for the first time *after* the merge, in a separate workflow run on `main`, and
 nothing surfaces its result anywhere you were already looking.
@@ -1292,7 +1293,27 @@ obscurely: `This workflow run cannot be retried`. A pull-request run has no
 failed jobs to retry — its deploy was skipped, never attempted. Re-run the
 `event=push` run for the merge commit instead.
 
-`notify-failure` in `deploy.yml` files an issue when a push-triggered run has a
+**A merge can produce no run at all.** #265's merge commit had zero workflow
+runs — not failed, not skipped, absent — while Actions reported healthy, so
+there was nothing to re-run and production stayed on the previous merge. If
+`gh run list --branch main` does not show the merge commit a minute after
+merging, start one by hand:
+
+```bash
+gh workflow run deploy.yml --ref main
+```
+
+A manual run deploys main's HEAD through the same jobs and the same
+non-cancelling concurrency group as a push. Pointed at any other ref it only
+runs the tests: the build, deploy and notifier jobs check
+`github.ref == 'refs/heads/main'`, not the event name. **Such a run gets a
+concurrency group of its own (`manual-<ref>`), and must keep it.** GitHub keeps
+one *pending* run per group and cancels the older one, so a test-only run
+parked in `deploy-production` would cancel a main deploy waiting its turn —
+silently, because a cancelled run files no issue.
+
+`notify-failure` in `deploy.yml` files an issue when a run of `main` (a push or
+a manual run) has a
 stage that **failed**, so a repeat of that silent two-day outage needs the
 notifier itself to fail. It reuses one open issue rather than filing one per
 failure; the original incident would have produced six. That lookup filters pull
@@ -1306,8 +1327,9 @@ from under them is worse than a stale subject line.
 reverted: the `needs` context cannot tell a deploy cancelled before it started
 from one killed mid-script, so the notifier either claimed a half-deployed
 production for a deploy that never connected, or went quiet when it should not
-have. Push runs are never auto-cancelled (`cancel-in-progress` is scoped to
-`pull_request`), so whoever cancelled one already knows.
+have. Runs of `main` are never auto-cancelled (`cancel-in-progress` is scoped
+to `pull_request`, and a manual run of another branch gets its own concurrency
+group), so whoever cancelled one already knows.
 
 The gap that leaves: a cancellation nobody chose — a reclaimed runner, an
 Actions incident, the 6h job limit — goes unreported too. Accepted, because the

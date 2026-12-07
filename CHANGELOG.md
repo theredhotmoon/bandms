@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-07 (deploys can be started by hand)
+
+### Added
+- **A deploy can be started by hand** (`gh workflow run deploy.yml --ref main`, or *Run workflow* in GitHub Actions). One merge today produced no deploy at all and there was nothing to re-run; now there is. Only `main` is ever deployed this way.
+
 ## [Unreleased] — 2026-12-07 (no broken links while the site updates)
 
 ### Fixed

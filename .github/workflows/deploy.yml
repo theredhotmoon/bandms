@@ -13,8 +13,15 @@ on:
       - 'docs/**'
       - '.github/ISSUE_TEMPLATE/**'
       - 'LICENSE'
+  # Run by hand: `gh workflow run deploy.yml --ref main`, or *Run workflow*
+  # on the Actions tab. For when a push to main produced no run at all — it
+  # happened to #265's merge, with Actions reporting healthy — so there was
+  # no run to re-run, and the only other way to ship main was another merge.
+  # Deploys main's HEAD; from any other ref only the tests run (see the
+  # jobs' `if`), in a concurrency group of its own (see below).
+  workflow_dispatch:
   # PRs only ever run the `test` job — build-and-push and deploy are gated to
-  # push events below, so a PR from a fork (no access to GHCR/SSH secrets)
+  # main below (a push, or a manual run of main), so a PR from a fork (no access to GHCR/SSH secrets)
   # still gets a pass/fail check instead of silently reporting nothing.
   pull_request:
     branches: [main]
@@ -26,12 +33,16 @@ on:
 
 # Two pushes to main in quick succession would otherwise race each other onto
 # the server, and the loser could land its images after the winner's
-# migrations — so pushes share one non-cancelling group. PR runs use their own
+# migrations — so runs of main (pushes and manual runs alike) share one
+# non-cancelling group. A manual run of any other branch gets a group of its
+# own: GitHub keeps one *pending* run per group and cancels the older, so a
+# test-only run parked in `deploy-production` would silently cancel a main
+# deploy waiting its turn — and a cancelled run files no issue. PR runs use their own
 # per-branch group instead: unrelated PRs must not queue behind each other or
 # behind production, and a superseded push to the same PR should cancel the
 # stale run rather than pile up.
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'deploy-production' }}
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || (github.ref == 'refs/heads/main' && 'deploy-production' || format('manual-{0}', github.ref)) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -77,7 +88,7 @@ jobs:
         run: pnpm test:unit
 
       # `pnpm build` is vue-tsc -b plus the i18n and admin-colour guards, and until now it
-      # ran ONLY inside the Docker image build — which is gated to push, not
+      # ran ONLY inside the Docker image build — which is gated to main, never
       # pull_request. So a PR could go green and break main's deploy on merge:
       # exactly the #104/#105 incident (TS6133 in a file a `-p tsconfig.json`
       # check had just passed). Running it here puts every guard where a
@@ -101,8 +112,9 @@ jobs:
     needs: test
     # GHCR pushes and the deploy below have no business running against a PR
     # — no secrets a fork PR could use anyway, and nothing should reach the
-    # server before landing on main.
-    if: github.event_name == 'push'
+    # server before landing on main. A push here is always to main; a manual
+    # run can be pointed at any branch, so the ref is checked, not the event.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -174,7 +186,7 @@ jobs:
     needs: build-and-push
     # Redundant with build-and-push's own `if` (a skipped dependency skips
     # this job anyway) — kept explicit so the constraint is visible here too.
-    if: github.event_name == 'push'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     steps:
@@ -447,8 +459,9 @@ jobs:
     name: Announce a failed deploy
     needs: [test, build-and-push, deploy]
     # `failure()` is needed - the default `success()` would skip this very job
-    # in exactly the case it exists for. Scoped to push so a red PR, which its
-    # author is already looking at, files nothing.
+    # in exactly the case it exists for. Scoped to main (a push, or a manual
+    # run of main) so a red PR, which its author is already looking at, files
+    # nothing.
     #
     # Deliberately NOT `|| cancelled()`. That was tried and reverted: a run
     # cancelled before the deploy started is indistinguishable, from the `needs`
@@ -457,15 +470,16 @@ jobs:
     # half-deployed production for a deploy that never opened an SSH connection,
     # or stayed silent when it should not have. Getting it right needs the deploy
     # job to publish a marker on its first step, which is more machinery than a
-    # deliberate human cancellation warrants: push runs are never auto-cancelled
-    # (`cancel-in-progress` is scoped to `pull_request` above), so whoever
+    # deliberate human cancellation warrants: runs of main are never
+    # auto-cancelled (`cancel-in-progress` is scoped to `pull_request` above,
+    # and nothing else shares their group), so whoever
     # cancelled one already knows main is un-deployed.
     #
     # The residual gap, stated plainly: a cancellation nobody chose — a reclaimed
     # runner, an Actions incident, the 6h job limit — also leaves main un-deployed
     # with nothing filed. Accepted, because the alternative was a notifier that
     # reported production states it could not actually observe.
-    if: failure() && github.event_name == 'push'
+    if: failure() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       issues: write
@@ -550,10 +564,20 @@ jobs:
                   'un-deployed.',
                 ]
 
+            // A manual run has no push payload, so no head_commit; ask the API.
+            let subject = context.payload.head_commit?.message
+            if (!subject) {
+              try {
+                const { data } = await github.rest.repos.getCommit({ owner: context.repo.owner, repo: context.repo.repo, ref: context.sha })
+                subject = data.commit.message
+              } catch { subject = '' }
+            }
+            const trigger = context.eventName === 'workflow_dispatch' ? ' (run by hand)' : ''
+
             const body = [
               '**' + stage + '** did not pass on `' + context.ref.replace('refs/heads/', '') + '`.',
               '',
-              '- Commit: ' + context.sha.slice(0, 7) + ' - ' + (context.payload.head_commit?.message ?? '').split("\n")[0],
+              '- Commit: ' + context.sha.slice(0, 7) + ' - ' + subject.split("\n")[0] + trigger,
               '- Run: ' + runUrl,
               '',
               ...consequence,
@@ -575,7 +599,7 @@ jobs:
               try {
                 await github.rest.issues.createLabel({
                   owner, repo, name: LABEL, color: 'b60205',
-                  description: 'A push to main did not reach production',
+                  description: 'A run of main did not reach production',
                 })
               } catch (e) {
                 core.warning('could not ensure the ' + LABEL + ' label: ' + e.message)
