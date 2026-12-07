@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-07 (no broken links while the site updates)
+
+### Fixed
+- **Links no longer break for a moment while the site updates.** The new version of the site was copied over the live one file by file, so for a second or two a page could link to one not copied yet — a new show in the list whose own page still answered "not found". The new version is now prepared alongside the live one and switched in all at once.
+
 ## [Unreleased] — 2026-12-07 (changes are no longer lost when a rebuild cannot start)
 
 ### Fixed

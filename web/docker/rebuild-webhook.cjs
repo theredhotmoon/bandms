@@ -4,9 +4,9 @@ const { spawn } = require('child_process')
 
 const DEFAULT_TIMEOUT_MS = 5 * 60 * 1000
 // How long a timed-out rebuild gets to stop on SIGTERM before SIGKILL. Long,
-// because rebuild.sh ignores SIGTERM while it publishes (publish.sh): a copy
-// cut short leaves the served site half old, half new. A publish takes
-// seconds; this is a ceiling for a stuck one.
+// because rebuild.sh ignores SIGTERM while it publishes (publish.sh): the
+// build is finished by then, and stopping would throw it away. A publish
+// takes seconds; this is a ceiling for a stuck one.
 const DEFAULT_GRACE_MS = 60 * 1000
 
 /** A positive, finite number of milliseconds, or the default. */

@@ -31,9 +31,35 @@ start_nginx() {
 # `wait` below is reached it is immediate.
 trap '[ -n "$NGINX_PID" ] && nginx -s quit && wait "$NGINX_PID"; exit 0' TERM INT
 
-# publish.sh writes .published last, so a publish cut short (a stop, a full
-# disk) leaves no marker and is not mistaken for a whole build.
-if [ -f "$HTML/.published" ]; then
+# Nginx serves $HTML/current, a symlink publish.sh swaps to a complete
+# release in one rename. A volume from before that (Dec 2026) holds one
+# flat build — the site's own /releases/ pages included — with `.published`
+# once it was whole. That is moved into a release of its own here, in the
+# same filesystem, so the first start on the new layout still has the
+# previous site to serve. Without `.published` it is a partial flat publish,
+# and is removed.
+if [ ! -e "$HTML/current" ]; then
+  if [ -f "$HTML/.published" ]; then
+    echo "📦  Moving the previous build into the release layout…"
+    mkdir -p "$HTML/.releases/previous"
+    for entry in "$HTML"/* "$HTML"/.[!.]*; do
+      [ -e "$entry" ] || continue
+      case "$(basename "$entry")" in .releases|.published) continue ;; esac
+      mv "$entry" "$HTML/.releases/previous/"
+    done
+    rm -f "$HTML/.published"
+    ln -s .releases/previous "$HTML/current"
+  else
+    for entry in "$HTML"/* "$HTML"/.[!.]*; do
+      [ -e "$entry" ] || continue
+      [ "$(basename "$entry")" = .releases ] || rm -rf "$entry"
+    done
+  fi
+fi
+
+# `current` exists only once a whole build was published (the symlink is
+# created after the copy), so it is the "there is a previous site" test.
+if [ -f "$HTML/current/index.html" ]; then
   echo "🌐  Serving the previous build while the new one is made."
   start_nginx
 else

@@ -819,9 +819,9 @@ which would hide the failure from `RestartCount` — the one thing the deploy
 check reads.
 
 A brand-new, empty volume is the exception: there is nothing to serve, so
-Nginx waits for the first build, as it always did. So does a volume whose
-last publish was cut short — `publish.sh` writes `.published` last, and
-`start.sh` serves early only when it is there.
+Nginx waits for the first build, as it always did. The test is
+`current/index.html`: Nginx serves `current`, a symlink `publish.sh` creates
+only after a whole build is copied, so a publish cut short never counts.
 
 **The build is all-or-nothing.** One page that throws aborts all 35 — a single unreachable record takes down the entire site, not just its own page.
 
@@ -2625,20 +2625,43 @@ reuses the container filesystem, so the directory accumulated across every run;
 only `up -d --force-recreate` ever started clean. That silently inverted the
 guarantee the module system rests on.
 
-**Fix (applied):** `rsync --delete` from `/repo/web/dist/` into the served
-directory — now one script, `web/docker/publish.sh`, which both
-`web/docker/start.sh` and `web/docker/rebuild.sh` call. It copies the hashed
-`_astro/` bundles first and deletes last (`--delete-delay`), because Nginx is
-live during *both* publishes now. Since the served directory became a volume
-that survives recreation (Dec 2026), `--force-recreate` no longer starts clean
-either — `--delete` is the only thing that unbuilds a page. The first fix
+**Fix (applied):** every publish is a **whole new release**, swapped in
+atomically — `web/docker/publish.sh`, which both `web/docker/start.sh` and
+`web/docker/rebuild.sh` call. It copies the build into
+`.releases/<id>/`, points the `current` symlink Nginx serves at it with one
+`rename(2)`, and deletes every other release. A page the build no longer has
+is simply not in the new release, which is what unbuilds a switched-off
+module now that the served directory is a volume that survives recreation
+(Dec 2026).
+
+- **`.releases`, with the dot** — the site has its own `/releases/` pages, and
+  a store under that name collided with them in the first cut.
+- **Unchanged files are hard-linked** from the live release, by content:
+  `--checksum --no-times`, because Astro rewrites every file, so size+mtime
+  never match and rsync links only a file whose preserved attributes all do.
+  Without both flags `--link-dest` silently links nothing and each publish
+  needs room for a second copy of the site (160 of 163 files link now).
+- **The previous build's own `_astro/` bundles ride along for one publish**
+  (`<id>.assets` lists a release's own), because a page fetched just before
+  the swap asks for its bundles just after.
+- **Partial releases are cleared before copying**, not only after a swap: on
+  a full disk, each failed attempt would otherwise eat the space the next
+  needs.
+
+It used to `rsync --delete` into the live tree. Even with bundles first and
+deletions last, for the length of the copy a new listing could link to a
+detail page not copied yet: a race test (a listing naming a page 1500 changed
+files later in copy order) found **72 of 229** requests hitting that, and
+none after the switch. What remains is the ordinary case of a page fetched
+just before a swap linking to a page the new build dropped. A volume in the
+old flat layout is moved into a release by `start.sh` on first start. The first fix
 (`rm -rf` then `cp -r`) only touched `start.sh`; the webhook script (the
 admin's Rebuild button and auto-rebuild) kept merging for months, so a
 switched-off module's page stayed served until the container was recreated.
-**Do not port the `rm -rf` to the webhook path**: Nginx is live while it runs,
-so clearing first 404s every URL for the length of the copy — and leaves an
-empty site if the copy dies, as it does on a full disk. rsync updates in place
-and only removes what the new build no longer has. `clips-surfaces.spec.ts`
+**Never write into the served release**: Nginx is live during both publishes,
+so clearing it first 404s every URL for the length of the copy — and leaves an
+empty site if the copy dies, as it does on a full disk. A copy that dies now
+leaves `current` on the previous release. `clips-surfaces.spec.ts`
 asserts a disabled module's page 404s after a webhook rebuild.
 
 **Why it hid for so long:** the two commands disagreed. Anyone who happened to

@@ -14,13 +14,15 @@ API_BASE="${API_BASE}" \
   pnpm build
 
 echo "[rebuild] Publishing to Nginx..."
-# Nginx is live while this runs — publish.sh swaps bundles before pages and
-# deletes last, and says why.
+# Nginx is live while this runs — publish.sh copies into a release nothing
+# serves yet and swaps it in with one rename, and says why.
 #
 # SIGTERM is ignored from here on, and the ignore is inherited by publish.sh
-# and its rsync: the webhook's timeout stops a build, but a publish cut short
-# leaves the served site half old, half new. The webhook still sends SIGKILL
-# after its grace period, so a publish that hangs does not run forever.
+# and its rsync: the webhook's timeout is for a build that hangs, and by
+# now the build is done — a publish cut short would throw a finished build
+# away (the site itself stays on the previous release either way). The
+# webhook still sends SIGKILL after its grace period, so a publish that
+# hangs does not run forever.
 trap '' TERM
 /docker/publish.sh
 
