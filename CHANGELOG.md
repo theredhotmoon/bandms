@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-07 (a stuck site rebuild is stopped properly)
+
+### Fixed
+- **A site rebuild that takes too long is now stopped completely.** After five minutes, the admin's Rebuild was reported as failed, but the rebuild itself kept running in the background. Pressing Rebuild again then started a second one alongside it, and the two could publish a half-finished site. A rebuild that times out is now stopped, all of it, before Rebuild can be pressed again.
+
 ## [Unreleased] — 2026-12-07 (the site stays up during deploys)
 
 ### Fixed

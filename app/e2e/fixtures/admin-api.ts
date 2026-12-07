@@ -132,8 +132,9 @@ export const TEST_PNG = Buffer.from(
  * fixed duration — a full Astro build is not a fixed-cost operation.
  *
  * `since` guards against a second concurrent spec file's beforeAll: two
- * workers can each seed and call this within moments of each other, and a
- * 409 here just means the other worker's rebuild is the one in flight. A
+ * workers can each seed and call this within moments of each other; the
+ * webhook queues one follow-up build behind the one in flight (it answered
+ * 409 until Dec 2026, which is still tolerated below). A
  * completed build is only accepted if it started at or after `since`, so a
  * build that read the database before this worker's seed is never trusted.
  *
