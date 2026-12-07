@@ -28,13 +28,12 @@ it('orders pending areas most-recently-changed first', function () {
     expect($pending[1]['area'])->toBe('concerts');
 });
 
-it('clears every pending area', function () {
+it('clears the areas changed up to a moment, and returns them', function () {
     SiteDirtyArea::markDirty('concerts');
     SiteDirtyArea::markDirty('faqs');
 
-    SiteDirtyArea::clearAll();
-
-    expect(SiteDirtyArea::count())->toBe(0);
+    expect(SiteDirtyArea::clearUpTo(now()))->toEqualCanonicalizing(['concerts', 'faqs'])
+        ->and(SiteDirtyArea::count())->toBe(0);
 });
 
 use App\Models\SiteSetting;

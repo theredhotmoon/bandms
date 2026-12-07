@@ -6,6 +6,7 @@ use App\Models\SiteDirtyArea;
 use App\Models\SiteSetting;
 use App\Support\Activity\ActivityRecorder;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Asks the `web` container to rebuild the static public site, and tracks
@@ -21,9 +22,9 @@ final class SiteRebuild
     /**
      * Call this after any write whose result the public site bakes. Always
      * records the area as dirty. If the band has asked for automatic
-     * rebuilds, also fires the rebuild and clears the pending list — with
-     * auto-rebuild on, the admin hides its manual button, so a save has to
-     * reach the public site some other way.
+     * rebuilds, also asks for one, which clears the area once the web
+     * container accepts. A refusal leaves it pending, and with auto-rebuild
+     * on the admin's Rebuild button is enabled only then.
      */
     public static function markDirty(string $area): void
     {
@@ -35,38 +36,64 @@ final class SiteRebuild
     }
 
     /**
-     * Fire a rebuild, clear the pending list, and put it in the activity log
-     * with the areas it shipped — read *before* the clear, which is the only
-     * moment that list exists.
+     * Ask for a rebuild and, only if the web container took the request,
+     * clear the pending areas and put the cleared ones in the activity log.
+     *
+     * A refused or unreachable request keeps every pending area: the list is
+     * the admin's only record of changes not on the public site, and it used
+     * to be cleared whatever the webhook answered — so a `409` (a build in
+     * progress), a down container or a timeout turned a save into one that
+     * silently never reached the site, with nothing left to say so.
+     *
+     * Only areas changed up to the moment of asking are cleared: a save that
+     * lands while the request is in flight may not be in the build it asked
+     * for, so it stays pending for the next.
+     *
+     * @return bool whether the web container accepted the rebuild
      */
-    public static function rebuild(bool $automatic = false): void
+    public static function rebuild(bool $automatic = false): bool
     {
-        $areas = array_column(self::pendingAreas(), 'area');
+        $asOf = now();
 
-        self::request();
-        self::clearPending();
+        if (! self::request()) {
+            return false;
+        }
+
+        // Logged as shipped: exactly the areas cleared, so the history never
+        // names one still pending, nor misses one it cleared.
+        $areas = SiteDirtyArea::clearUpTo($asOf);
 
         app(ActivityRecorder::class)->recordRebuild($areas, $automatic);
-    }
 
-    /** Fire-and-forget: the webhook is absent in tests and may be down in dev. */
-    public static function request(): void
-    {
-        try {
-            Http::timeout(5)->post('http://web:3001/rebuild');
-        } catch (\Exception) {
-            // Deliberately swallowed — a rebuild that cannot be reached must not
-            // fail the write that triggered it.
-        }
+        return true;
     }
 
     /**
-     * Pending state clears the moment a rebuild is triggered, not when it
-     * finishes — matching request()'s own fire-and-forget philosophy.
+     * Ask the web container to rebuild. True only when it accepted (a 2xx:
+     * `started`, or `queued` behind a build already running). The webhook
+     * answered `409` to a request during a build until Dec 2026, and an
+     * image from before that still does; that is a refusal like any other.
+     *
+     * Never throws: a rebuild that cannot be reached must not fail the write
+     * that triggered it. The webhook is absent in tests and may be down in dev.
      */
-    public static function clearPending(): void
+    public static function request(): bool
     {
-        SiteDirtyArea::clearAll();
+        try {
+            $response = Http::timeout(5)->post('http://web:3001/rebuild');
+        } catch (\Exception $e) {
+            Log::warning('Public site rebuild could not be requested: '.$e::class);
+
+            return false;
+        }
+
+        if (! $response->successful()) {
+            Log::warning("Public site rebuild was refused: HTTP {$response->status()}");
+
+            return false;
+        }
+
+        return true;
     }
 
     public static function pendingAreas(): array

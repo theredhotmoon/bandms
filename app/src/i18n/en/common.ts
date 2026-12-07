@@ -75,10 +75,12 @@ export default {
     rebuilding: 'Rebuilding…',
     progressDone: 'Website rebuilt',
     progressFailed: 'Website rebuild failed',
+    requestFailed: 'The public site could not start a rebuild. Your changes are still pending — try again in a moment.',
+    requestError: 'The rebuild request failed. Reload the page to see whether it started.',
     autoActive: 'Auto-rebuild is active — changes rebuild automatically',
     rebuildTitle: 'Rebuild the public site',
     autoToggle: 'Auto-rebuild on every change',
-    autoHint: 'When on, the public site rebuilds automatically after each save — the manual Rebuild button stays disabled.',
+    autoHint: 'When on, the public site rebuilds automatically after each save — the Rebuild button is only needed if a rebuild could not start.',
     settingsTitle: 'Rebuild settings',
   },
   editor: {

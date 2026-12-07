@@ -45,9 +45,10 @@ function killGroup(pid, signal) {
 /**
  * The rebuild runner. `request()` starts a rebuild, or — while one runs —
  * queues ONE more, which starts the moment the current one has ended. A
- * request is never dropped: SiteRebuild clears the admin's pending changes
- * as soon as it asks, so a refused request was a save that never reached the
- * site (auto-rebuild saving twice inside one build did exactly that).
+ * request is never dropped: a refusal used to be a save that never reached
+ * the site (auto-rebuild saving twice inside one build). SiteRebuild now
+ * keeps its pending changes on a refusal too, but a queued build ships them
+ * without the band having to press anything.
  */
 function createRebuilder({ script, timeoutMs, graceMs, log = console }) {
   let state = { status: 'idle', startedAt: null, finishedAt: null }

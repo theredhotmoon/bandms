@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-07 (changes are no longer lost when a rebuild cannot start)
+
+### Fixed
+- **Unpublished changes stay listed until they reach the site.** When the public site could not start a rebuild — one already running, or the site briefly unreachable — the admin still cleared its list of changes waiting to go live, so those changes never appeared on the site and nothing said so. The list is now kept until a rebuild actually starts, and pressing Rebuild says when it could not start one.
+
 ## [Unreleased] — 2026-12-07 (a stuck site rebuild is stopped properly)
 
 ### Fixed

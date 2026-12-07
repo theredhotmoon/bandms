@@ -75,10 +75,12 @@ export default {
     rebuilding: 'Przebudowywanie…',
     progressDone: 'Strona przebudowana',
     progressFailed: 'Przebudowa strony nie powiodła się',
+    requestFailed: 'Nie udało się rozpocząć przebudowy strony. Zmiany wciąż czekają — spróbuj ponownie za chwilę.',
+    requestError: 'Żądanie przebudowy nie powiodło się. Odśwież stronę, aby sprawdzić, czy się rozpoczęła.',
     autoActive: 'Automatyczne przebudowywanie jest włączone — zmiany publikują się same',
     rebuildTitle: 'Przebuduj stronę publiczną',
     autoToggle: 'Automatyczne przebudowywanie po każdej zmianie',
-    autoHint: 'Gdy włączone, strona publiczna przebudowuje się sama po każdym zapisie — przycisk ręcznej przebudowy pozostaje nieaktywny.',
+    autoHint: 'Gdy włączone, strona publiczna przebudowuje się sama po każdym zapisie — przycisk przebudowy przydaje się tylko wtedy, gdy przebudowa nie mogła się rozpocząć.',
     settingsTitle: 'Ustawienia przebudowy',
   },
   editor: {
