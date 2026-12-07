@@ -37,7 +37,7 @@ until wget -qO- "${API_BASE}/api/health"; do sleep 2; done   # wait for the API
 pnpm build                                                    # fetch ALL data, emit HTML
 rm -rf /usr/share/nginx/html/*                                # publish (clean)
 cp -r /app/dist/* /usr/share/nginx/html/
-node /docker/rebuild-webhook.js &                             # on-demand rebuilds
+node /docker/rebuild-webhook.cjs &                             # on-demand rebuilds
 exec nginx -g "daemon off;"
 ```
 
@@ -61,7 +61,7 @@ whole life of the container.
 
 | Piece | File |
 |---|---|
-| Webhook server (port 3001) | `web/docker/rebuild-webhook.js` |
+| Webhook server (port 3001) | `web/docker/rebuild-webhook.cjs` |
 | Build + publish script it runs | `web/docker/rebuild.sh` |
 | Laravel proxy to it | `WebsiteModuleController::triggerRebuild()` |
 | Routes | `POST /api/admin/site/rebuild`, `GET /api/admin/site/rebuild/status` |
@@ -79,9 +79,18 @@ progress bar and an elapsed-second counter. It rebuilds the **entire** site —
 concerts, releases, posts, everything — not just website modules. Roughly
 30–60s.
 
-`POST /rebuild` returns `202 {"status":"started"}`, or **`409` if a build is
-already in progress** — concurrent requests are rejected, not queued. The
-webhook kills any build still running after 5 minutes and reports `error`.
+`POST /rebuild` returns `202 {"status":"started"}`, or `202 {"status":"queued"}`
+when a build is already running: **one** follow-up build is queued, however
+many requests arrive meanwhile, and starts the moment the current one ends.
+(It answered `409` until Dec 2026, which dropped the change — `SiteRebuild`
+clears the admin's pending list as soon as it asks.)
+
+A build still running after 5 minutes (`REBUILD_TIMEOUT_MS`) is stopped as a
+**process group** — `SIGTERM`, then `SIGKILL` after 60 s — and `status` stays
+`building` until every process of it has exited, then reports `error`. Killing
+only the shell used to leave `pnpm build` and the publish running behind an
+`error`, beside the next build. `rebuild.sh` ignores `SIGTERM` while it
+publishes, so a timeout never leaves the served site half-copied.
 
 ### From a shell
 
@@ -120,8 +129,8 @@ requires pressing the button.**
 
 If this is ever wired up, the design question is what to do about cost: a
 rebuild takes 30–60s, and editing five concerts in a row would fire five
-overlapping builds. Since `POST /rebuild` answers `409` rather than queueing,
-the later edits would be **silently dropped from the build**. A naive
+overlapping builds. (`POST /rebuild` answered `409` then, dropping the later
+edits; it now queues one follow-up build, so they are no longer lost.) A naive
 `triggerRebuild()` on every `save()` is therefore worse than the manual button,
 not better. Debouncing through a queued job, or a dirty-flag plus a scheduled
 sweep, are the two shapes worth considering.

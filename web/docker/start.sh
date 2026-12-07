@@ -98,7 +98,7 @@ echo "✅  Site published."
 echo "🚀  Starting rebuild webhook…"
 # Only now: a Rebuild press during the startup build would run two builds
 # into one dist/.
-node /docker/rebuild-webhook.js &
+node /docker/rebuild-webhook.cjs &
 
 # Nginx exiting on its own ends the container, and the restart policy brings
 # it back — the same contract as when Nginx was PID 1.

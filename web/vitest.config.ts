@@ -14,6 +14,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    // docker/: the rebuild webhook, which runs in the container (Linux).
+    include: ['src/**/*.test.ts', 'docker/**/*.test.ts'],
   },
 })

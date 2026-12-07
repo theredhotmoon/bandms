@@ -57,7 +57,7 @@ RUN cd web && node scripts/check-tokens.mjs && node scripts/check-css-sources.mj
 # Nginx + startup scripts
 COPY web/docker/nginx.conf           /etc/nginx/http.d/default.conf
 COPY web/docker/start.sh             /start.sh
-COPY web/docker/rebuild-webhook.js   /docker/rebuild-webhook.js
+COPY web/docker/rebuild-webhook.cjs  /docker/rebuild-webhook.cjs
 COPY web/docker/rebuild.sh           /docker/rebuild.sh
 COPY web/docker/publish.sh           /docker/publish.sh
 RUN sed -i 's/\r$//' /start.sh /docker/rebuild.sh /docker/publish.sh && \

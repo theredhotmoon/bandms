@@ -16,6 +16,12 @@ API_BASE="${API_BASE}" \
 echo "[rebuild] Publishing to Nginx..."
 # Nginx is live while this runs — publish.sh swaps bundles before pages and
 # deletes last, and says why.
+#
+# SIGTERM is ignored from here on, and the ignore is inherited by publish.sh
+# and its rsync: the webhook's timeout stops a build, but a publish cut short
+# leaves the served site half old, half new. The webhook still sends SIGKILL
+# after its grace period, so a publish that hangs does not run forever.
+trap '' TERM
 /docker/publish.sh
 
 echo "[rebuild] Done."
