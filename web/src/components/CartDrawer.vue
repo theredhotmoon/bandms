@@ -50,7 +50,6 @@ async function checkout() {
   if (!itemList.value.length) return
   const payload: CheckoutPayload = {
     currency: currency.value,
-    customer: { name: '', email: '', shipping_address: { line1: '', city: '', postal_code: '', country: 'PL' } },
     items: itemList.value.map(i => ({
       shop_item_id: i.shopItemId,
       shop_item_variant_id: i.variantId,

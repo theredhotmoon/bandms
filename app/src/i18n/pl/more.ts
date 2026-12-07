@@ -3,6 +3,7 @@ export default {
     title: 'Sklep',
     categories: 'Kategorie',
     currencies: 'Waluty',
+    shipping: 'Wysyłka',
     addItem: '+ Dodaj produkt',
     loadFailed: 'Nie udało się wczytać produktów.',
     empty: 'Brak produktów. Dodaj pierwszy powyżej.',
@@ -25,6 +26,8 @@ export default {
     categoryDeleted: 'Kategoria usunięta',
     currenciesSaved: 'Waluty zapisane',
     currenciesFailed: 'Nie udało się zapisać walut',
+    shippingSaved: 'Kraje wysyłki zapisane',
+    shippingFailed: 'Nie udało się zapisać krajów wysyłki',
     optional: 'Opcjonalne',
 
     types: {
@@ -79,6 +82,17 @@ export default {
       modalTitle: 'Waluty sklepu',
       lead: 'Ustaw waluty dostępne przy wycenie. Produkty pokażą pole ceny dla każdej włączonej waluty.',
       empty: 'Nie dodano jeszcze żadnej waluty.',
+    },
+
+    ship: {
+      modalTitle: 'Kraje wysyłki',
+      lead: 'Fani kupujący merch podają adres na stronie płatności i mogą wybrać tylko te kraje. Dodaj kraj po jego dwuliterowym kodzie.',
+      empty: 'Brak krajów.',
+      needOne: 'Zostaw co najmniej jeden kraj, inaczej nikt nie zamówi merchu.',
+      unknown: 'Strona płatności nie wysyła do tego kraju albo jest on już na liście.',
+      codeLabel: 'Kod kraju',
+      remove: 'Usuń: {country}',
+      loadFailed: 'Nie udało się wczytać krajów wysyłki.',
     },
 
     form: {

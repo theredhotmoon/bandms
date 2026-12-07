@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-07 (merch can be ordered from the basket)
+
+### Fixed
+- **Fans can buy merch from the basket.** Pressing Checkout in the basket never reached the payment page: the basket sent the order without the buyer's name, email or address, and the order was refused every time. The basket now goes straight to Stripe's payment page, which asks for the email, name and shipping address itself; they are copied onto the order once payment goes through.
+
+### Added
+- **Shipping countries in the admin.** *Shop → Shipping* lists the countries a fan can send merch to on the payment page. It starts with the EU, the UK, Switzerland and Norway. Changes apply to the next checkout, with no site rebuild.
+
 ## [Unreleased] — 2026-12-07 (no cart without a shop)
 
 ### Fixed

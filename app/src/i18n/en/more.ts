@@ -10,6 +10,7 @@ export default {
     title: 'Shop',
     categories: 'Categories',
     currencies: 'Currencies',
+    shipping: 'Shipping',
     addItem: '+ Add item',
     loadFailed: 'Failed to load shop items.',
     empty: 'No items yet. Add the first one above.',
@@ -32,6 +33,8 @@ export default {
     categoryDeleted: 'Category deleted',
     currenciesSaved: 'Currencies saved',
     currenciesFailed: 'Failed to save currencies',
+    shippingSaved: 'Shipping countries saved',
+    shippingFailed: 'Failed to save shipping countries',
     optional: 'Optional',
 
     /** Persisted `ShopItemType` values, keyed by the stored value. */
@@ -87,6 +90,17 @@ export default {
       modalTitle: 'Shop currencies',
       lead: 'Set the currencies available for pricing. Items will show a price field for each enabled currency.',
       empty: 'No currencies added yet.',
+    },
+
+    ship: {
+      modalTitle: 'Shipping countries',
+      lead: 'Fans buying merch enter their address on the payment page, and can pick only these countries. Add a country by its two-letter code.',
+      empty: 'No countries yet.',
+      needOne: 'Keep at least one country, or nobody can order merch.',
+      unknown: 'Not a country the payment page can ship to, or already on the list.',
+      codeLabel: 'Country code',
+      remove: 'Remove {country}',
+      loadFailed: 'Failed to load the shipping countries.',
     },
 
     form: {

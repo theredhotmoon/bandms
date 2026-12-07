@@ -40,7 +40,7 @@ describe('POST /api/checkout', function () {
                     'line1'       => '123 Main St',
                     'city'        => 'New York',
                     'postal_code' => '10001',
-                    'country'     => 'US',
+                    'country'     => 'DE',
                 ],
             ],
         ])->assertSuccessful()
@@ -64,7 +64,7 @@ describe('POST /api/checkout', function () {
             'customer' => [
                 'name'  => 'Jane',
                 'email' => 'jane@example.com',
-                'shipping_address' => ['line1' => 'A', 'city' => 'B', 'postal_code' => '00000', 'country' => 'US'],
+                'shipping_address' => ['line1' => 'A', 'city' => 'B', 'postal_code' => '00000', 'country' => 'DE'],
             ],
         ])->assertStatus(422);
     });
@@ -80,7 +80,7 @@ describe('POST /api/checkout', function () {
             'customer' => [
                 'name'  => 'Jane',
                 'email' => 'jane@example.com',
-                'shipping_address' => ['line1' => 'A', 'city' => 'B', 'postal_code' => '00000', 'country' => 'US'],
+                'shipping_address' => ['line1' => 'A', 'city' => 'B', 'postal_code' => '00000', 'country' => 'DE'],
             ],
         ])->assertStatus(422);
     });
@@ -95,15 +95,18 @@ describe('POST /api/checkout', function () {
             'customer' => [
                 'name'  => 'Jane',
                 'email' => 'jane@example.com',
-                'shipping_address' => ['line1' => 'A', 'city' => 'B', 'postal_code' => '00000', 'country' => 'US'],
+                'shipping_address' => ['line1' => 'A', 'city' => 'B', 'postal_code' => '00000', 'country' => 'DE'],
             ],
         ])->assertStatus(422);
     });
 
     it('validates required fields', function () {
+        // No customer fields: a basket checkout sends none, and Stripe
+        // collects them (StripeCollectsDetailsTest).
         $this->postJson('/api/checkout', [])
             ->assertStatus(422)
-            ->assertJsonValidationErrors(['currency', 'items', 'customer.name', 'customer.email']);
+            ->assertJsonValidationErrors(['currency', 'items'])
+            ->assertJsonMissingValidationErrors(['customer.name', 'customer.email']);
     });
 });
 
@@ -225,7 +228,7 @@ describe('checkout while the shop is switched off', function () {
             'customer' => [
                 'name'  => 'Jane',
                 'email' => 'jane@example.com',
-                'shipping_address' => ['line1' => 'A', 'city' => 'B', 'postal_code' => '00000', 'country' => 'US'],
+                'shipping_address' => ['line1' => 'A', 'city' => 'B', 'postal_code' => '00000', 'country' => 'DE'],
             ],
         ];
     }

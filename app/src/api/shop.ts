@@ -111,6 +111,29 @@ export async function updateShopCurrencies(token: string, currencies: string[]):
   return handleResponse<{ currencies: string[] }>(res).then(r => r.currencies)
 }
 
+/**
+ * The countries Stripe lets a fan ship merch to (ISO 3166-1 alpha-2), and
+ * every code Stripe accepts there — the only ones the admin may add.
+ */
+export interface ShippingCountries {
+  countries: string[]
+  supported: string[]
+}
+
+export async function fetchShippingCountries(token: string): Promise<ShippingCountries> {
+  const res = await fetch(`${API_BASE}/api/shop-shipping-countries`, { headers: authHeaders(token) })
+  return handleResponse<ShippingCountries>(res)
+}
+
+export async function updateShippingCountries(token: string, countries: string[]): Promise<ShippingCountries> {
+  const res = await fetch(`${API_BASE}/api/shop-shipping-countries`, {
+    method: 'PUT',
+    headers: authHeaders(token),
+    body: JSON.stringify({ countries }),
+  })
+  return handleResponse<ShippingCountries>(res)
+}
+
 // ── Shop categories ──────────────────────────────────────────────────────────
 
 export async function fetchShopCategories(): Promise<ShopCategory[]> {

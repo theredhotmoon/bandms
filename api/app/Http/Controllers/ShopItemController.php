@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use App\Support\AlbumLinks;
+use App\Support\ShippingCountries;
 use App\Support\SiteRebuild;
 use Illuminate\Support\Arr;
 use App\Support\Locales;
@@ -205,6 +206,34 @@ class ShopItemController extends Controller
         SiteRebuild::markDirty('shop');
 
         return response()->json(['currencies' => $profile->shop_currencies]);
+    }
+
+    /** Where Stripe lets a fan ship merch to — see App\Support\ShippingCountries. */
+    public function getShippingCountries(): \Illuminate\Http\JsonResponse
+    {
+        return response()->json([
+            'countries' => ShippingCountries::get(),
+            // What the admin may pick from: Stripe's list, not every region.
+            'supported' => ShippingCountries::SUPPORTED,
+        ]);
+    }
+
+    public function updateShippingCountries(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $request->validate([
+            'countries'   => 'required|array|min:1|max:250',
+            'countries.*' => [
+                'required', 'string', 'distinct:ignore_case',
+                fn (string $attribute, mixed $value, \Closure $fail) => is_string($value)
+                    && in_array(strtoupper(trim($value)), ShippingCountries::SUPPORTED, true)
+                    ?: $fail('Stripe does not ship to this country code.'),
+            ],
+        ]);
+
+        // Read only at checkout, so nothing is marked dirty: no rebuild needed.
+        ShippingCountries::set($request->input('countries'));
+
+        return response()->json(['countries' => ShippingCountries::get(), 'supported' => ShippingCountries::SUPPORTED]);
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
