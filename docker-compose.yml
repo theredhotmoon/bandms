@@ -170,6 +170,11 @@ services:
       # — see web/src/stores/consent.ts.
       PUBLIC_GA_MEASUREMENT_ID: "${PUBLIC_GA_MEASUREMENT_ID:-}"
       SITE_URL:  "${SITE_URL:-https://skankingstorks.band}"
+    volumes:
+      # The last published build, kept across container recreation: start.sh
+      # serves it while the next build runs instead of answering 502 for the
+      # length of the build. See web/docker/start.sh.
+      - web_html:/usr/share/nginx/html
     ports:
       - "${WEB_PORT:-4322}:80"
     depends_on:
@@ -206,6 +211,7 @@ services:
 volumes:
   mysql_data:
   backend_storage:
+  web_html:
 
 networks:
   bandms:

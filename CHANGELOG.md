@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-07 (the site stays up during deploys)
+
+### Fixed
+- **The public site no longer goes down while an update is installed.** Every update rebuilt the site from scratch, and visitors saw "We'll be back soon" for a minute or two until it finished. The previous version of the site now stays online during the rebuild and is replaced the moment the new one is ready.
+- **A site that fails to rebuild no longer goes unnoticed.** Because the old version now stays online, a failed rebuild would have looked like a working site. The update itself now reports a failure when the new site was not published, which opens the usual deploy-failure issue on GitHub.
+
 ## [Unreleased] — 2026-12-07 (merch can be ordered from the basket)
 
 ### Fixed

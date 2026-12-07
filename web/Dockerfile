@@ -59,8 +59,9 @@ COPY web/docker/nginx.conf           /etc/nginx/http.d/default.conf
 COPY web/docker/start.sh             /start.sh
 COPY web/docker/rebuild-webhook.js   /docker/rebuild-webhook.js
 COPY web/docker/rebuild.sh           /docker/rebuild.sh
-RUN sed -i 's/\r$//' /start.sh /docker/rebuild.sh && \
-    chmod +x /start.sh /docker/rebuild.sh
+COPY web/docker/publish.sh           /docker/publish.sh
+RUN sed -i 's/\r$//' /start.sh /docker/rebuild.sh /docker/publish.sh && \
+    chmod +x /start.sh /docker/rebuild.sh /docker/publish.sh
 
 EXPOSE 80
 

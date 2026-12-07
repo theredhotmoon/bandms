@@ -4,9 +4,9 @@ on:
   push:
     branches: [main]
     # Documentation-only changes must not deploy. A deploy force-recreates the
-    # `web` container, which costs ~20-60s of 502s on the public site while
-    # Astro rebuilds — an outage with nothing to show for it when only prose
-    # changed. Note paths-ignore skips the whole workflow, tests included; that
+    # `web` container and rebuilds the whole site — a minute or two of work,
+    # and (before the build volume) of 502s, with nothing to show for it when
+    # only prose changed. Note paths-ignore skips the whole workflow, tests included; that
     # is correct here because none of these paths can affect a test outcome.
     paths-ignore:
       - '**.md'
@@ -376,6 +376,11 @@ jobs:
             # serving until someone republishes by hand, and a silently stale
             # public site is the harder failure to notice. Chosen in #40 —
             # don't drop it to shave the deploy time without revisiting that.
+            #
+            # The rebuild no longer takes the site down: start.sh serves the
+            # previous build from the bandms-web-html volume while it builds.
+            # Which is why the end of this script waits for the new build to
+            # be published — "the container is up" now proves nothing.
             docker compose -f docker-compose.prod.yml up -d --no-deps --force-recreate web
             docker compose -f docker-compose.prod.yml up -d --no-deps frontend
 
@@ -389,6 +394,39 @@ jobs:
             # applies a routing change. Dropping this silently reverts every
             # future Caddyfile edit.
             docker compose -f docker-compose.prod.yml up -d --no-deps --force-recreate caddy
+
+            # Wait for the public site's new build to be published. Visitors
+            # get the previous build meanwhile, so a build that fails no longer
+            # shows as an outage — the container crash-loops behind a working,
+            # stale site. Without this check nothing would notice; failing here
+            # lets notify-failure file the issue. Placed last so the rest of
+            # the deploy goes out whatever the site build does. start.sh
+            # touches /tmp/site-built (container-local, so a recreated
+            # container starts without it) after publishing.
+            #
+            # The restart count is read BEFORE the marker, every time: a
+            # container that published and then crashed still holds the marker
+            # (start.sh clears it, but only once it runs again), and must not
+            # pass. 10 minutes covers start.sh's own 2-minute API wait plus a
+            # slow build on this shared host, inside the 15m command_timeout.
+            echo "Waiting for the public site's build to be published…"
+            built=0
+            started=$(date +%s)
+            while [ $(( $(date +%s) - started )) -lt 600 ]; do
+              if [ "$(docker inspect -f '{{.RestartCount}}' bandms-web)" -gt 0 ]; then
+                echo "::error::The public site's build failed after $(( $(date +%s) - started ))s: bandms-web restarted. The previous build is still being served."
+                docker logs --tail 60 bandms-web 2>&1 || true
+                exit 1
+              fi
+              if docker exec bandms-web test -f /tmp/site-built 2>/dev/null; then built=1; break; fi
+              sleep 3
+            done
+            if [ "$built" -ne 1 ]; then
+              echo "::error::The public site's build did not finish within 10 minutes. The previous build is still being served."
+              docker logs --tail 60 bandms-web 2>&1 || true
+              exit 1
+            fi
+            echo "Public site published after $(( $(date +%s) - started ))s."
 
             docker image prune -f
 
