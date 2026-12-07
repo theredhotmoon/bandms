@@ -425,7 +425,7 @@ dev DB should go back to zero versions.
 
 **Root cause:** The Astro SSG build runs once at container startup (`web/docker/start.sh`). It fetches all API data at that moment and bakes it into static HTML. The container does not watch for changes.
 
-**Fix:** `docker compose restart web` — this re-runs `start.sh`, re-fetches all data, and rebuilds the static site. No image rebuild needed.
+**Fix:** `docker compose restart web` — this re-runs `start.sh`, re-fetches all data, and rebuilds the static site. No image rebuild needed. The old content keeps being served until the new build is published (`✅  Site published.` in `docker logs bandms_web`), so a page checked mid-build is still the old one.
 
 ---
 
@@ -463,9 +463,14 @@ docker compose build web && docker compose up -d web
 ```
 
 **Confirm the new code is actually being served** before trusting a result — the
-asset hash changes when the source does:
+asset hash changes when the source does. **Wait for the build first:** the
+container serves the *previous* build from its volume while it makes the new
+one, so a curl straight after `up -d` shows the old hash and proves nothing.
+`rebuild.sh` waits for you; by hand, wait for `/tmp/site-built` (or the
+`✅  Site published.` log line):
 
 ```bash
+until MSYS_NO_PATHCONV=1 docker exec bandms_web test -f /tmp/site-built; do sleep 3; done
 curl -s http://localhost:4322/en/contact | grep -o 'AvailabilityModal[^"]*' | head -1
 # AvailabilityModal.CywzBdN-.js  ← must differ after an edit to that component
 ```
@@ -772,19 +777,51 @@ that is not there, so counts force those reads.
 
 ### `web` container hangs silently if backend never becomes healthy
 
-**Symptom:** `bandms_web` stays in a running state but the public site never loads; `docker logs bandms_web` shows the health-check loop still printing.
+**Symptom:** the public site shows old content (or, on a first start with an
+empty `web_html` volume, never loads); `docker logs bandms_web` shows the
+health-check wait, then an exit and a restart.
 
-**Root cause:** `start.sh` polls `/api/health` in an infinite loop with no timeout. If the backend is stuck (bad env var, failed migration, DB issue), the web container waits forever.
+**Root cause:** `start.sh` polls `/api/health` before building — 60 tries, 2 s
+apart, then it exits and the restart policy starts it again. If the backend is
+stuck (bad env var, failed migration, DB issue), that repeats indefinitely.
+Nginx serves the previous build meanwhile, so the only sign may be stale pages
+— and, on a deploy, the `Waiting for the public site's build` step failing.
 
-**Fix:** Check the backend first: `docker logs bandms_backend`. Fix whatever is blocking it — the web container will unblock automatically once `/api/health` responds.
+**Fix:** Check the backend first: `docker logs bandms_backend`. Fix whatever is blocking it — the next restart of the web container builds once `/api/health` responds.
 
 ---
 
-### `web` container crash-loops when the Astro build fails — and takes the whole public site down
+### `web` container crash-loops when the Astro build fails — behind a stale site
 
-**Symptom:** The public site is down. `docker ps` shows `bandms_web` as *running* with a low uptime that keeps resetting. `docker inspect bandms_web --format '{{.RestartCount}}'` is in the dozens or hundreds.
+**Symptom:** The public site serves **old content** and changes do not reach it.
+`docker ps` shows `bandms_web` as *running* with a low uptime that keeps
+resetting. `docker inspect bandms_web --format '{{.RestartCount}}'` is above 0.
+On a deploy, the step's last lines read `The public site's build failed` and
+`notify-failure` files an issue.
 
-**Root cause:** `start.sh` runs `astro build` at container startup. A build failure exits the container, `restart: unless-stopped` starts it again, and it fails again — roughly every 25 seconds, indefinitely. Nothing surfaces the error: the container looks healthy in `docker ps`, and `docker logs` may hang while it is mid-restart. This ran for **two months** undetected (RestartCount 103) after a single bad row appeared.
+**Root cause:** `start.sh` runs `astro build` at container startup. A build failure exits the container, `restart: unless-stopped` starts it again, and it fails again — roughly every 25 seconds, indefinitely. This ran for **two months** undetected (RestartCount 103) after a single bad row appeared.
+
+**It used to take the whole site down; now it hides.** Until Dec 2026 Nginx
+started only after a successful build, so a failing build was an outage. Now
+the last published build lives in the `web_html` volume (`bandms-web-html` in
+production) and `start.sh` serves it *while* building — a deploy no longer
+answers 502 for the length of the build. The price is that a broken build
+looks like a working site. **"The container is up" proves nothing about the
+site any more**: `start.sh` touches `/tmp/site-built` (inside the container,
+so a recreated one starts without it) only after publishing, and the deploy
+waits for that marker and fails when the container restarts instead. Keep
+that check if you touch the deploy's web step.
+
+Nginx runs inside the container, so each crash-restart still drops the site
+for about a second while the container comes back; a crash loop flickers
+rather than staying up. That was accepted over retrying inside the script,
+which would hide the failure from `RestartCount` — the one thing the deploy
+check reads.
+
+A brand-new, empty volume is the exception: there is nothing to serve, so
+Nginx waits for the first build, as it always did. So does a volume whose
+last publish was cut short — `publish.sh` writes `.published` last, and
+`start.sh` serves early only when it is there.
 
 **The build is all-or-nothing.** One page that throws aborts all 35 — a single unreachable record takes down the entire site, not just its own page.
 
@@ -2586,8 +2623,13 @@ reuses the container filesystem, so the directory accumulated across every run;
 only `up -d --force-recreate` ever started clean. That silently inverted the
 guarantee the module system rests on.
 
-**Fix (applied):** `rsync -a --delete /repo/web/dist/ /usr/share/nginx/html/`
-in **both** `web/docker/start.sh` and `web/docker/rebuild.sh`. The first fix
+**Fix (applied):** `rsync --delete` from `/repo/web/dist/` into the served
+directory — now one script, `web/docker/publish.sh`, which both
+`web/docker/start.sh` and `web/docker/rebuild.sh` call. It copies the hashed
+`_astro/` bundles first and deletes last (`--delete-delay`), because Nginx is
+live during *both* publishes now. Since the served directory became a volume
+that survives recreation (Dec 2026), `--force-recreate` no longer starts clean
+either — `--delete` is the only thing that unbuilds a page. The first fix
 (`rm -rf` then `cp -r`) only touched `start.sh`; the webhook script (the
 admin's Rebuild button and auto-rebuild) kept merging for months, so a
 switched-off module's page stayed served until the container was recreated.

@@ -299,6 +299,22 @@ docker exec "$BACKEND_CONTAINER" php artisan optimize:clear
 docker exec "$BACKEND_CONTAINER" php artisan optimize
 end_step "Caches rebuilt"
 
+# ── 6b. Wait for the public site's new build ─────────────────────────────────
+# The web container serves the PREVIOUS build from its volume while it makes
+# the new one, so :4322 answers at once — with the old code. Tests started
+# now would check yesterday's site. start.sh touches /tmp/site-built once the
+# new build is published and served.
+begin_step "Waiting for the public site's new build"
+WAIT_SECONDS=600; ELAPSED=0
+until MSYS_NO_PATHCONV=1 docker exec bandms_web test -f /tmp/site-built 2>/dev/null; do
+  [[ "$(docker inspect -f '{{.RestartCount}}' bandms_web)" -gt 0 ]] && die "The public site's build failed (bandms_web restarted) — check: docker logs bandms_web"
+  sleep 3; ELAPSED=$((ELAPSED + 3))
+  [[ $ELAPSED -ge $WAIT_SECONDS ]] && die "The public site was not built after ${WAIT_SECONDS}s — check: docker logs bandms_web"
+  echo -n "."
+done
+echo ""
+end_step "Public site published"
+
 # ── 7. Tests (optional) ──────────────────────────────────────────────────────
 if [[ "$RUN_TESTS" == true ]]; then
   _run_tests

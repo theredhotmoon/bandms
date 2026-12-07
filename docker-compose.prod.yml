@@ -59,6 +59,11 @@ services:
       # GA4 Measurement ID. Unset means the consent banner and GA never render
       # — see web/src/stores/consent.ts.
       PUBLIC_GA_MEASUREMENT_ID: "${PUBLIC_GA_MEASUREMENT_ID:-}"
+    volumes:
+      # The last published build, kept across container recreation: start.sh
+      # serves it while the next build runs instead of answering 502 for the
+      # length of the build. See web/docker/start.sh.
+      - bandms-web-html:/usr/share/nginx/html
     depends_on:
       backend:
         condition: service_healthy
@@ -213,5 +218,6 @@ networks:
 volumes:
   bandms-mysql:
   bandms-storage:
+  bandms-web-html:
   caddy-data:
   caddy-config:
