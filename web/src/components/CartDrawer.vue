@@ -63,8 +63,11 @@ async function checkout() {
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(payload),
     })
-    const data = (await res.json()) as { checkout_url?: string }
-    if (data.checkout_url) window.location.href = data.checkout_url
+    const data = (await res.json().catch(() => ({}))) as { checkout_url?: string }
+    // A refusal (a closed shop, a sold-out item) is an answer, not a network
+    // error — it must still tell the fan, or Checkout silently does nothing.
+    if (!res.ok || !data.checkout_url) throw new Error(`checkout ${res.status}`)
+    window.location.href = data.checkout_url
   } catch {
     alert(props.copy.checkoutFailed)
   }

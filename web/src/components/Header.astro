@@ -26,6 +26,9 @@ const [siteConfig, slugMap, profile] = await Promise.all([
 const site = siteCopy(siteConfig, lang)
 const brand = profile?.name?.trim() || (Astro.site ? new URL(Astro.site).hostname : '')
 const cartLabel = merchCopy(siteConfig, lang).cartOpen
+// The cart is the shop's, so it follows the merch module like the nav link
+// does — `!== false`, failing open with the rest of the module map.
+const shopEnabled = siteConfig.modules.merch !== false
 
 const MODULE_SLUGS = ['concerts', 'releases', 'posts', 'photos', 'videos', 'press', 'merch', 'epk', 'about', 'contact'] as const
 
@@ -46,7 +49,7 @@ const links = moduleLinks
 const current = Astro.url.pathname
 ---
 
-<header class="ss-header">
+<header class="ss-header" data-shop={shopEnabled ? 'on' : 'off'}>
   <div class="ss-header-inner">
     <a href={`/${lang}`} class="ss-logo">{brand}</a>
 
@@ -59,7 +62,7 @@ const current = Astro.url.pathname
     </nav>
 
     <div class="ss-header-right">
-      <CartIcon client:idle label={cartLabel} />
+      {shopEnabled && <CartIcon client:idle label={cartLabel} />}
       <MobileNav links={links} brand={brand} copy={{ open: site.menuOpen, close: site.menuClose, navLabel: site.mobileNavLabel }} client:idle />
     </div>
   </div>
