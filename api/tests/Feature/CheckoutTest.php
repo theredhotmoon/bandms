@@ -1,9 +1,12 @@
 <?php
 
 use App\Enums\OrderStatus;
+use App\Models\Concert;
+use App\Models\ConcertTicketType;
 use App\Models\Order;
 use App\Models\ShopItem;
 use App\Models\ShopItemVariant;
+use App\Models\WebsiteModule;
 use App\Services\StripeService;
 use Stripe\Checkout\Session;
 
@@ -208,5 +211,82 @@ describe('GET /api/orders/{uuid}', function () {
     it('is publicly accessible (no auth required)', function () {
         $order = Order::factory()->create();
         $this->getJson("/api/orders/{$order->uuid}")->assertSuccessful();
+    });
+});
+
+// ── The shop switch ───────────────────────────────────────────────────────────
+
+describe('checkout while the shop is switched off', function () {
+    function shopCheckoutPayload(ShopItem $item, array $extraItems = []): array
+    {
+        return [
+            'currency' => 'USD',
+            'items'    => [['shop_item_id' => $item->id, 'quantity' => 1], ...$extraItems],
+            'customer' => [
+                'name'  => 'Jane',
+                'email' => 'jane@example.com',
+                'shipping_address' => ['line1' => 'A', 'city' => 'B', 'postal_code' => '00000', 'country' => 'US'],
+            ],
+        ];
+    }
+
+    function pricedShopItem(): ShopItem
+    {
+        $item = ShopItem::factory()->create(['stock_quantity' => 5]);
+        $item->prices()->create(['currency' => 'USD', 'amount' => 10.00]);
+
+        return $item;
+    }
+
+    function setShop(bool $enabled): void
+    {
+        WebsiteModule::updateOrCreate(['slug' => 'merch'], ['display_name' => 'Merch', 'enabled' => $enabled]);
+    }
+
+    it('refuses shop items and creates no order', function () {
+        setShop(false);
+
+        $this->postJson('/api/checkout', shopCheckoutPayload(pricedShopItem()))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('items')
+            ->assertJsonPath('code', 'shop_closed');
+
+        expect(Order::count())->toBe(0);
+    });
+
+    it('refuses a cart that mixes a ticket with a shop item', function () {
+        setShop(false);
+        $type = ConcertTicketType::create(['concert_id' => Concert::factory()->create()->id, 'name' => 'GA']);
+        $type->tiers()->create(['name' => 'Standard', 'price' => 20.00, 'currency' => 'USD']);
+
+        $this->postJson('/api/checkout', shopCheckoutPayload(pricedShopItem(), [['ticket_type_id' => $type->id, 'quantity' => 1]]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('items');
+
+        expect(Order::count())->toBe(0);
+    });
+
+    it('still sells tickets on their own', function () {
+        setShop(false);
+        $type = ConcertTicketType::create(['concert_id' => Concert::factory()->create()->id, 'name' => 'GA']);
+        $type->tiers()->create(['name' => 'Standard', 'price' => 20.00, 'currency' => 'EUR']);
+
+        $this->postJson('/api/checkout', [
+            'currency' => 'EUR',
+            'items'    => [['ticket_type_id' => $type->id, 'quantity' => 1]],
+            'customer' => ['name' => 'Fan', 'email' => 'fan@example.com'],
+        ])->assertSuccessful();
+    });
+
+    it('sells shop items when the module is on', function () {
+        setShop(true);
+
+        $this->postJson('/api/checkout', shopCheckoutPayload(pricedShopItem()))->assertSuccessful();
+    });
+
+    it('sells shop items when the module row is missing (fails open)', function () {
+        WebsiteModule::where('slug', 'merch')->delete();
+
+        $this->postJson('/api/checkout', shopCheckoutPayload(pricedShopItem()))->assertSuccessful();
     });
 });

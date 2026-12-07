@@ -155,7 +155,7 @@ const contentWidth = contentWidthFor(siteConfig, module)
       <slot />
     </main>
     <Footer lang={lang} alternates={alternates} />
-    <CartDrawer client:idle copy={cart} />
+    {siteConfig.modules.merch !== false && <CartDrawer client:idle copy={cart} />}
     {/*
       client:load, not client:idle like CartDrawer above — CartDrawer is
       dormant until a nav button opens it elsewhere, so a hydration delay is

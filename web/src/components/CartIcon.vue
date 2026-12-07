@@ -10,6 +10,7 @@ const count = useStore(cartCount)
 <template>
   <button
     type="button"
+    data-testid="cart-icon"
     class="relative flex items-center justify-center w-9 h-9 rounded-card text-muted hover:text-body hover:bg-surface-2 transition-colors"
     :aria-label="label"
     @click="cartOpen.set(true)"

@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-07 (no cart without a shop)
+
+### Fixed
+- **The shopping cart icon disappears when the shop is switched off.** The cart in the top bar showed on every page even with the shop disabled in Website modules, and opened an empty basket. It now appears only while the shop is on, like the Shop link beside it.
+- **A switched-off shop takes no orders.** Checkout used to accept shop items whatever the switch said, so an order could still be placed from a basket filled earlier or by calling the site's checkout directly. It now refuses them while the shop is off. Concert tickets are not affected and keep selling.
+- **Checkout from the basket no longer fails silently.** When the shop refused an order, pressing Checkout did nothing at all; the basket now says the checkout failed.
+
 ## [Unreleased] — 2026-12-02 (a failed news save keeps its pictures)
 
 ### Fixed

@@ -14,6 +14,7 @@ use App\Models\ShopItem;
 use App\Models\ShopItemVariant;
 use App\Models\Ticket;
 use App\Services\StripeService;
+use App\Support\ShopSwitch;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -52,6 +53,16 @@ class CheckoutController extends Controller
 
         // Determine whether cart has any shop items (require shipping only for those)
         $hasShopItems = collect($items)->contains(fn ($i) => !empty($i['shop_item_id']));
+
+        // A switched-off shop sells nothing, but tickets in the same checkout
+        // are not the shop's and still sell on their own.
+        if ($hasShopItems && ! ShopSwitch::on()) {
+            return response()->json([
+                'message' => 'The shop is closed.',
+                'code'    => 'shop_closed',
+                'errors'  => ['items' => ['The shop is closed.']],
+            ], 422);
+        }
 
         if ($hasShopItems) {
             $addr = $customer['shipping_address'] ?? [];
