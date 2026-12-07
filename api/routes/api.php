@@ -571,6 +571,8 @@ Route::middleware('auth:api')->group(function () {
         Route::put('/shop/{shopItem}/photos/reorder', [ShopItemController::class, 'reorderPhotos'])->name('api.shop.photos.reorder');
         Route::get('/shop-currencies', [ShopItemController::class, 'getCurrencies'])->name('api.shop.currencies.get');
         Route::put('/shop-currencies', [ShopItemController::class, 'updateCurrencies'])->name('api.shop.currencies.update');
+        Route::get('/shop-shipping-countries', [ShopItemController::class, 'getShippingCountries'])->name('api.shop.shipping-countries.get');
+        Route::put('/shop-shipping-countries', [ShopItemController::class, 'updateShippingCountries'])->name('api.shop.shipping-countries.update');
 
         Route::get('/shop/{shopItem}/variants', [ShopItemVariantController::class, 'index'])->name('api.shop.variants.index');
         Route::post('/shop/{shopItem}/variants', [ShopItemVariantController::class, 'store'])->name('api.shop.variants.store');

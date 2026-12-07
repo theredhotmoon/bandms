@@ -10,6 +10,7 @@ import TableToolbar from '@/components/admin/TableToolbar.vue'
 import SortHeader from '@/components/admin/SortHeader.vue'
 import Pagination from '@/components/admin/Pagination.vue'
 import ShopItemForm from '@/components/admin/forms/ShopItemForm.vue'
+import ShippingCountriesModal from '@/components/admin/ShippingCountriesModal.vue'
 import { useShop } from '@/composables/useShop'
 import { useShopItem } from '@/composables/useShopItem'
 import { useShopCategories } from '@/composables/useShopCategories'
@@ -255,6 +256,9 @@ async function deleteCategory(id: number) {
   }
 }
 
+// ── Shipping countries modal ───────────────────────────────────
+const showShippingModal = ref(false)
+
 // ── Currency settings modal ────────────────────────────────────
 const showCurrencyModal  = ref(false)
 const currencyInput      = ref('')
@@ -306,6 +310,7 @@ const TYPE_COLOURS: Record<string, string> = {
         <div class="flex gap-2">
           <button @click="showCategoriesModal = true; openNewCategory()" class="btn-currencies">{{ $t('more.shop.categories') }}</button>
           <button @click="openCurrencyModal" class="btn-currencies">{{ $t('more.shop.currencies') }}</button>
+          <button @click="showShippingModal = true" class="btn-currencies" data-testid="shop-shipping">{{ $t('more.shop.shipping') }}</button>
           <button @click="openCreate" class="btn-add-primary">{{ $t('more.shop.addItem') }}</button>
         </div>
       </div>
@@ -541,6 +546,8 @@ const TYPE_COLOURS: Record<string, string> = {
         </div>
       </div>
     </AdminModal>
+
+    <ShippingCountriesModal :open="showShippingModal" @close="showShippingModal = false" />
 
     <ConfirmDialog
       :open="confirmId !== null"

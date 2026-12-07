@@ -14,6 +14,7 @@ use App\Models\ShopItem;
 use App\Models\ShopItemVariant;
 use App\Models\Ticket;
 use App\Services\StripeService;
+use App\Support\ShippingCountries;
 use App\Support\ShopSwitch;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -36,8 +37,11 @@ class CheckoutController extends Controller
             'items.*.ticket_price_tier_id'          => 'nullable|integer|exists:concert_ticket_price_tiers,id',
             'items.*.presale_code'                  => 'nullable|string|max:64',
             'items.*.quantity'                      => 'required|integer|min:1|max:100',
-            'customer.name'                         => 'required|string|max:255',
-            'customer.email'                        => 'required|email|max:255',
+            // Optional: a basket checkout sends none of these and Stripe
+            // collects them; the webhook copies them onto the order.
+            'customer'                              => 'sometimes|array',
+            'customer.name'                         => 'nullable|string|max:255',
+            'customer.email'                        => 'nullable|email|max:255',
             'customer.shipping_address.line1'       => 'nullable|string|max:255',
             'customer.shipping_address.line2'       => 'nullable|string|max:255',
             'customer.shipping_address.city'        => 'nullable|string|max:255',
@@ -48,7 +52,7 @@ class CheckoutController extends Controller
         ]);
 
         $currency  = strtoupper($validated['currency']);
-        $customer  = $validated['customer'];
+        $customer  = $validated['customer'] ?? [];
         $items     = $validated['items'];
 
         // Determine whether cart has any shop items (require shipping only for those)
@@ -64,15 +68,43 @@ class CheckoutController extends Controller
             ], 422);
         }
 
-        if ($hasShopItems) {
-            $addr = $customer['shipping_address'] ?? [];
-            if (empty($addr['line1']) || empty($addr['city']) || empty($addr['postal_code']) || empty($addr['country'])) {
+        // A ticket is issued to a named person: the concert page's form sends
+        // both, and the webhook copies them onto every ticket, whose holder
+        // columns cannot be empty. Stripe's own name field is optional.
+        $hasTicketItems = collect($items)->contains(fn ($i) => ! empty($i['ticket_type_id']));
+        if ($hasTicketItems) {
+            $missing = array_values(array_filter(['name', 'email'], fn ($f) => empty($customer[$f])));
+            if ($missing !== []) {
                 return response()->json([
-                    'message' => 'Shipping address is required for physical items.',
-                    'errors'  => ['customer.shipping_address.line1' => ['Required for shop items.']],
+                    'message' => 'A ticket needs the holder\'s name and email.',
+                    'errors'  => collect($missing)->mapWithKeys(fn ($f) => ["customer.{$f}" => ["Required for tickets."]])->all(),
                 ], 422);
             }
         }
+
+        // Shop items ship somewhere. With no address at all, Stripe asks the
+        // fan for one, limited to the band's countries. An address that is
+        // sent must be whole and inside those countries too, or the setting
+        // would hold only for the basket.
+        $addr         = array_filter($customer['shipping_address'] ?? [], fn ($v) => $v !== null && $v !== '');
+        $addressGiven = $addr !== [];
+        if ($hasShopItems && $addressGiven) {
+            $incomplete = array_values(array_filter(['line1', 'city', 'postal_code', 'country'], fn ($f) => empty($addr[$f])));
+            if ($incomplete !== []) {
+                return response()->json([
+                    'message' => 'Shipping address is incomplete.',
+                    'errors'  => collect($incomplete)->mapWithKeys(fn ($f) => ["customer.shipping_address.{$f}" => ['Required for shop items.']])->all(),
+                ], 422);
+            }
+            if (! ShippingCountries::allows($addr['country'])) {
+                return response()->json([
+                    'message' => 'The shop does not ship to this country.',
+                    'code'    => 'country_not_shipped',
+                    'errors'  => ['customer.shipping_address.country' => ['The shop does not ship to this country.']],
+                ], 422);
+            }
+        }
+        $stripeCollectsAddress = $hasShopItems && ! $addressGiven;
 
         // Validate promo code
         $promo = null;
@@ -87,7 +119,7 @@ class CheckoutController extends Controller
             }
         }
 
-        [$order, $lineItems, $discountAmount] = DB::transaction(function () use ($validated, $currency, $customer, $items, $promo, $hasShopItems) {
+        [$order, $lineItems, $discountAmount] = DB::transaction(function () use ($validated, $currency, $customer, $items, $promo, $hasShopItems, $addressGiven) {
 
             // Pre-load shop items and ticket types in bulk
             $shopItemIds   = array_filter(array_column($items, 'shop_item_id'));
@@ -289,11 +321,11 @@ class CheckoutController extends Controller
                 $promoId        = $promo->id;
             }
 
-            $shippingAddress = $hasShopItems ? ($customer['shipping_address'] ?? null) : null;
+            $shippingAddress = $hasShopItems && $addressGiven ? $customer['shipping_address'] : null;
 
             $order = Order::create([
-                'email'           => $customer['email'],
-                'name'            => $customer['name'],
+                'email'           => $customer['email'] ?? null,
+                'name'            => $customer['name'] ?? null,
                 'status'          => OrderStatus::Pending,
                 'currency'        => $currency,
                 'total'           => $total,
@@ -313,12 +345,19 @@ class CheckoutController extends Controller
             $params = [
                 'mode'                 => 'payment',
                 'payment_method_types' => ['card'],
-                'customer_email'       => $customer['email'],
                 'line_items'           => $lineItems,
                 'metadata'             => ['order_uuid' => $order->uuid],
                 'success_url'          => "{$frontendUrl}/merch/success?session_id={CHECKOUT_SESSION_ID}&order_uuid={$order->uuid}",
                 'cancel_url'           => "{$frontendUrl}/merch/cancel",
             ];
+
+            // Stripe always asks for an email; one we already have is filled in.
+            if (! empty($customer['email'])) {
+                $params['customer_email'] = $customer['email'];
+            }
+            if ($stripeCollectsAddress) {
+                $params['shipping_address_collection'] = ['allowed_countries' => ShippingCountries::get()];
+            }
 
             // The promo goes to Stripe as one fixed-amount coupon for exactly the
             // discount stored on the order. Stripe rejects a negative line, and
@@ -383,9 +422,12 @@ class CheckoutController extends Controller
                     return null;
                 }
 
+                // What Stripe collected fills only what checkout did not
+                // have, and must land before the tickets copy the holder.
                 $order->update([
                     'status'                   => OrderStatus::Paid,
                     'stripe_payment_intent_id' => $stripeSession->payment_intent,
+                    ...self::contactFromSession($stripeSession, $order),
                 ]);
 
                 foreach ($order->items as $item) {
@@ -406,8 +448,11 @@ class CheckoutController extends Controller
                                 'order_item_id'           => $item->id,
                                 'concert_ticket_type_id'  => $item->concert_ticket_type_id,
                                 'status'                  => 'active',
-                                'holder_email'            => $order->email,
-                                'holder_name'             => $order->name,
+                                // Never null: checkout requires both for tickets,
+                                // but a NOT NULL column must not be what decides
+                                // whether a charged order gets its tickets.
+                                'holder_email'            => $order->email ?? '',
+                                'holder_name'             => $order->name ?? '',
                                 'fan_account_id'          => null,
                             ]);
                         }
@@ -434,5 +479,46 @@ class CheckoutController extends Controller
         }
 
         return response()->json(['received' => true]);
+    }
+
+    /**
+     * The email, name and shipping address Stripe collected, for whichever of
+     * them the order does not hold yet. Newer API versions moved the shipping
+     * details under `collected_information`; both places are read.
+     *
+     * @return array<string, mixed>
+     */
+    private static function contactFromSession(object $session, Order $order): array
+    {
+        $details  = $session->customer_details ?? null;
+        $shipping = $session->collected_information->shipping_details
+            ?? $session->shipping_details
+            ?? null;
+
+        $fill = [];
+
+        if (empty($order->email) && ! empty($details->email)) {
+            $fill['email'] = $details->email;
+        }
+        if (empty($order->name)) {
+            $name = $details->name ?? $shipping->name ?? null;
+            if (! empty($name)) {
+                $fill['name'] = $name;
+            }
+        }
+        if (empty($order->shipping_address) && ! empty($shipping->address)) {
+            $a = $shipping->address;
+            $fill['shipping_address'] = [
+                'name'        => $shipping->name ?? null,
+                'line1'       => $a->line1 ?? null,
+                'line2'       => $a->line2 ?? null,
+                'city'        => $a->city ?? null,
+                'state'       => $a->state ?? null,
+                'postal_code' => $a->postal_code ?? null,
+                'country'     => $a->country ?? null,
+            ];
+        }
+
+        return $fill;
     }
 }
