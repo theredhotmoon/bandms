@@ -82,8 +82,15 @@ concerts, releases, posts, everything — not just website modules. Roughly
 `POST /rebuild` returns `202 {"status":"started"}`, or `202 {"status":"queued"}`
 when a build is already running: **one** follow-up build is queued, however
 many requests arrive meanwhile, and starts the moment the current one ends.
-(It answered `409` until Dec 2026, which dropped the change — `SiteRebuild`
-clears the admin's pending list as soon as it asks.)
+(It answered `409` until Dec 2026, which dropped the change.)
+
+`SiteRebuild` clears the admin's pending list **only when the webhook accepts**
+(any 2xx), and only the areas changed up to the moment it asked — a save that
+lands while the request is in flight stays pending for the next build. A
+refusal, a 5xx or an unreachable container keeps every pending area, logs no
+rebuild, and makes the Rebuild button's request a `503`, which the admin shows
+as a toast. Before Dec 2026 it cleared the list whatever the answer, so a
+rebuild that never happened left no trace of the changes it was meant to ship.
 
 A build still running after 5 minutes (`REBUILD_TIMEOUT_MS`) is stopped as a
 **process group** — `SIGTERM`, then `SIGKILL` after 60 s — and `status` stays

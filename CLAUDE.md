@@ -1008,8 +1008,10 @@ literal string `null`.
 **Anything the public site bakes must call `SiteRebuild::markDirty('<area>')`.**
 It lives in `api/app/Support/SiteRebuild.php` because it used to be a *private*
 method on `WebsiteModuleController`, so hero images shipped without it: with
-auto-rebuild on, the admin hides its manual rebuild button, and a save then had
-no way whatsoever to reach the public site. Adding a new write that changes
+auto-rebuild on, the admin disables its manual rebuild button while nothing is
+pending, and a save that never marked its area had no way whatsoever to reach
+the public site. A marked area is cleared only once the web container accepts
+the rebuild — a refusal leaves it pending, and enables the button. Adding a new write that changes
 baked content means adding that call — with `<area>` one of the 14 area keys
 already in use across the controllers: `band-profile`, `band-members`,
 `hero-images`, `posts`, `website-modules`, `concerts`, `venues`, `setlists`,

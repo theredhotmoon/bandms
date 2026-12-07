@@ -12,9 +12,9 @@ const QUESTION_PL = `${QUESTION_EN}-pl`
 /**
  * RebuildBar (mounted globally in AdminLayout) shows a global pending-areas
  * count and clears it via a manual rebuild — see RebuildBar.vue,
- * useSiteRebuild.ts and SiteRebuildController::rebuild(), which clears every
- * pending area unconditionally the moment a rebuild is requested, not when it
- * finishes.
+ * useSiteRebuild.ts and SiteRebuildController::rebuild(), which clears the
+ * pending areas the moment the web container accepts a rebuild, not when it
+ * finishes — and keeps them when it refuses (the second describe below).
  *
  * The dev database is shared with every other spec file, and this suite's
  * workers run two files at once, so other areas may already be pending before
@@ -63,9 +63,11 @@ test.describe('Rebuild Bar', () => {
     await page.getByRole('button', { name: /pending change/i }).click()
     await expect(page.locator('.pending-popover').getByText('FAQs', { exact: true })).toBeVisible()
 
-    // Trigger a manual rebuild. The backend clears every pending area
-    // synchronously on request (SiteRebuildController::rebuild), so the badge
-    // should reach 0 without needing another reload.
+    // Trigger a manual rebuild. The backend clears the pending areas once the
+    // web container accepts (SiteRebuild::rebuild), so the badge should reach
+    // 0 without another reload. That needs the dev `web` container up and on
+    // the queueing webhook: a down one, or an image old enough to answer 409,
+    // makes this a 503 and the badge stays — not a bug in the bar.
     await page.getByRole('button', { name: /Rebuild Public Site/ }).click()
     await expect(pendingCount).toHaveText('0', { timeout: 8000 })
 
@@ -75,5 +77,55 @@ test.describe('Rebuild Bar', () => {
     const row = page.locator('div.rounded-card').filter({ hasText: QUESTION_EN })
     await row.getByRole('button', { name: /^Delete question/ }).click()
     await expect(page.locator('[data-sonner-toast]')).toContainText('Question deleted', { timeout: 8000 })
+  })
+})
+
+/**
+ * When the public site cannot start a rebuild, the API keeps the pending
+ * areas and answers 503 (SiteRebuild::rebuild). Served through page.route:
+ * the state under test is a refusal, which the dev stack only produces with
+ * its web container down.
+ */
+test.describe('Rebuild Bar — a rebuild that cannot start', () => {
+  const PENDING = [{ area: 'faqs', changedAt: new Date().toISOString() }]
+
+  function serveStatus(page: import('@playwright/test').Page, autoRebuild: boolean, pendingAreas: typeof PENDING) {
+    return page.route('**/api/admin/site/rebuild/status', (route) =>
+      route.fulfill({
+        json: { status: 'idle', startedAt: null, finishedAt: null, autoRebuild, pendingAreas, serverNow: Date.now() },
+      }),
+    )
+  }
+
+  test('says so, and keeps the pending change listed', async ({ page }) => {
+    await serveStatus(page, false, PENDING)
+    let asked = 0
+    await page.route('**/api/admin/site/rebuild', (route) => {
+      asked++
+      return route.fulfill({ status: 503, json: { status: 'unavailable', message: 'refused' } })
+    })
+
+    await page.goto('/admin/faqs')
+    await page.waitForLoadState('networkidle')
+    await expect(page.locator('.pending-count')).toHaveText('1')
+
+    await page.getByRole('button', { name: /Rebuild Public Site/ }).click()
+
+    await expect(page.locator('[data-sonner-toast]')).toContainText('could not start a rebuild', { timeout: 8000 })
+    await expect(page.locator('.pending-count')).toHaveText('1')
+    expect(asked).toBe(1)
+  })
+
+  test('with auto-rebuild on, enables Rebuild only for changes left pending', async ({ page }) => {
+    await serveStatus(page, true, PENDING)
+    await page.goto('/admin/faqs')
+    await page.waitForLoadState('networkidle')
+    await expect(page.getByRole('button', { name: /Rebuild Public Site/ })).toBeEnabled()
+
+    await page.unroute('**/api/admin/site/rebuild/status')
+    await serveStatus(page, true, [])
+    await page.reload()
+    await page.waitForLoadState('networkidle')
+    await expect(page.getByRole('button', { name: /Rebuild Public Site/ })).toBeDisabled()
   })
 })

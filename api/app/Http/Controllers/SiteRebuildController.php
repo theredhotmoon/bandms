@@ -21,7 +21,15 @@ class SiteRebuildController extends Controller
 
     public function rebuild(): JsonResponse
     {
-        SiteRebuild::rebuild();
+        if (! SiteRebuild::rebuild()) {
+            // The pending list is kept, so the admin still shows what has not
+            // reached the site; a 503 makes the button's request fail rather
+            // than report a rebuild that is not happening.
+            return response()->json([
+                'status'  => 'unavailable',
+                'message' => 'The public site could not start a rebuild. Your changes are still pending.',
+            ], 503);
+        }
 
         return response()->json(['status' => 'rebuild_started']);
     }

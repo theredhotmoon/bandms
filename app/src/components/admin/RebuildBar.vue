@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { toast } from 'vue-sonner'
+import { ApiError } from '@/api/client'
 import { useSiteRebuild } from '@/composables/useSiteRebuild'
 import { rebuildAreaMessageKey } from '@/config/rebuildAreas'
 import RebuildSettingsModal from './RebuildSettingsModal.vue'
@@ -17,6 +19,21 @@ const showSettings = ref(false)
 function areaLabel(area: string): string {
   const key = rebuildAreaMessageKey(area)
   return key ? t(key) : area
+}
+
+// The API answers 503 when the public site refused or could not take the
+// request, and keeps the pending list — that message promises exactly that.
+// Any other failure (a 500 after the build started, a dropped connection)
+// may have started one, so it promises nothing.
+//
+// With auto-rebuild on, a save clears its pending area when its rebuild
+// starts, so anything still pending is a rebuild that could not start. The
+// button is enabled then, or it would wait for the next save.
+function startRebuild(): void {
+  rebuild.mutate(undefined, {
+    onError: (err) =>
+      toast.error(t(err instanceof ApiError && err.status === 503 ? 'common.rebuild.requestFailed' : 'common.rebuild.requestError')),
+  })
 }
 
 function relativeTime(iso: string | null): string {
@@ -54,9 +71,9 @@ function relativeTime(iso: string | null): string {
     <button
       type="button"
       class="btn-rebuild"
-      :disabled="isBuilding || autoRebuild || pendingAreas.length === 0"
-      :title="autoRebuild ? $t('common.rebuild.autoActive') : $t('common.rebuild.rebuildTitle')"
-      @click="rebuild.mutate()"
+      :disabled="isBuilding || pendingAreas.length === 0"
+      :title="autoRebuild && pendingAreas.length === 0 ? $t('common.rebuild.autoActive') : $t('common.rebuild.rebuildTitle')"
+      @click="startRebuild()"
     >
       {{ isBuilding ? $t('common.rebuild.rebuilding') : $t('common.rebuild.rebuild') }}
     </button>
