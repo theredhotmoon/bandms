@@ -397,4 +397,9 @@ Code comments, specs and older docs cite sections of "CLAUDE.md" by title;
 those titles are unchanged and now live in the files above
 (`grep -rn "<title>" docs/claude`).
 
-Frontend conventions for the admin SPA: `app/CLAUDE.md`.
+**Per-folder files load on their own** once Claude reads a file under that
+folder — not for root-level work (compose files, the Caddyfile, `scripts/`), so
+a rule that must always apply belongs in this file:
+`app/CLAUDE.md` (admin SPA conventions), `web/CLAUDE.md` (public site — imports
+`theming.md` and `astro-gotchas.md`) and `api/CLAUDE.md` (backend — imports
+`backend-data.md`). Each carries its folder's commands and hard rules.
