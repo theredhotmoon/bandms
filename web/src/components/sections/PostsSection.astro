@@ -19,6 +19,7 @@ import { BUILD_STARTED_AT, getAllPosts, getBandProfile, getFeaturedPost, getPost
 import FaqSection from '@/components/sections/FaqSection.astro'
 import { POSTS_COPY } from '@bandms/site-copy'
 import { moduleCopy, listPaging } from '@/lib/copy'
+import { tagsByRecency } from '@/lib/tagRow'
 
 const ACCENT = 'var(--color-accent)'
 
@@ -44,10 +45,10 @@ const firstBatch = paging.perPage
   : { posts: allPosts.filter(p => p.id !== featured?.id), nextCursor: null }
 
 // The filter chips: every tag on a published post, which the first batch
-// alone would not cover. Read at build time; only the list reaches the page.
-const tagMap = new Map<number, { id: number; slug: string; name: string }>()
-allPosts.forEach(p => p.tags.forEach(t => tagMap.set(t.id, { id: t.id, slug: t.slug, name: t.name })))
-const tags = [...tagMap.values()]
+// alone would not cover, the most recently used first — the row shows as many
+// as fit beside the search box (tagRow.ts). Read at build time; only the list
+// reaches the page.
+const tags = tagsByRecency(allPosts)
 ---
 
 <BaseLayout
@@ -89,6 +90,8 @@ const tags = [...tagMap.values()]
       copy={{
         all: t.filterAll, searchPlaceholder: t.searchPlaceholder, searchLabel: t.searchLabel,
         noMatch: t.noMatch, featured: t.featured, readFull: t.readFull, event: t.event,
+        findMorePosts: t.findMorePosts, allTags: t.allTags, tagsButton: t.tagsButton,
+        allTagsTitle: t.allTagsTitle, close: t.close,
       }}
       client:idle
     />

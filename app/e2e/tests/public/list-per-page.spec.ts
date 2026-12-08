@@ -198,8 +198,11 @@ test.describe.serial('Public — Items per page', () => {
     await page.locator('.nf-tag-btn').first().click()
     await expect(cards).toHaveCount(PER_PAGE)
 
-    const searched = page.waitForResponse(r => r.url().includes('search='))
+    // Typing only fills the live list; Enter hands the term to the grid. The
+    // grid's request is the one without the live list's limit=10.
+    const searched = page.waitForResponse(r => new URL(r.url()).searchParams.has('search') && new URL(r.url()).searchParams.get('limit') !== '10')
     await page.locator('.nf-search').fill(title(5))
+    await page.locator('.nf-search').press('Enter')
     await searched
     await expect(cards).toHaveCount(1)
     await expect(cards.first()).toContainText(title(5))

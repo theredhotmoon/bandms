@@ -7,6 +7,9 @@ import type { PostSummary } from '@/types/post'
 import { fetchPostBatch, MAX_BATCH } from '@/lib/postFeed'
 import { DEFAULT_LOCALE } from '@/lib/locales'
 import ShowMoreButton from './ShowMoreButton.vue'
+import NewsLiveSearch from './NewsLiveSearch.vue'
+import NewsTagBar from './NewsTagBar.vue'
+import type { NewsTag } from '@/lib/tagRow'
 
 export interface NewsFilterCopy {
   all: string
@@ -16,9 +19,12 @@ export interface NewsFilterCopy {
   featured: string
   readFull: string
   event: string
+  findMorePosts: string
+  allTags: string
+  tagsButton: string
+  allTagsTitle: string
+  close: string
 }
-
-export interface NewsTag { id: number; slug: string; name: string }
 
 const props = defineProps<{
   /**
@@ -63,7 +69,6 @@ const props = defineProps<{
 const lang = computed<Locale>(() => props.lang ?? DEFAULT_LOCALE)
 const href = (p: PostSummary) => `${props.postHrefBase}/${postSlug(p, lang.value)}`
 
-const q   = ref('')
 const tag = ref('all')
 
 // ── The grid, a batch at a time from the API ──────────────────
@@ -80,13 +85,9 @@ const failed  = ref<boolean | null>(null)
 const batch   = computed(() => props.perPage && props.perPage > 0 ? props.perPage : MAX_BATCH)
 
 const tagId = computed(() => props.tags.find(t => t.slug === tag.value)?.id ?? null)
-// The search box asks the server, so it waits for a pause in typing.
+// What the grid is searched for. Typing only fills NewsLiveSearch's list;
+// Enter or "Find more posts" there sets this (and clearing the box resets it).
 const searchTerm = ref('')
-let searchTimer: ReturnType<typeof setTimeout> | undefined
-watch(q, (value) => {
-  clearTimeout(searchTimer)
-  searchTimer = setTimeout(() => { searchTerm.value = value.trim() }, 300)
-})
 const filtered = computed(() => tagId.value !== null || searchTerm.value !== '')
 
 // A request superseded by a newer one (typing on, another tag) is dropped
@@ -154,7 +155,7 @@ async function focusCard(index: number) {
   root.value?.querySelectorAll<HTMLElement>('#news-grid .nf-card')[index]?.focus()
 }
 
-onBeforeUnmount(() => { clearTimeout(searchTimer); controller?.abort() })
+onBeforeUnmount(() => { controller?.abort() })
 
 // ── ?tag=<slug> ───────────────────────────────────────────────
 // A tag on an article links here with ?tag=, so the list opens filtered.
@@ -237,34 +238,19 @@ function eventDate(p: PostSummary): string {
   <div ref="root" class="nf-root">
     <!-- SEARCH + TAGS ROW -->
     <section class="nf-controls page-content">
-      <div class="nf-tags">
-        <button
-          class="nf-tag-btn"
-          :class="{ active: tag === 'all' }"
-          type="button"
-          @click="tag = 'all'"
-        >{{ copy.all }}</button>
-        <button
-          v-for="t in tags"
-          :key="t.slug"
-          class="nf-tag-btn"
-          :class="{ active: tag === t.slug }"
-          type="button"
-          @click="tag = t.slug"
-        >{{ t.name }}</button>
-      </div>
-      <div class="nf-search-wrap">
-        <svg class="nf-search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" :stroke="accent" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/>
-        </svg>
-        <input
-          v-model="q"
-          class="nf-search"
-          type="search"
-          :placeholder="copy.searchPlaceholder"
-          :aria-label="copy.searchLabel"
-        />
-      </div>
+      <!-- No tags, no bar: a lone "All" (or a phone "Tags" button opening a list of
+           nothing) would be a control that does nothing. -->
+      <NewsTagBar v-if="tags.length" v-model="tag" class="nf-tagbar" :tags="tags" :copy="copy" />
+      <NewsLiveSearch
+        :lang="lang"
+        :tag-id="tagId"
+        :built-at="builtAt"
+        :post-href-base="postHrefBase"
+        :accent="accent"
+        :copy="copy"
+        :error-label="listLoadError"
+        @apply="term => { searchTerm = term }"
+      />
     </section>
 
     <!-- FEATURED POST — never filtered, see the prop -->
@@ -360,60 +346,23 @@ function eventDate(p: PostSummary): string {
   box-sizing: border-box;
 }
 
-/* CONTROLS */
+/* CONTROLS — one line: the tags take what the search box leaves. */
 .nf-controls {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end; /* the search box keeps its side with no tag bar */
   gap: 20px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   padding-block: 40px 8px;
+  /* The live search list sizes itself to this row's content width (100cqw). */
+  container-type: inline-size;
 }
-.nf-tags {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  align-items: center;
+.nf-tagbar {
+  flex: 1 1 0;
 }
-.nf-tag-btn {
-  background: transparent;
-  color: var(--color-ink);
-  border: 3px solid var(--color-ink);
-  font-family: var(--font-display);
-  font-size: 16px;
-  line-height: 1;
-  text-transform: uppercase;
-  padding: 9px 15px;
-  cursor: pointer;
-  transition: background .12s, color .12s;
+.nf-controls > .nf-search-wrap {
+  flex: 0 0 320px;
 }
-.nf-tag-btn.active,
-.nf-tag-btn:hover {
-  background: var(--color-ink);
-  color: var(--color-page);
-}
-.nf-search-wrap {
-  position: relative;
-  min-width: 280px;
-}
-.nf-search-icon {
-  position: absolute;
-  left: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-.nf-search {
-  width: 100%;
-  box-sizing: border-box;
-  border: 3px solid var(--color-ink);
-  padding: 13px 16px 13px 44px;
-  font: 600 15px/1 var(--font-body);
-  outline: none;
-  background: var(--color-surface);
-  color: var(--color-ink);
-}
-.nf-search::-webkit-search-cancel-button { cursor: pointer; }
 
 /* A tag or search is loading: the cards are the previous answer, so they
    fade rather than read as matches. */
@@ -665,8 +614,10 @@ function eventDate(p: PostSummary): string {
   .nf-grid-wrap { padding: 20px 40px 56px; }
 }
 @media (max-width: 768px) {
-  .nf-controls { padding: 28px 24px 8px; flex-direction: column; align-items: stretch; }
-  .nf-search-wrap { min-width: unset; }
+  .nf-controls { padding: 28px 24px 8px; gap: 10px; }
+  /* Search first and widest; the single Tags button after it. */
+  .nf-controls > .nf-search-wrap { order: 1; flex: 1 1 0; min-width: 0; }
+  .nf-tagbar { order: 2; flex: 0 0 auto; }
   .nf-empty { margin: 24px 24px 40px; }
   .nf-featured-wrap { padding: 24px 24px 16px; }
   .nf-featured { grid-template-columns: minmax(0, 1fr); }

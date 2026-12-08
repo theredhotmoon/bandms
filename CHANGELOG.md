@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-08 (live search and a one-line tag row on News)
+
+### Added
+- **News search shows matches as you type.** Up to ten matching posts appear in a list under the search box; click one to open it. "Find more posts" (or Enter) shows every match in the grid below, as the search did before. With a tag selected, only that tag's posts are searched.
+- **The News tags fit on one line beside the search box.** The most recently used tags come first, as many as fit; the rest are behind "All tags", which opens a list of every tag. A tag picked there shows in the row as the active one. On phones a single "Tags" button opens the same list.
+
+### Fixed
+- **Closing a pop-up on the public site puts keyboard focus back where it was.** After closing the availability calendar, the press kit or a poster, focus used to jump to the top of the page; it now returns to the button that opened it.
+
 ## [Unreleased] — 2026-12-08 (no ticket links after the concert)
 
 ### Fixed
