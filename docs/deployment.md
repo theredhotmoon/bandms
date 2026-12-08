@@ -268,7 +268,7 @@ chmod 600 /opt/bandms/.env
 >   and the server never runs that build. The equivalent value has to be a
 >   **GitHub Actions repository secret** consumed by `deploy.yml`'s
 >   `build-args:`, never anything in `/opt/bandms/.env` — the same rule
->   `ADMIN_PATH` follows (see root `CLAUDE.md`, "Moving the admin panel").
+>   `ADMIN_PATH` follows (see `docs/claude/routing-and-deploy.md`, "Moving the admin panel").
 >
 > `PUBLIC_CARTO_KEY` needs *both*, under the identical name, because the two
 > apps read it at two different times:
@@ -467,7 +467,7 @@ docker exec bandms-backend printenv STRIPE_SECRET_KEY APP_FRONTEND_URL FRONTEND_
 ```
 
 Empty output means the variable never reached the container, whatever `.env`
-says. See CLAUDE.md, "Setting a backend env var in `.env` alone does nothing".
+says. See `docs/claude/docker-and-web-container.md`, "Setting a backend env var in `.env` alone does nothing".
 
 ---
 
@@ -758,7 +758,7 @@ snapshots — the three cover different failures and none replaces the others.
 - **`bandms-web` crash-loops silently if the Astro build fails.** One bad record
   takes down all 53 pages. Check
   `docker inspect bandms-web --format '{{.RestartCount}}'` if the site vanishes.
-  This went undetected for two months once — see CLAUDE.md.
+  This went undetected for two months once — see `docs/claude/docker-and-web-container.md`.
 - **The rebuild webhook on port 3001 has no authentication.** It is not published
   to the host and not proxied by Caddy, so it is only reachable from inside the
   Docker network. Do not publish that port.

@@ -40,7 +40,7 @@ src/
 │                     # Admin views live in views/admin/. The only non-admin views
 │                     # left are LoginView, FanAccountView, TicketClaimView and
 │                     # TechRiderPreviewView — public pages are served by web/
-│                     # (Astro), never from here. See the root CLAUDE.md.
+│                     # (Astro), never from here. See docs/claude/routing-and-deploy.md.
 │
 └── router/
     └── index.ts      # Route definitions + global navigation guards.
@@ -88,7 +88,7 @@ their per-locale tab strips from `LOCALES` and their blank drafts from
 
 Unlike the API and the public site, the admin registry has **no fallback chain**:
 it edits raw translation bags, so an untranslated locale must render an empty
-input, not the other language's text. See the root `CLAUDE.md` for the full
+input, not the other language's text. See `docs/claude/i18n.md` for the full
 three-file picture.
 
 ### Translated fields are `TranslatedField` — never a hand-rolled row
@@ -225,7 +225,7 @@ thing that catches an unescaped `@` (see above).
 `@bandms/rider-core` that takes its ~150 strings as a prop, so it satisfies
 every one of them while holding no translations at all. Its own bundles are
 checked by `packages/rider-core/src/labels/labels.spec.ts`; see *The sheet's
-words are a required prop* in the root `CLAUDE.md`.
+words are a required prop* in `docs/claude/rider.md`.
 
 **The coverage guard asks two different questions**, and the second one exists
 because the first has a blind spot. A component that renders *no* translations

@@ -448,7 +448,7 @@ jobs:
   # noticed, including the agent that merged twice onto the broken pipeline.
   # Nothing was watching: a failed run is a red tick on a page you have to go
   # and look at, and the PR check that *is* visible says nothing about the
-  # deploy (see "A green PR check does not mean it deployed" in CLAUDE.md).
+  # deploy (see "A green PR check does not mean it deployed" in docs/claude/routing-and-deploy.md).
   #
   # So a failure files an issue, which reaches whoever watches the repo through
   # ordinary notifications and needs no webhook secret. It reuses one open issue
@@ -556,7 +556,7 @@ jobs:
                   'after that point leaves the new schema live behind the old frontend.',
                   '',
                   'If the log ends at `docker login ghcr.io` with `denied: denied`, the `GHCR_TOKEN`',
-                  'secret has expired — see *Deploys fail at the GHCR login* in the root `CLAUDE.md`.',
+                  'secret has expired — see *Deploys fail at the GHCR login* in `docs/claude/routing-and-deploy.md`.',
                 ]
               : [
                   'Nothing was deployed: the run never reached the deploy step, so production is still',

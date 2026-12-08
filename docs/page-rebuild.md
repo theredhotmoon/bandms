@@ -5,7 +5,7 @@ push it live without a deploy. Written after exactly that confusion — the
 rebuild button already existed and was simply never found.
 
 Companion to [`deployment.md`](deployment.md). The footguns around stale content
-are catalogued in the root [`CLAUDE.md`](../CLAUDE.md); this doc is the
+are catalogued in [`docs/claude/docker-and-web-container.md`](claude/docker-and-web-container.md); this doc is the
 operator's view of the same machinery.
 
 ---
@@ -158,7 +158,7 @@ cp -r /app/dist/* /usr/share/nginx/html/
 `cp -r` merges into the existing tree. A button-triggered rebuild will happily
 *add* a new gig, but **deleting** a concert leaves its page served from the
 previous build. Same failure as the "disabled module leaves its page served"
-footgun in `CLAUDE.md`, re-introduced on the newer code path.
+footgun in `docs/claude/docker-and-web-container.md`, re-introduced on the newer code path.
 
 **Workaround until it is fixed:** after deleting content, publish with
 `docker compose restart web` rather than the button — `start.sh` clears the
@@ -176,7 +176,7 @@ directory first.
 | `web/src` source, theme, component code | ❌ | ❌ | ✅ |
 | `PUBLIC_THEME` or other compose env | ❌ | ❌ | ✅ |
 
-The last two rows are the trap documented at length in `CLAUDE.md`: the `web`
+The last two rows are the trap documented at length in `docs/claude/docker-and-web-container.md`: the `web`
 service has **no bind mount**, so a restart rebuilds the source baked into the
 image, not the source on disk. Both `restart` and the webhook will run a
 complete, green Astro build of the *old* code and change nothing.
@@ -196,4 +196,4 @@ cd web && API_BASE=http://localhost:8081 pnpm build  # reproduce locally, faster
 
 A build failure *at container startup* is far worse than one from the webhook:
 `restart: unless-stopped` turns it into a crash loop that takes the whole public
-site down. See the crash-loop section of `CLAUDE.md` for diagnosis.
+site down. See the crash-loop section of `docs/claude/docker-and-web-container.md` for diagnosis.
