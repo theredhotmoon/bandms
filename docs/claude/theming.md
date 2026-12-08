@@ -51,7 +51,7 @@ works, but upgrade them together. Paths are compared canonical (real
 path, on-disk casing), because the scanner answers that way whatever
 spelling the shell used. A file outside `src/` that must be read for classes is a new `@source`
 line *and* an entry in that script’s `EXPECTED_SOURCES`, with the reason. The
-admin has the same guard (`app/CLAUDE.md`, guard table); both read
+admin has the same guard (`admin-build-guards.md`); both read
 `packages/style-guards`, which is where the CSS grammar and the scanner call
 live — **not** `app/scripts`, because the web image copies `packages/` and
 `web/` and nothing of `app/` (`web/Dockerfile`), and `pnpm build` runs at the
