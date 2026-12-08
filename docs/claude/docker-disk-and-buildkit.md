@@ -37,7 +37,8 @@ said "check `C:` free space first" long after the disk was moved off it (see
 `C:` free space says nothing about how full Docker's disk is. Following it in
 Sep 2026 during a failed build produced a reassuring **214 GB free on `C:`**
 that was entirely irrelevant — the answer happened to be "not a disk problem",
-but the reading could not have told you either way.
+but the reading could not have told you either way. And `F:` free space is
+only the second check; the VM's own `df` below comes first.
 
 ```powershell
 Get-PSDrive F | Select-Object @{n='FreeGB';e={[math]::Round($_.Free/1GB,1)}}
@@ -63,6 +64,23 @@ while `C:` had **259 GB free** and the write probe above returned `WRITE_OK`. Th
 VHDX was full, the host was not, and ext4 had never latched read-only — so no
 `wsl --shutdown` was needed and pruning alone fixed it. Run the probe before
 reaching for the VM restart; the two failures share a cause but not a remedy.
+
+**`F:` free space is not the answer either — ask the VM.** The VHDX has a hard
+ceiling of about **251 GB**, so it fills up however much room `F:` has. On
+2026-10-09 `F:` had 224 GB free while the VM reported `251.0G used 248.5G,
+0 available`. A `--no-cache` `rebuild.sh` used up the last of it, and **MySQL
+crash-looped** with `Cannot resize redo log file … (Failed to set size)`. The
+write probe still said `WRITE_OK`, because a small `touch` fits where an
+InnoDB resize does not. Run this check first, before any host-drive check:
+
+```bash
+MSYS_NO_PATHCONV=1 docker run --rm alpine df -h /
+```
+
+`MSYS_NO_PATHCONV=1` matters in Git Bash: without it, `/` is rewritten to
+`C:/Program Files/Git/`. That time, `builder prune -af` freed 200 GB and
+`image prune -f` 12 GB. MySQL came back on its own once there was room, with
+every row intact.
 
 **Then reclaim, because the disk will fill again.** `rebuild.sh` builds
 `--no-cache`, so every run adds several GB of buildkit cache *and* leaves the
