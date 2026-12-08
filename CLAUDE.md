@@ -391,15 +391,20 @@ topic file named after it. **Read that file before changing the area.**
 | `rider.md` | `@bandms/rider-core`, `RiderSheet` labels |
 | `backend-data.md` | social-link owners, the activity log |
 | `admin-assistant.md` | Translate/Enhance buttons, DeepL/Anthropic providers, superadmin flags, the crawler, triage, digest |
+| `admin-i18n.md` | the admin SPA's `TranslatedField`, Enhance menu, content vs chrome language, `src/i18n/` |
+| `admin-build-guards.md` | the admin's `pnpm build` guard scripts (strings, keys, colours, contrast, radius, Tailwind sources) |
+| `admin-ui.md` | admin colours/themes, `AdminModal`, discard guards, quick-adds |
 | `fans-and-comments.md` | fan sign-in (magic link, password, claim), Google/Facebook, news comments |
 
 Code comments, specs and older docs cite sections of "CLAUDE.md" by title;
-those titles are unchanged and now live in the files above
+those titles are unchanged and now live in the files above — sections cited
+from `app/CLAUDE.md` (TranslatedField, the guards, admin colours, modal forms,
+the assistant inbox) are in `docs/claude/admin-*.md`
 (`grep -rn "<title>" docs/claude`).
 
 **Per-folder files load on their own** once Claude reads a file under that
 folder — not for root-level work (compose files, the Caddyfile, `scripts/`), so
 a rule that must always apply belongs in this file:
-`app/CLAUDE.md` (admin SPA conventions), `web/CLAUDE.md` (public site — imports
+`app/CLAUDE.md` (admin SPA conventions and hard rules), `web/CLAUDE.md` (public site — imports
 `theming.md` and `astro-gotchas.md`) and `api/CLAUDE.md` (backend — imports
 `backend-data.md`). Each carries its folder's commands and hard rules.
