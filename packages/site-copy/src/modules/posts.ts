@@ -42,6 +42,31 @@ export const POSTS_COPY = defineCopy([
     key: 'readFull', label: '"Read full story" link', group: 'Filter & list', maxLength: 40,
     defaults: { en: 'Read full story', pl: 'Czytaj całość' },
   },
+  {
+    key: 'findMorePosts', label: '"Find more posts" link', group: 'Filter & list', maxLength: 40,
+    help: 'Last line of the live search list; shows every match in the grid below.',
+    defaults: { en: 'Find more posts', pl: 'Znajdź więcej wpisów' },
+  },
+  {
+    key: 'allTags', label: '"All tags" button', group: 'Filter & list', maxLength: 30,
+    help: 'The button that opens every tag; the number hidden is added after it.',
+    defaults: { en: 'All tags', pl: 'Wszystkie tagi' },
+  },
+  {
+    key: 'tagsButton', label: '"Tags" button (phones)', group: 'Filter & list', maxLength: 30,
+    help: 'Phones only: opens the tag list.',
+    defaults: { en: 'Tags', pl: 'Tagi' },
+  },
+  {
+    key: 'allTagsTitle', label: 'Tag list heading', group: 'Filter & list', maxLength: 40,
+    help: 'Heading of the tag list window.',
+    defaults: { en: 'All tags', pl: 'Wszystkie tagi' },
+  },
+  {
+    key: 'close', label: 'Close button (screen readers)', group: 'Filter & list', maxLength: 30,
+    help: 'Screen-reader label of the tag list window’s ✕ button.',
+    defaults: { en: 'Close', pl: 'Zamknij' },
+  },
 
   // ── Article ─────────────────────────────────────────────────────────
   {

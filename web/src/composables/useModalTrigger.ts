@@ -1,4 +1,4 @@
-import { onMounted, onUnmounted, ref } from 'vue'
+import { nextTick, onMounted, onUnmounted, ref } from 'vue'
 
 /**
  * Open/close plumbing for a modal whose triggers live outside its island.
@@ -14,6 +14,8 @@ import { onMounted, onUnmounted, ref } from 'vue'
  */
 export function useModalTrigger(attribute: string) {
   const isOpen = ref(false)
+  /** The control that opened the dialog, where focus goes back on close. */
+  let opener: HTMLElement | null = null
 
   function open() {
     isOpen.value = true
@@ -24,12 +26,19 @@ export function useModalTrigger(attribute: string) {
   function close() {
     isOpen.value = false
     document.body.style.overflow = ''
+    // The dialog held focus and is gone; without this it falls to <body> and
+    // a keyboard user starts again from the top of the page. A caller with a
+    // better target (NewsTagBar after a pick) focuses it after its own nextTick.
+    const back = opener
+    opener = null
+    if (back?.isConnected) void nextTick(() => back.focus())
   }
 
   function onDocumentClick(event: MouseEvent) {
     const trigger = (event.target as HTMLElement | null)?.closest(`[${attribute}]`)
     if (!trigger) return
     event.preventDefault()
+    opener = trigger as HTMLElement
     open()
   }
 

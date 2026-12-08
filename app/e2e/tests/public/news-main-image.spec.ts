@@ -94,6 +94,8 @@ test.describe.serial('Public — news main image', () => {
     // when Vue binds the input, so type until the filter visibly applies.
     await expect(async () => {
       await search.fill(String(stamp))
+      // Typing only fills the live list; Enter hands the term to the grid.
+      await search.press('Enter')
       await expect(older).toHaveCount(1, { timeout: 2_000 })
     }).toPass({ timeout: 30_000 })
   }

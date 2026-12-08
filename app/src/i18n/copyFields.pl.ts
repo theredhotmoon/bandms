@@ -170,6 +170,18 @@ export const COPY_FIELD_PL: Readonly<Record<string, string>> = {
   '"Previous" nav': 'Nawigacja „Wstecz”',
   '"Proceed to payment" button': 'Przycisk „Przejdź do płatności”',
   '"Read full story" link': 'Link „Czytaj całość”',
+  '"Find more posts" link': 'Link „Znajdź więcej wpisów”',
+  '"All tags" button': 'Przycisk „Wszystkie tagi”',
+  '"Tags" button (phones)': 'Przycisk „Tagi” (telefony)',
+  'Tag list heading': 'Nagłówek listy tagów',
+  'Close button (screen readers)': 'Przycisk zamknięcia (czytniki ekranu)',
+  'Last line of the live search list; shows every match in the grid below.':
+    'Ostatnia linia listy podpowiedzi wyszukiwania; pokazuje wszystkie trafienia w siatce poniżej.',
+  'The button that opens every tag; the number hidden is added after it.':
+    'Przycisk otwierający wszystkie tagi; po nim dopisywana jest liczba ukrytych.',
+  'Phones only: opens the tag list.': 'Tylko na telefonach: otwiera listę tagów.',
+  'Heading of the tag list window.': 'Nagłówek okna z listą tagów.',
+  'Screen-reader label of the tag list window’s ✕ button.': 'Etykieta przycisku ✕ okna z listą tagów dla czytników ekranu.',
   '"Read" link': 'Link „Czytaj”',
   '"No thanks" button': 'Przycisk „Nie, dziękuję”',
   '"Release page" link': 'Link „Strona wydawnictwa”',
