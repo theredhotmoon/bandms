@@ -1,5 +1,5 @@
 ---
-import { ticketLink } from '@/lib/tickets'
+import { ticketLink, ticketsOnSale } from '@/lib/tickets'
 import type { Locale } from '@/types/shared'
 import type { Alternates } from '@/lib/locales'
 import { getSlugMap } from '@/lib/slugs'
@@ -55,8 +55,9 @@ const coordIds = new Set(concertsWithCoords.map(c => c.id))
 
 // The shared rule (lib/tickets): off-site only when the external shop is the
 // only seller, otherwise the show page.
-const getTicketLink = (concert: Concert) =>
-  ticketLink(concert, `/${lang}/${slugMap[lang].concerts}/${concert.slug}`)
+const getTicketLink = (concert: Concert) => ticketsOnSale(concert.date)
+  ? ticketLink(concert, `/${lang}/${slugMap[lang].concerts}/${concert.slug}`)
+  : null
 function getTypeLabel(concert: Concert) {
   const slug = concert.tags?.find(t => ['festival','support','club'].includes(t.slug))?.slug
   if (slug === 'festival') return t.typeFestival
@@ -156,19 +157,20 @@ function getTypeLabel(concert: Concert) {
                       {t.showOnMap}
                     </button>
                   )}
-                  {ticket
-                    ? (
-                      <a class="ticket-btn" href={ticket.href} {...(ticket.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                          <path d="M5 12h14M13 6l6 6-6 6"/>
-                        </svg>
-                        {t.tickets}
-                      </a>
-                    )
-                    : (
-                      <a class="details-btn" href={`/${lang}/${slugMap[lang].concerts}/${c.slug}`}>{t.details}</a>
-                    )
-                  }
+                  {ticket && (
+                    <a class="ticket-btn" data-tickets-until={c.date} href={ticket.href} {...(ticket.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                        <path d="M5 12h14M13 6l6 6-6 6"/>
+                      </svg>
+                      {t.tickets}
+                    </a>
+                  )}
+                  {/* With a ticket link, "Details" waits hidden for it to expire (lib/tickets). */}
+                  <a
+                    class="details-btn"
+                    href={`/${lang}/${slugMap[lang].concerts}/${c.slug}`}
+                    {...(ticket ? { hidden: true, 'data-tickets-after': c.date } : {})}
+                  >{t.details}</a>
                 </div>
               </div>
             )
@@ -484,6 +486,8 @@ function getTypeLabel(concert: Concert) {
     transition: background .15s;
   }
   .ticket-btn:hover { background: color-mix(in oklab, var(--color-accent) 85%, black); }
+  /* Its display would otherwise override the stand-in's `hidden`. */
+  .details-btn[hidden] { display: none; }
   .details-btn {
     display: inline-flex;
     align-items: center;

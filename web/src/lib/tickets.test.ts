@@ -1,5 +1,38 @@
 import { describe, expect, it } from 'vitest'
-import { ticketLink, ticketMode } from './tickets'
+import { removeExpiredTicketLinks, ticketLink, ticketMode, ticketsOnSale } from './tickets'
+
+// UTC instants: the day ends where the API checkout ends it (lib/concertDay).
+const utc = (iso: string) => new Date(`${iso}Z`)
+
+describe('ticketsOnSale', () => {
+  it('is open through the whole concert day and closed from the next', () => {
+    expect(ticketsOnSale('2026-12-10', utc('2026-12-09T12:00:00'))).toBe(true)
+    expect(ticketsOnSale('2026-12-10', utc('2026-12-10T23:59:59'))).toBe(true)
+    expect(ticketsOnSale('2026-12-10', utc('2026-12-11T00:00:00'))).toBe(false)
+  })
+})
+
+describe('removeExpiredTicketLinks', () => {
+  const link = (until: string) => {
+    const node = { removed: false, getAttribute: () => until, remove() { node.removed = true } }
+    return node
+  }
+  const fallback = (after: string) => ({ hidden: true, getAttribute: () => after })
+  const rootOf = (links: unknown[], fallbacks: unknown[]) =>
+    ({ querySelectorAll: (sel: string) => (sel.includes('tickets-until') ? links : fallbacks) }) as unknown as ParentNode
+
+  it('removes only the links whose concert day is over', () => {
+    const past = link('2026-12-07'), today = link('2026-12-08'), later = link('2027-01-01')
+    expect(removeExpiredTicketLinks(rootOf([past, today, later], []), utc('2026-12-08T20:00:00'))).toBe(1)
+    expect([past.removed, today.removed, later.removed]).toEqual([true, false, false])
+  })
+
+  it('reveals the stand-ins of expired links, and only those', () => {
+    const past = fallback('2026-12-07'), today = fallback('2026-12-08')
+    removeExpiredTicketLinks(rootOf([], [past, today]), utc('2026-12-08T20:00:00'))
+    expect([past.hidden, today.hidden]).toEqual([false, true])
+  })
+})
 
 const PAGE = '/en/concerts/show'
 

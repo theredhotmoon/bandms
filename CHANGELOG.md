@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-08 (no ticket links after the concert)
+
+### Fixed
+- **"Buy tickets" disappears once a concert is over.** A show page, the Shows list and a news post's concert card kept offering tickets after the concert had passed, until something else made the site rebuild. Clicking through led to a sale the shop refuses. Ticket links now stay up through the concert day and are gone from the day after, with no rebuild needed. A show also stays under "Upcoming", with its tickets, for its whole day. It used to move to past shows and lose its tickets from 1 a.m. on the concert day.
+
 ## [Unreleased] — 2026-12-07 (deploys can be started by hand)
 
 ### Added

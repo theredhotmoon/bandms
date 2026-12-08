@@ -12,9 +12,9 @@
 import type { Locale } from '@/types/shared'
 import type { Concert } from '@/types/concert'
 import { concertLineup, lineupCaption, ourStageTime, showsLineupRoles } from '@/lib/lineup'
-import { fmtDateParts, fmtTime, isUpcoming } from '@/lib/i18n'
+import { fmtDateParts, fmtTime } from '@/lib/i18n'
 import { richTextHtml } from '@/lib/richText'
-import { ticketLink } from '@/lib/tickets'
+import { ticketLink, ticketsOnSale } from '@/lib/tickets'
 import { dateLocale } from '@/lib/locales'
 
 interface Copy {
@@ -38,8 +38,9 @@ const rows = concerts.map(c => {
   const { day, mo, yr } = fmtDateParts(c.date, lang)
   const weekday = new Date(c.date + 'T00:00:00').toLocaleDateString(dateLocale(lang), { weekday: 'long' })
   const page = concertsBase ? `${concertsBase}/${c.slug}` : null
-  // The shared rule (lib/tickets), and only for a show still to come.
-  const tickets = isUpcoming(c.date) ? ticketLink(c, page) : null
+  // The shared rule (lib/tickets), and only while tickets can still be sold:
+  // through the concert day, never after it.
+  const tickets = ticketsOnSale(c.date) ? ticketLink(c, page) : null
   return {
     c, day, mo, yr, weekday, page, tickets,
     place: [c.venue.city, c.venue.name].filter(Boolean).join(' · '),
@@ -123,7 +124,7 @@ const rows = concerts.map(c => {
 
         <div class="pc-actions">
           {r.tickets && (
-            <a class="pc-btn pc-btn--accent" href={r.tickets.href} {...(r.tickets.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{copy.buyTickets}</a>
+            <a class="pc-btn pc-btn--accent" data-tickets-until={r.c.date} data-testid="post-concert-tickets" href={r.tickets.href} {...(r.tickets.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{copy.buyTickets}</a>
           )}
           {r.page && <a class="pc-btn" href={r.page} data-testid="post-concert-page-link">{copy.openPage}</a>}
         </div>
