@@ -1,6 +1,6 @@
-# CLAUDE.md
+# Admin SPA (`app/`)
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to Claude Code (claude.ai/code) when working with code under `app/`, the admin SPA. Repo-wide rules are in the root `CLAUDE.md`.
 
 ---
 
