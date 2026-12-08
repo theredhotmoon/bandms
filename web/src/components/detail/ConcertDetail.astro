@@ -9,7 +9,7 @@ import ConcertMap from '@/components/ConcertMap.vue'
 import ClipsGrid from '@/components/ClipsGrid.astro'
 import AlbumCards from '@/components/AlbumCards.astro'
 import { getConcerts, getConcertSetlist, getBandProfile, getSiteConfig } from '@/lib/cms'
-import { ticketMode as resolveTicketMode } from '@/lib/tickets'
+import { ticketMode as resolveTicketMode, ticketsOnSale } from '@/lib/tickets'
 import { concertLineup, isHighlighted, lineupCaption, ourStageTime, runningOrderNumber, showsLineupRoles } from '@/lib/lineup'
 import { CONCERTS_COPY, fillCopy } from '@bandms/site-copy'
 import PosterModal from '@/components/PosterModal.vue'
@@ -78,6 +78,11 @@ const ticketCopyJson = JSON.stringify(ticketCopy)
 
 const upcoming = isUpcoming(concert.date)
 const isPast = !upcoming
+// Ticket links follow their own rule (lib/tickets): through the concert day,
+// never after — the cut-off the API's checkout uses. Each one also carries
+// data-tickets-until, so the browser drops it once the day has passed on a
+// page that was built while the show was still to come.
+const onSale = ticketsOnSale(concert.date)
 
 const d = new Date(concert.date + 'T00:00:00')
 const dayNum  = d.getDate().toString().padStart(2, '0')
@@ -223,32 +228,32 @@ const concertsSection = slugMap[lang].concerts ?? 'concerts'
 
       <!-- CTAs -->
       <div class="cta-row">
-        {!isPast && ticketMode === 'external' && (
-          <a class="cta-ticket" href={externalTicketUrl} target="_blank" rel="noopener noreferrer" data-testid="cta-tickets">
+        {onSale && ticketMode === 'external' && (
+          <a class="cta-ticket" data-tickets-until={concert.date} href={externalTicketUrl} target="_blank" rel="noopener noreferrer" data-testid="cta-tickets">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
               <path d="M5 12h14M13 6l6 6-6 6"/>
             </svg>
             {t.buyTickets}
           </a>
         )}
-        {!isPast && ticketMode === 'own' && (
-          <a class="cta-ticket" href="#tickets-section" data-testid="cta-tickets">
+        {onSale && ticketMode === 'own' && (
+          <a class="cta-ticket" data-tickets-until={concert.date} href="#tickets-section" data-testid="cta-tickets">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
               <path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2 2 2 0 0 0 0 4 2 2 0 0 1-2 2H6a2 2 0 0 1-2-2 2 2 0 0 0 0-4z"/>
             </svg>
             {t.buyTickets}
           </a>
         )}
-        {!isPast && ticketMode === 'both' && (
-          <button type="button" class="cta-ticket" data-open-ticket-choice data-testid="cta-tickets">
+        {onSale && ticketMode === 'both' && (
+          <button type="button" class="cta-ticket" data-tickets-until={concert.date} data-open-ticket-choice data-testid="cta-tickets">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
               <path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2 2 2 0 0 0 0 4 2 2 0 0 1-2 2H6a2 2 0 0 1-2-2 2 2 0 0 0 0-4z"/>
             </svg>
             {t.buyTickets}
           </button>
         )}
-        {!isPast && ticketMode === 'none' && (
-          <a class="cta-ticket cta-tba" href={`/${lang}/${concertsSection}/${concert.slug}`}>
+        {onSale && ticketMode === 'none' && (
+          <a class="cta-ticket cta-tba" data-tickets-until={concert.date} href={`/${lang}/${concertsSection}/${concert.slug}`}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
               <path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2 2 2 0 0 0 0 4 2 2 0 0 1-2 2H6a2 2 0 0 1-2-2 2 2 0 0 0 0-4z"/>
             </svg>
@@ -501,8 +506,8 @@ const concertsSection = slugMap[lang].concerts ?? 'concerts'
     <AlbumCards lang={lang} albums={concert.albums} />
 
     <!-- ── LIVE TICKET AVAILABILITY ─────────────────────────── -->
-    {upcoming && hasInternalTickets && (
-      <section class="sec tickets-sec page-content" id="tickets-section" data-concert-id={itemId}>
+    {onSale && hasInternalTickets && (
+      <section class="sec tickets-sec page-content" data-tickets-until={concert.date} id="tickets-section" data-concert-id={itemId}>
         <div class="sec-head">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={ACCENT} stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2 2 2 0 0 0 0 4 2 2 0 0 1-2 2H6a2 2 0 0 1-2-2 2 2 0 0 0 0-4z"/>
@@ -514,17 +519,27 @@ const concertsSection = slugMap[lang].concerts ?? 'concerts'
     )}
 
     <!-- ── TICKET / EVENT LINKS ────────────────────────────── -->
-    {((upcoming && externalTicketUrl) || eventLinks.length > 0) && (
-      <section class="sec links-sec page-content">
+    {((onSale && externalTicketUrl) || eventLinks.length > 0) && (
+      <section class="sec links-sec page-content" {...(eventLinks.length === 0 ? { 'data-tickets-until': concert.date } : {})}>
         <div class="sec-head">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={ACCENT} stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M5 12h14M13 6l6 6-6 6"/>
           </svg>
-          <h2 class="sec-title">{upcoming && externalTicketUrl && !hasInternalTickets ? t.ticketsTitle : t.linksTitle}</h2>
+          <h2 class="sec-title">
+            {onSale && externalTicketUrl && !hasInternalTickets
+              ? (
+                <>
+                  {/* "Tickets" until the link expires, then the event links' own title. */}
+                  <span data-tickets-until={concert.date}>{t.ticketsTitle}</span>
+                  <span hidden data-tickets-after={concert.date}>{t.linksTitle}</span>
+                </>
+              )
+              : t.linksTitle}
+          </h2>
         </div>
         <div class="links-list">
-          {upcoming && externalTicketUrl && (
-            <a class="link-ticket" href={externalTicketUrl} target="_blank" rel="noopener noreferrer">
+          {onSale && externalTicketUrl && (
+            <a class="link-ticket" data-tickets-until={concert.date} href={externalTicketUrl} target="_blank" rel="noopener noreferrer">
               <span>{hasInternalTickets ? t.ticketChoiceExternal : t.buyTickets}</span>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
                 <path d="M5 12h14M13 6l6 6-6 6"/>
@@ -615,7 +630,7 @@ const concertsSection = slugMap[lang].concerts ?? 'concerts'
   </div>
 
   <!-- ── Ticket choice: our shop or the external one ──────────── -->
-  {!isPast && ticketMode === 'both' && (
+  {onSale && ticketMode === 'both' && (
     <dialog id="tkt-choice" class="tkt-choice" aria-labelledby="tkt-choice-title" data-testid="ticket-choice">
       <h3 id="tkt-choice-title" class="tkt-choice-title">{t.ticketChoiceTitle}</h3>
       <div class="tkt-choice-options">
@@ -713,7 +728,12 @@ const concertsSection = slugMap[lang].concerts ?? 'concerts'
 </script>
 
 <script>
+  import { removeExpiredTicketLinks } from '@/lib/tickets'
+
   // ── Live ticket availability + purchase flow ──────────────────────────────
+  // Sweep first: BaseLayout does it too, but script order is not guaranteed,
+  // and an expired #tickets-section must not fetch availability before it goes.
+  removeExpiredTicketLinks(document)
   const section   = document.getElementById('tickets-section') as HTMLElement | null
   const container = document.getElementById('tickets-container') as HTMLElement | null
   const modal     = document.getElementById('tkt-modal') as HTMLElement | null

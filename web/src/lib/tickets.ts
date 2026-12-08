@@ -1,3 +1,4 @@
+import { concertDayOver } from './concertDay'
 import type { Concert } from '@/types/concert'
 
 /**
@@ -17,6 +18,50 @@ export function ticketMode(concert: Pick<Concert, 'ticket_url' | 'ticket_types_c
   if (external) return 'external'
   if (own) return 'own'
   return 'none'
+}
+
+/**
+ * Whether a concert's tickets may still be offered: through the whole concert
+ * day, never after it — the moment the API's checkout starts refusing
+ * (lib/concertDay has the time-zone reasoning). The same rule as
+ * `isUpcoming()`, so a show listed as upcoming never lacks its ticket link.
+ */
+export function ticketsOnSale(concertDate: string, now: Date = new Date()): boolean {
+  return !concertDayOver(concertDate, now)
+}
+
+/** Marks an element as a ticket link that expires with the concert's day. */
+export const TICKETS_UNTIL_ATTR = 'data-tickets-until'
+
+/**
+ * Marks a `hidden` element that stands in for an expired ticket link — the
+ * Shows row's "Details" button, the "Links" heading — and is revealed once
+ * the concert's day is over.
+ */
+export const TICKETS_AFTER_ATTR = 'data-tickets-after'
+
+/**
+ * Removes every ticket link whose concert day is over, and reveals what
+ * stands in for it. The site is static and rebuilt only on an admin save, so
+ * a page built while a show was upcoming kept "Buy tickets" for as long as
+ * nobody saved anything. The build already leaves out links for past shows;
+ * this, run in the browser, catches the ones that have expired since.
+ * Returns how many links it removed.
+ */
+export function removeExpiredTicketLinks(root: ParentNode, now: Date = new Date()): number {
+  let removed = 0
+  root.querySelectorAll<HTMLElement>(`[${TICKETS_UNTIL_ATTR}]`).forEach(el => {
+    const until = el.getAttribute(TICKETS_UNTIL_ATTR)
+    if (until && !ticketsOnSale(until, now)) {
+      el.remove()
+      removed++
+    }
+  })
+  root.querySelectorAll<HTMLElement>(`[${TICKETS_AFTER_ATTR}]`).forEach(el => {
+    const after = el.getAttribute(TICKETS_AFTER_ATTR)
+    if (after && !ticketsOnSale(after, now)) el.hidden = false
+  })
+  return removed
 }
 
 /**

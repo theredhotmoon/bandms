@@ -178,5 +178,14 @@ const contentWidth = contentWidthFor(siteConfig, module)
       />
     )}
     <ThemeSlot name="page-grain" />
+    {/*
+      Ticket links outlive their concert on a static page: it is only rebuilt
+      on an admin save. Every ticket link carries data-tickets-until; this
+      drops the ones whose day has passed (lib/tickets).
+    */}
+    <script>
+      import { removeExpiredTicketLinks } from '@/lib/tickets'
+      removeExpiredTicketLinks(document)
+    </script>
   </body>
 </html>

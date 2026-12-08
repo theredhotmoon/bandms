@@ -1,4 +1,5 @@
 import { dateLocale, resolveTranslation, type Locale, type TranslationBag } from './locales'
+import { concertDayOver } from './concertDay'
 
 export type { Locale }
 
@@ -159,8 +160,9 @@ export function fmtTime(timeStr: string | null | undefined): string {
   return timeStr.substring(0, 5)
 }
 
-export function isUpcoming(dateStr: string): boolean {
-  return new Date(dateStr) >= new Date()
+/** Through the concert's whole day (UTC), never after — see lib/concertDay. */
+export function isUpcoming(dateStr: string, now: Date = new Date()): boolean {
+  return !concertDayOver(dateStr, now)
 }
 
 export function formatNumber(n: number | null | undefined): string {
