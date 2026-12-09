@@ -69,7 +69,7 @@ const tags = tagsByRecency(allPosts)
     />
 
     <!-- checker strip divider -->
-    <div class="checker-strip" aria-hidden="true"></div>
+    <div class="checker-strip" data-checker-strip aria-hidden="true"></div>
 
     <!-- ── FILTER + POSTS (Vue island) ───────────────────────── -->
     <NewsFilter
@@ -113,10 +113,13 @@ const tags = tagsByRecency(allPosts)
   /* Grain overlay */
 
   /* checker strip */
+  /* A conic-gradient tile is a 2x2 board, so each cell is half the tile.
+     Tile width = strip height gives two rows of square cells: a chessboard.
+     A wider tile squashes the cells; a taller one shows a single row. */
   .checker-strip {
     height: 16px;
     background-image: repeating-conic-gradient(var(--acc) 0% 25%, var(--paper) 0% 50%);
-    background-size: 31px 16px;
+    background-size: 16px 16px;
   }
 
 </style>

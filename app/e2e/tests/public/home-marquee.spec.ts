@@ -78,6 +78,8 @@ test.describe.serial('Homepage scrolling bar', () => {
     await page.goto(`${WEB}/en/`)
     await expect(page.locator('.hero')).toBeVisible()
     await expect(page.getByTestId('home-marquee')).toHaveCount(0)
+    // With the bar off, the checker strip divides the hero from the shows.
+    await expect(page.getByTestId('hero-checker-strip')).toBeVisible()
   })
 
   test('switched on, the bar scrolls the phrases and its button pauses it', async ({ request, page }) => {
@@ -89,6 +91,8 @@ test.describe.serial('Homepage scrolling bar', () => {
     const bar = page.getByTestId('home-marquee')
     await expect(bar).toBeVisible()
     await expect(bar.locator('.mq-item').first()).not.toBeEmpty()
+    // The bar is the divider now; a strip under it would be two in a row.
+    await expect(page.getByTestId('hero-checker-strip')).toHaveCount(0)
 
     const track = bar.locator('.mq-track')
     const playState = () => track.evaluate((el) => getComputedStyle(el).animationPlayState)
