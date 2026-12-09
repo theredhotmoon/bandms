@@ -67,6 +67,13 @@ const upcoming  = concerts.filter(c => isUpcoming(c.date)).slice(0, 4)
 const latestReleases = releases.slice(0, 4)
 const latestPosts    = posts.slice(0, 3)
 
+// Each checker strip closes the section above it, so it renders only when
+// that section did. Otherwise two strips meet — four rows of checks where the
+// design has two — e.g. a band with no releases yet had the Shows and Music
+// strips stacked.
+const musicShown = releasesEnabled && latestReleases.length > 0
+const newsShown  = postsEnabled && latestPosts.length > 0
+
 const structuredData = {
   '@context': 'https://schema.org',
   '@type': 'MusicGroup',
@@ -212,7 +219,7 @@ const structuredData = {
     )}
 
     <!-- ── LATEST MUSIC ──────────────────────────────────────────── -->
-    {releasesEnabled && latestReleases.length > 0 && (
+    {musicShown && (
       <section class="sec sec-dark page-content">
         <div class="sec-head-row">
           <div class="sec-head">
@@ -246,10 +253,12 @@ const structuredData = {
     )}
 
     <!-- ── CHECKER STRIP ─────────────────────────────────────────── -->
-    <div class="checker-strip checker-acc" data-checker-strip aria-hidden="true"></div>
+    {musicShown && (
+      <div class="checker-strip checker-acc" data-checker-strip aria-hidden="true"></div>
+    )}
 
     <!-- ── LATEST NEWS ───────────────────────────────────────────── -->
-    {postsEnabled && latestPosts.length > 0 && (
+    {newsShown && (
       <section class="sec page-content">
         <div class="sec-head-row">
           <div class="sec-head">
@@ -282,7 +291,9 @@ const structuredData = {
     )}
 
     <!-- ── NEWSLETTER ────────────────────────────────────────────── -->
-    <div class="checker-strip checker-acc" data-checker-strip aria-hidden="true"></div>
+    {newsShown && (
+      <div class="checker-strip checker-acc" data-checker-strip aria-hidden="true"></div>
+    )}
     <section class="nl-section">
       <div class="nl-inner">
         <p class="nl-kicker">{t.nlKicker}</p>
@@ -293,7 +304,8 @@ const structuredData = {
         </div>
       </div>
     </section>
-    <div class="checker-strip checker-acc" data-checker-strip aria-hidden="true"></div>
+    <!-- No strip after the newsletter: the footer draws its own on its top
+         edge, and a second one here met it as four rows of checks. -->
   </div>
 </BaseLayout>
 
@@ -429,9 +441,9 @@ const structuredData = {
      Tile width = strip height gives two rows of square cells: a chessboard.
      A wider tile squashes the cells; a taller one shows a single row. */
   .checker-strip {
-    height: 14px;
+    height: var(--checker-strip);
     background-image: repeating-conic-gradient(var(--ink) 0% 25%, var(--paper) 0% 50%);
-    background-size: 14px 14px;
+    background-size: var(--checker-strip) var(--checker-strip);
     flex-shrink: 0;
   }
   .checker-acc {

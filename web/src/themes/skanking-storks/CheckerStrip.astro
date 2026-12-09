@@ -4,19 +4,19 @@
  *
  * A repeating-conic-gradient tile is a 2x2 board: each cell is half the tile
  * wide and half the tile tall. So the tile is a square the strip's own height,
- * which gives two rows of square cells, `height / 2` on a side. A tile wider
- * than it is tall squashes the cells into bricks (the strip read as distorted
- * at 32x14); one taller than the strip shows a single row, which reads as a
- * dashed bar rather than a check.
+ * which gives exactly two rows of square cells. A tile wider than it is tall
+ * squashes the cells into bricks; one taller than the strip shows a single
+ * row, which reads as a dashed bar rather than a check.
+ *
+ * Height and tile both come from the --checker-strip token, so every strip on
+ * the site (these and the inline ones on the homepage and sections) matches.
  */
 interface Props {
-  /** Strip height in px; each square is half of it. */
-  height?: number
   /** Which token paints the dark squares. */
   tone?: 'accent' | 'ink'
 }
 
-const { height = 14, tone = 'ink' } = Astro.props
+const { tone = 'ink' } = Astro.props
 
 const dark = tone === 'accent' ? 'var(--color-accent)' : 'var(--color-ink)'
 ---
@@ -25,7 +25,7 @@ const dark = tone === 'accent' ? 'var(--color-accent)' : 'var(--color-ink)'
   aria-hidden="true"
   data-checker-strip
   class="w-full shrink-0"
-  style={`height:${height}px;
+  style={`height: var(--checker-strip);
           background-image: repeating-conic-gradient(${dark} 0% 25%, var(--color-page) 0% 50%);
-          background-size: ${height}px ${height}px;`}
+          background-size: var(--checker-strip) var(--checker-strip);`}
 ></div>

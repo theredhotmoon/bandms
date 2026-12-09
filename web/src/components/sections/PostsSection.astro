@@ -117,9 +117,9 @@ const tags = tagsByRecency(allPosts)
      Tile width = strip height gives two rows of square cells: a chessboard.
      A wider tile squashes the cells; a taller one shows a single row. */
   .checker-strip {
-    height: 16px;
+    height: var(--checker-strip);
     background-image: repeating-conic-gradient(var(--acc) 0% 25%, var(--paper) 0% 50%);
-    background-size: 16px 16px;
+    background-size: var(--checker-strip) var(--checker-strip);
   }
 
 </style>

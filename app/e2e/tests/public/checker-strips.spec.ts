@@ -39,11 +39,37 @@ async function expectSquareChecks(page: Page, required: boolean) {
       return { cls: el.className, tileW: w, tileH: h, height: el.getBoundingClientRect().height }
     }),
   )
+  // Every strip is the same, token-sized height: two rows of big squares,
+  // not the 7px ones a 14px strip draws.
+  const token = await page.evaluate(() =>
+    parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--checker-strip')))
+  expect(token, '--checker-strip').toBeGreaterThanOrEqual(24)
   for (const s of shapes) {
+    expect(s.height, `${s.cls}: strip height`).toBe(token)
     // Square tile → square cells; tile as tall as the strip → exactly two rows.
     expect(s.tileW, `${s.cls}: tile ${s.tileW}x${s.tileH}`).toBe(s.tileH)
     expect(s.tileH, `${s.cls}: tile ${s.tileH}px tall in a ${s.height}px strip`).toBe(s.height)
   }
+}
+
+/**
+ * No two strips touch on screen. Compared by position, not by DOM: the ones
+ * that met were not siblings — the homepage's last strip and the footer's,
+ * which hangs off the footer's top edge in a different parent.
+ */
+async function expectNoStackedStrips(page: Page) {
+  const stacked = await page.locator('[data-checker-strip]').evaluateAll((els) => {
+    const boxes = els
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.height > 0)
+      .sort((a, b) => a.top - b.top)
+    const touching: string[] = []
+    for (let i = 1; i < boxes.length; i++) {
+      if (Math.abs(boxes[i].top - boxes[i - 1].bottom) < 1) touching.push(`${boxes[i - 1].bottom}px`)
+    }
+    return touching
+  })
+  expect(stacked, `strips meeting at y=${stacked.join(', ')}`).toEqual([])
 }
 
 test.describe('Public — checker strips are chessboards', () => {
@@ -54,11 +80,20 @@ test.describe('Public — checker strips are chessboards', () => {
     await expectSquareChecks(page, true)
   })
 
+  // Each strip closes the section above it. When a section has nothing to
+  // show (no releases yet, no posts), its strip must go with it: two strips
+  // touching read as four rows of checks, where the design has two.
+  test('homepage never stacks two strips', async ({ page }) => {
+    await page.goto(`${WEB}/en/`)
+    await expectNoStackedStrips(page)
+  })
+
   for (const module of ['about', 'concerts', 'posts', 'contact'] as const) {
     test(`${module} page`, async ({ page, request }) => {
       const slug = await moduleSectionSlug(request, module, 'en')
       test.skip(slug === null, `${module} is switched off on this instance`)
       await page.goto(`${WEB}/en/${slug}`)
+      await expectNoStackedStrips(page)
       await expectSquareChecks(page, false)
     })
   }

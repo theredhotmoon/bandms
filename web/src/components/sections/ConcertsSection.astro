@@ -219,7 +219,11 @@ function getTypeLabel(concert: Concert) {
     )}
 
     <!-- ── CHECKER STRIP ─────────────────────────────────────────── -->
-    <div class="checker-strip" data-checker-strip aria-hidden="true"></div>
+    <!-- Opens the archive, so only with past shows: without them it met the
+         newsletter's strip below as four rows of checks. -->
+    {past.length > 0 && (
+      <div class="checker-strip" data-checker-strip aria-hidden="true"></div>
+    )}
 
     <!-- ── ARCHIVE ────────────────────────────────────────────────── -->
     {past.length > 0 && (
@@ -509,9 +513,9 @@ function getTypeLabel(concert: Concert) {
      Tile width = strip height gives two rows of square cells: a chessboard.
      A wider tile squashes the cells; a taller one shows a single row. */
   .checker-strip {
-    height: 14px;
+    height: var(--checker-strip);
     background-image: repeating-conic-gradient(var(--ink) 0% 25%, var(--paper) 0% 50%);
-    background-size: 14px 14px;
+    background-size: var(--checker-strip) var(--checker-strip);
     width: 100%;
   }
 
@@ -522,9 +526,9 @@ function getTypeLabel(concert: Concert) {
 
   /* ── Newsletter ────────────────── */
   .nl-strip {
-    height: 14px;
+    height: var(--checker-strip);
     background-image: repeating-conic-gradient(var(--acc) 0% 25%, var(--paper) 0% 50%);
-    background-size: 14px 14px;
+    background-size: var(--checker-strip) var(--checker-strip);
     width: 100%;
   }
   .nl-sec {

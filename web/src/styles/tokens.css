@@ -68,6 +68,13 @@
   /* Ornament knobs. A theme with no ornament leaves these at zero and the slot
    * components collapse to nothing. */
   --checker-cell: 0px;
+
+  /* Height of a two-tone checker strip, and the side of its gradient tile.
+   * A conic tile is a 2x2 board, so tile = height draws exactly two rows of
+   * square cells, half this on a side. Every strip reads it, so they all
+   * match. Not zero in the base theme: the homepage's strips are its own
+   * markup and render under any theme. */
+  --checker-strip: 28px;
   --grain-opacity: 0;
 
   /* Horizontal page gutter. The design works to a 90px inset at desktop; the

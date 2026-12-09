@@ -48,7 +48,7 @@ const galleryVideos = toGalleryVideos(videos, { ...siteCopy(siteConfig, lang), v
 >
   <PageHero kicker={genreKicker} title={t.title} lead={t.lead} leadWidth={660} heroImages={resolveHeroImages(siteConfig, 'videos')} />
 
-  <ThemeSlot name="section-divider" height={16} tone="accent" />
+  <ThemeSlot name="section-divider" tone="accent" />
 
   <section class="vs-sec page-content">
     {galleryVideos.length === 0 ? (

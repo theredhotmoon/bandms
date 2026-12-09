@@ -171,7 +171,7 @@ const priceOf = (item: (typeof physical)[number]) => {
     </Fragment>
   </PageHero>
 
-  <ThemeSlot name="section-divider" height={16} tone="accent" />
+  <ThemeSlot name="section-divider" tone="accent" />
 
   {featured === null ? (
     <section class="mu-sec page-content"><p class="mu-empty">{t.empty}</p></section>
@@ -284,7 +284,7 @@ const priceOf = (item: (typeof physical)[number]) => {
   <!-- MUSIC VIDEOS -->
   {galleryVideos.length > 0 && (
     <>
-      <ThemeSlot name="section-divider" height={14} tone="ink" />
+      <ThemeSlot name="section-divider" tone="ink" />
       <section class="mu-sec page-content">
         <div class="mu-head">
           <Icon name="youtube" size={26} color="var(--color-accent)" />
@@ -298,7 +298,7 @@ const priceOf = (item: (typeof physical)[number]) => {
   <!-- LYRICS -->
   {songs.length > 0 && (
     <>
-      <ThemeSlot name="section-divider" height={14} tone="accent" />
+      <ThemeSlot name="section-divider" tone="accent" />
       <section id="lyrics" class="mu-sec page-content">
         <div class="mu-head">
           <Icon name="quote" size={24} color="var(--color-accent)" />
@@ -313,7 +313,7 @@ const priceOf = (item: (typeof physical)[number]) => {
   <!-- BUY PHYSICAL -->
   {physical.length > 0 && (
     <>
-      <ThemeSlot name="section-divider" height={14} tone="ink" />
+      <ThemeSlot name="section-divider" tone="ink" />
       <section class="mu-sec page-content">
         <div class="mu-head">
           <Icon name="cart" size={26} color="var(--color-accent)" />
