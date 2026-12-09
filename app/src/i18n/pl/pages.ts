@@ -140,6 +140,10 @@ export default {
   },
 
   visibility: {
+    home: {
+      show_marquee: 'Przewijany pasek',
+      show_marquee_help: 'Pasek z przewijanym tekstem pod nagłówkiem strony głównej. Jego tekst zmienisz w sekcji „Teksty na stronie” → Przewijany pasek.',
+    },
     about: {
       show_stats: 'Zespół w liczbach',
       show_stats_help: 'Siatka statystyk (słuchacze miesięcznie, zagrane koncerty, lata na scenie…) na publicznej stronie O nas. Nadal ukrywa się automatycznie, gdy nie ma czego pokazać.',

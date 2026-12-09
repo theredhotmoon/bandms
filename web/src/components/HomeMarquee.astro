@@ -1,0 +1,145 @@
+---
+/**
+ * The homepage's scrolling bar of phrases under the hero.
+ *
+ * Switched on/off in Website Modules → Homepage → Section visibility
+ * (`show_marquee`); its phrases are page copy there too (HOME_COPY.marqueeText).
+ * The page decides whether to render it — this component only draws it.
+ *
+ * WCAG 2.2.2: anything that moves for more than five seconds needs a way to
+ * stop it, hence the pause button. Under prefers-reduced-motion it does not
+ * move at all, and the button is hidden because there is nothing to pause.
+ *
+ * The button's name says what it will do ("Pause…" / "Play…") and carries no
+ * aria-pressed: both together announce "Play…, pressed" while the bar is paused.
+ */
+import { marqueeDuration, marqueeItems, marqueeRepeats } from '@/lib/marquee'
+
+interface Props {
+  text: string
+  pauseLabel: string
+  playLabel: string
+}
+
+const { text, pauseLabel, playLabel } = Astro.props
+const items = marqueeItems(text)
+const repeats = marqueeRepeats(items)
+const run = Array.from({ length: repeats }, () => items).flat()
+// Scales with the text, so a longer list scrolls at the same pace, not faster.
+const duration = `${marqueeDuration(items, repeats)}s`
+---
+
+{items.length > 0 && (
+  <div class="mq" data-testid="home-marquee">
+    <div class="mq-wrap" aria-hidden="true">
+      <div class="mq-track" style={`--mq-duration:${duration}`}>
+        {[0, 1].map(() => (
+          <span class="mq-half">
+            {run.map(item => (
+              <>
+                <span class="mq-item">{item}</span>
+                <span class="mq-dot">✦</span>
+              </>
+            ))}
+          </span>
+        ))}
+      </div>
+    </div>
+    <button
+      type="button"
+      class="mq-btn"
+      aria-label={pauseLabel}
+      data-label-pause={pauseLabel}
+      data-label-play={playLabel}
+      data-testid="home-marquee-toggle"
+    >
+      <svg class="mq-icon-pause" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" />
+      </svg>
+      <svg class="mq-icon-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M7 4v16l13-8z" />
+      </svg>
+    </button>
+  </div>
+)}
+
+<script>
+  for (const bar of document.querySelectorAll<HTMLElement>('.mq')) {
+    const btn = bar.querySelector<HTMLButtonElement>('.mq-btn')
+    btn?.addEventListener('click', () => {
+      const paused = bar.classList.toggle('mq-paused')
+      btn.setAttribute('aria-label', (paused ? btn.dataset.labelPlay : btn.dataset.labelPause) ?? '')
+    })
+  }
+</script>
+
+<style>
+  .mq {
+    display: flex;
+    align-items: center;
+    height: 56px;
+    background: var(--color-inverse);
+    color: var(--color-on-inverse);
+    border-bottom: 4px solid var(--color-accent);
+    overflow: hidden;
+  }
+  .mq-wrap {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .mq-track {
+    display: flex;
+    width: max-content;
+    animation: mq-scroll var(--mq-duration, 40s) linear infinite;
+  }
+  .mq-paused .mq-track { animation-play-state: paused; }
+  .mq-half {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+  }
+  .mq-item {
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    letter-spacing: var(--display-tracking);
+    text-transform: uppercase;
+    font-size: 28px;
+    line-height: 1;
+  }
+  .mq-dot {
+    color: var(--color-accent);
+    padding: 0 .5em;
+    font-size: 20px;
+  }
+  @keyframes mq-scroll {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-50%); }
+  }
+
+  .mq-btn {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    margin: 0 10px;
+    border: none;
+    border-radius: var(--radius-card);
+    background: color-mix(in oklab, var(--color-on-inverse) 10%, transparent);
+    color: var(--color-on-inverse);
+    cursor: pointer;
+    transition: background 120ms;
+  }
+  .mq-btn:hover { background: color-mix(in oklab, var(--color-on-inverse) 20%, transparent); }
+  .mq-btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  .mq-icon-play { display: none; }
+  .mq-paused .mq-icon-play { display: block; }
+  .mq-paused .mq-icon-pause { display: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mq-track { animation: none; }
+    .mq-btn { display: none; }
+  }
+</style>
