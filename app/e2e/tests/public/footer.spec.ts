@@ -42,6 +42,15 @@ test.describe('Site footer', () => {
     await expect(footer.locator('.ft-strip')).toHaveCount(1)
   })
 
+  // Astro's compressHTML drops a whitespace-only text node between two
+  // expressions, so `{year} {bandName}` shipped as "© 2026Skanking Storks".
+  test('separates the year and the band name in the copyright line', async ({ page }) => {
+    await page.goto(`${WEB}/en`)
+
+    const line = page.locator('footer.ft .ft-bottom > span').first()
+    await expect(line).toHaveText(/^© \d{4} \S/)
+  })
+
   test('carries no pre-theme layout classes', async ({ page }) => {
     await page.goto(`${WEB}/en`)
 

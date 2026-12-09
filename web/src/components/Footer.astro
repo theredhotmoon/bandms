@@ -115,7 +115,8 @@ const cookieSettingsLabel = t.cookieSettings
     </div>
 
     <div class="ft-bottom">
-      <span>&copy; {year} {bandName}</span>
+      <!-- One expression: compressHTML drops a lone space between two. -->
+      <span>{`© ${year} ${bandName}`}</span>
       <span class="ft-bottom-right">
         {t.rights && <span>{t.rights}</span>}
         {gaEnabled && (

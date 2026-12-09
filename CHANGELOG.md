@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-09 (footer copyright spacing)
+
+### Fixed
+- **The footer copyright line has its space back.** It read "© 2026Skanking Storks" on every page; it now reads "© 2026 Skanking Storks".
+
 ## [Unreleased] — 2026-12-08 (live search and a one-line tag row on News)
 
 ### Added
