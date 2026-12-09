@@ -69,7 +69,7 @@ const cookieSettingsLabel = t.cookieSettings
     <!-- The strip sits on the top edge, so it reads as the seam between the page
          and the footer rather than as decoration inside it. -->
     <div class="ft-strip">
-      <ThemeSlot name="section-divider" height={14} tone="accent" />
+      <ThemeSlot name="section-divider" tone="accent" />
     </div>
 
     <div class="ft-cols">
@@ -148,6 +148,10 @@ const cookieSettingsLabel = t.cookieSettings
   }
 
   .ft-strip { position: absolute; top: 0; left: 0; right: 0; }
+  /* The strip is absolute, so the padding has to make room for it — but only
+     when a theme actually draws one; the base theme's footer keeps its own
+     padding. Same gap below the checks as before the strips grew. */
+  .ft:has(.ft-strip [data-checker-strip]) { padding-top: calc(var(--checker-strip) + 34px); }
 
   .ft-cols {
     display: grid;
@@ -251,6 +255,7 @@ const cookieSettingsLabel = t.cookieSettings
   }
   @media (max-width: 700px) {
     .ft { padding-block: 34px 28px; }
+    .ft:has(.ft-strip [data-checker-strip]) { padding-top: calc(var(--checker-strip) + 20px); }
     .ft-bottom { flex-direction: column; align-items: flex-start; gap: 12px; }
   }
 </style>

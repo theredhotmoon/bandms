@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-09 (bigger checks, never stacked)
+
+### Changed
+- **The checker strips are taller, with bigger squares.** Every strip on the site is now the same height (they were two different heights) and shows exactly two rows of checks, each square about twice the size it was. The footer leaves the same room under its strip as before.
+
+### Fixed
+- **No more double checker strips.** Two strips sometimes met and read as four rows of checks: around an empty homepage section (for example no releases yet), at the bottom of the homepage above the footer's own strip, and on the Shows page when there were no past shows. A strip now appears only where a section actually is.
+
 ## [Unreleased] — 2026-12-09 (checker strips are chessboards again)
 
 ### Fixed

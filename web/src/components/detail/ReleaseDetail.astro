@@ -149,7 +149,7 @@ const structuredData = {
     </div>
   </section>
 
-  <ThemeSlot name="section-divider" height={16} tone="accent" />
+  <ThemeSlot name="section-divider" tone="accent" />
 
   <!-- COVER + TRACKLIST -->
   <section class="rd-sec page-content">
@@ -197,7 +197,7 @@ const structuredData = {
   <!-- PHOTOS -->
   {photos.length > 0 && (
     <>
-      <ThemeSlot name="section-divider" height={14} tone="ink" />
+      <ThemeSlot name="section-divider" tone="ink" />
       <section class="rd-sec page-content">
         <SectionHead icon="camera" title={t.photos} size="sm" />
         <div class="rd-photos">
@@ -214,7 +214,7 @@ const structuredData = {
   <!-- CLIPS -->
   {(release.clips ?? []).length > 0 && (
     <>
-      <ThemeSlot name="section-divider" height={14} tone="ink" />
+      <ThemeSlot name="section-divider" tone="ink" />
       <section class="rd-sec page-content" data-testid="release-clips">
         <SectionHead icon="play" title={t.clipsTitle} size="sm" />
         <ClipsGrid clips={release.clips ?? []} copy={site} />
@@ -228,7 +228,7 @@ const structuredData = {
   <!-- LYRICS -->
   {songs.length > 0 && (
     <>
-      <ThemeSlot name="section-divider" height={14} tone="accent" />
+      <ThemeSlot name="section-divider" tone="accent" />
       <section id="lyrics" class="rd-sec page-content">
         <SectionHead icon="quote" title={t.lyrics} size="sm" />
         <LyricsViewer client:visible songs={songs} emptyLabel={t.lyricsEmpty} navLabel={t.lyricsNav} />

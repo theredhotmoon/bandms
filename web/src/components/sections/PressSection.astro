@@ -60,7 +60,7 @@ const siteOf = (item: (typeof sorted)[number]) => {
 >
   <PageHero kicker={genreKicker} title={t.title} lead={t.lead} leadWidth={620} heroImages={resolveHeroImages(siteConfig, 'press')} />
 
-  <ThemeSlot name="section-divider" height={16} tone="accent" />
+  <ThemeSlot name="section-divider" tone="accent" />
 
   <section class="pr-sec page-content">
     {sorted.length === 0 && <p class="pr-empty">{t.empty}</p>}

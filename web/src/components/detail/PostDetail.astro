@@ -401,15 +401,15 @@ const endClips = footClips(post.clips, post.blocks)
      A wider tile squashes the cells; a taller one shows a single row. */
   /* teal + paper */
   .checker-strip-tp {
-    height: 14px;
+    height: var(--checker-strip);
     background-image: repeating-conic-gradient(var(--acc) 0% 25%, var(--paper) 0% 50%);
-    background-size: 14px 14px;
+    background-size: var(--checker-strip) var(--checker-strip);
   }
   /* teal + ink (reversed, for the "more" section) */
   .checker-strip-ta {
-    height: 14px;
+    height: var(--checker-strip);
     background-image: repeating-conic-gradient(var(--acc) 0% 25%, var(--ink) 0% 50%);
-    background-size: 14px 14px;
+    background-size: var(--checker-strip) var(--checker-strip);
   }
 
   /* ── DARK HERO ───────────────────────── */
