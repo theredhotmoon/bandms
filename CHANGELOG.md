@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-09 (checker strips are chessboards again)
+
+### Fixed
+- **The two-tone checker strips look like a chessboard again.** On the homepage they had become a single row of blocks, and on other pages (About, Contact, Shows, News, posts, releases, the footer) the squares were stretched into flat bricks. Every strip is now two rows of square checks, as in the original design.
+- **No checker strip under the scrolling bar.** The bar now divides the homepage header from the shows on its own; the strip appears there only when the bar is switched off.
+
 ## [Unreleased] — 2026-12-09 (homepage scrolling bar)
 
 ### Added

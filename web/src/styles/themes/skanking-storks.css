@@ -73,8 +73,9 @@
 }
 
 /* The design lays out to a 90px inset, which is wider than most phones. Ornament
- * scale follows the gutter down so checker strips do not read as one giant
- * square on a narrow screen. */
+ * scale follows the gutter down so the hero's checker overlay does not read as
+ * a few giant squares on a narrow screen. (Checker strips do not use this: a
+ * strip's squares are half its height, so they are already small.) */
 @media (max-width: 900px) {
   [data-theme='skanking-storks'] {
     --page-gutter: 24px;

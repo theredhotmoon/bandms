@@ -8,6 +8,7 @@ import NewsletterSignup from '@/components/NewsletterSignup.vue'
 import NoGigsCta from '@/components/NoGigsCta.astro'
 import HeroBackdrop from '@/components/HeroBackdrop.astro'
 import HomeMarquee from '@/components/HomeMarquee.astro'
+import { marqueeItems } from '@/lib/marquee'
 import { resolveHeroImages } from '@/lib/heroImages'
 import { getBandProfile, getConcerts, getReleases, getPosts, getSocialLinks, getSiteConfig } from '@/lib/cms'
 import { isUpcoming, fmtTime, postSlug, fmtDateParts } from '@/lib/i18n'
@@ -55,6 +56,7 @@ const newsletterCopy = newsletterFormCopy(siteConfig, lang)
 // the About page: a build against an API that has never saved the bag must
 // not hide what nobody asked to hide.
 const showMarquee = siteConfig.module_config?.home?.visibility?.show_marquee !== false
+  && marqueeItems(t.marqueeText).length > 0
 
 const concertsEnabled = enabled('concerts')
 const releasesEnabled = enabled('releases')
@@ -145,7 +147,11 @@ const structuredData = {
     )}
 
     <!-- ── CHECKER STRIP ─────────────────────────────────────────── -->
-    <div class="checker-strip" aria-hidden="true"></div>
+    <!-- The scrolling bar already divides the hero from the shows, so the
+         strip only stands in for it when the bar is off (or has no text). -->
+    {!showMarquee && (
+      <div class="checker-strip" data-checker-strip data-testid="hero-checker-strip" aria-hidden="true"></div>
+    )}
 
     <!-- ── UPCOMING SHOWS ────────────────────────────────────────── -->
     {concertsEnabled && upcoming.length > 0 && (
@@ -198,7 +204,12 @@ const structuredData = {
     )}
 
     <!-- ── CHECKER STRIP ─────────────────────────────────────────── -->
-    <div class="checker-strip" aria-hidden="true"></div>
+    <!-- Closes the shows block, so only when it rendered: with Concerts off
+         this would sit straight under the hero's divider (the bar or its
+         strip), two dividers in a row. -->
+    {concertsEnabled && (
+      <div class="checker-strip" data-checker-strip aria-hidden="true"></div>
+    )}
 
     <!-- ── LATEST MUSIC ──────────────────────────────────────────── -->
     {releasesEnabled && latestReleases.length > 0 && (
@@ -235,7 +246,7 @@ const structuredData = {
     )}
 
     <!-- ── CHECKER STRIP ─────────────────────────────────────────── -->
-    <div class="checker-strip checker-acc" aria-hidden="true"></div>
+    <div class="checker-strip checker-acc" data-checker-strip aria-hidden="true"></div>
 
     <!-- ── LATEST NEWS ───────────────────────────────────────────── -->
     {postsEnabled && latestPosts.length > 0 && (
@@ -271,7 +282,7 @@ const structuredData = {
     )}
 
     <!-- ── NEWSLETTER ────────────────────────────────────────────── -->
-    <div class="checker-strip checker-acc" aria-hidden="true"></div>
+    <div class="checker-strip checker-acc" data-checker-strip aria-hidden="true"></div>
     <section class="nl-section">
       <div class="nl-inner">
         <p class="nl-kicker">{t.nlKicker}</p>
@@ -282,7 +293,7 @@ const structuredData = {
         </div>
       </div>
     </section>
-    <div class="checker-strip checker-acc" aria-hidden="true"></div>
+    <div class="checker-strip checker-acc" data-checker-strip aria-hidden="true"></div>
   </div>
 </BaseLayout>
 
@@ -414,10 +425,13 @@ const structuredData = {
   .social-chip:hover { border-color: var(--acc); color: var(--acc); }
 
   /* ── Checker strip ─────────────────────── */
+  /* A conic-gradient tile is a 2x2 board, so each cell is half the tile.
+     Tile width = strip height gives two rows of square cells: a chessboard.
+     A wider tile squashes the cells; a taller one shows a single row. */
   .checker-strip {
     height: 14px;
     background-image: repeating-conic-gradient(var(--ink) 0% 25%, var(--paper) 0% 50%);
-    background-size: 28px 28px;
+    background-size: 14px 14px;
     flex-shrink: 0;
   }
   .checker-acc {
