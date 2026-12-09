@@ -677,4 +677,12 @@ export const COPY_FIELD_PL: Readonly<Record<string, string>> = {
   'Account: error message': 'Konto: komunikat o błędzie',
   '"Enter the site" button': 'Przycisk „Wejdź na stronę”',
   'Close button (accessible label)': 'Przycisk zamknięcia (etykieta dla czytników ekranu)',
+
+  // ── Homepage → scrolling bar ────────────────────────────────────────────
+  'Scrolling bar': 'Przewijany pasek',
+  'Scrolling text': 'Przewijany tekst',
+  'One phrase per line. The bar repeats them, separated by a star.':
+    'Jedna fraza w wierszu. Pasek je powtarza, oddzielając gwiazdką.',
+  'Pause button (screen readers)': 'Przycisk pauzy (czytniki ekranu)',
+  'Play button (screen readers)': 'Przycisk wznowienia (czytniki ekranu)',
 }

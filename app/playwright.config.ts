@@ -62,7 +62,11 @@ const COMMENTS_SWITCH_SPEC = /comments-switch\.spec\.ts/
 // Every chain's final project. Both welcome specs stamp a campaign, so both
 // wait for all of these; a new chain's leaf joins this list, or it can run
 // while a stamped campaign re-arms its seeded visitors.
-const WELCOME_AFTER = ['post-highlight', 'about-visibility', 'rider-link-public', 'videos-public']
+// Switches the homepage's scrolling bar off and on through a whole-form Save of
+// the `home` module row, rebuilding the public site each time — a shared-row
+// writer, so a single-file project of its own beside the pool (home-marquee).
+const HOME_MARQUEE_SPEC = /home-marquee\.spec\.ts/
+const WELCOME_AFTER = ['post-highlight', 'about-visibility', 'rider-link-public', 'videos-public', 'home-marquee']
 
 export default defineConfig({
   testDir: './e2e/tests',
@@ -132,7 +136,13 @@ export default defineConfig({
         storageState: 'e2e/.auth/admin.json',
       },
       dependencies: ['setup'],
-      testIgnore: [...EPK_PUBLISHING_SPECS, ...MEMBER_PAGE_READERS, ABOUT_VISIBILITY_SPEC, LIST_PER_PAGE_SPEC, POST_HIGHLIGHT_SPEC, WELCOME_ADMIN_SPEC, WELCOME_PUBLIC_SPEC, COMMENTS_SWITCH_SPEC],
+      testIgnore: [...EPK_PUBLISHING_SPECS, ...MEMBER_PAGE_READERS, ABOUT_VISIBILITY_SPEC, LIST_PER_PAGE_SPEC, POST_HIGHLIGHT_SPEC, WELCOME_ADMIN_SPEC, WELCOME_PUBLIC_SPEC, COMMENTS_SWITCH_SPEC, HOME_MARQUEE_SPEC],
+    },
+    {
+      name: 'home-marquee',
+      testMatch: HOME_MARQUEE_SPEC,
+      use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/admin.json' },
+      dependencies: ['setup'],
     },
     {
       name: 'welcome-admin',

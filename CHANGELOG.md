@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-09 (homepage scrolling bar)
+
+### Added
+- **The scrolling bar is back on the homepage, with an on/off switch.** The strip of scrolling phrases under the homepage header ("SKA ✦ SKA-JAZZ ✦ ROCKSTEADY") went missing when the public site moved to its new engine in September. It now returns, and can be switched off in Website Modules → Homepage → Section visibility → "Scrolling bar". Its phrases are editable there too, one per line, in each language. Visitors can pause it with the button at its right end, and it stays still for anyone whose device asks for reduced motion.
+
 ## [Unreleased] — 2026-12-09 (footer copyright spacing)
 
 ### Fixed

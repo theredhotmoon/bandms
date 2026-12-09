@@ -7,6 +7,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro'
 import NewsletterSignup from '@/components/NewsletterSignup.vue'
 import NoGigsCta from '@/components/NoGigsCta.astro'
 import HeroBackdrop from '@/components/HeroBackdrop.astro'
+import HomeMarquee from '@/components/HomeMarquee.astro'
 import { resolveHeroImages } from '@/lib/heroImages'
 import { getBandProfile, getConcerts, getReleases, getPosts, getSocialLinks, getSiteConfig } from '@/lib/cms'
 import { isUpcoming, fmtTime, postSlug, fmtDateParts } from '@/lib/i18n'
@@ -49,6 +50,11 @@ const heroImages = resolveHeroImages(siteConfig, 'home')
 // every heading and button on it is editable in Website Modules → Homepage.
 const t = moduleCopy(siteConfig, 'home', HOME_COPY, lang)
 const newsletterCopy = newsletterFormCopy(siteConfig, lang)
+
+// Website Modules → Homepage → Section visibility. Absent means shown, as on
+// the About page: a build against an API that has never saved the bag must
+// not hide what nobody asked to hide.
+const showMarquee = siteConfig.module_config?.home?.visibility?.show_marquee !== false
 
 const concertsEnabled = enabled('concerts')
 const releasesEnabled = enabled('releases')
@@ -132,6 +138,11 @@ const structuredData = {
         )}
       </div>
     </section>
+
+    <!-- ── SCROLLING BAR ─────────────────────────────────────────── -->
+    {showMarquee && (
+      <HomeMarquee text={t.marqueeText} pauseLabel={t.marqueePause} playLabel={t.marqueePlay} />
+    )}
 
     <!-- ── CHECKER STRIP ─────────────────────────────────────────── -->
     <div class="checker-strip" aria-hidden="true"></div>

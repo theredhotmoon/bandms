@@ -165,6 +165,10 @@ export default {
    * keeps the words.
    */
   visibility: {
+    home: {
+      show_marquee: 'Scrolling bar',
+      show_marquee_help: 'The bar of scrolling text under the homepage hero. Edit its text under Page copy → Scrolling bar.',
+    },
     about: {
       show_stats: 'Band in numbers',
       show_stats_help: 'The stats grid (monthly listeners, shows played, years on stage…) on the public About page. Still hidden automatically when there is nothing to show.',

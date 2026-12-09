@@ -101,6 +101,11 @@ export const MODULE_VISIBILITY_SCHEMA: Record<string, ModuleVisibilityField[]> =
     // details modal. Each member can still opt out (Profile → public_page).
     { key: 'member_pages', help: true },
   ],
+  // The scrolling bar under the homepage hero; its text is page copy
+  // (HOME_COPY.marqueeText) in the same panel.
+  home: [
+    { key: 'show_marquee', help: true },
+  ],
 }
 
 export function visibilityFieldsFor(slug: string): ModuleVisibilityField[] {

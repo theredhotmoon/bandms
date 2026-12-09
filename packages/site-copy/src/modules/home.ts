@@ -23,6 +23,21 @@ export const HOME_COPY = defineCopy([
     help: 'Only shown when the profile has a booking email and the Contact module is on.',
     defaults: { en: 'Book us', pl: 'Zarezerwuj nas' },
   },
+  // The scrolling bar under the hero. Switched on/off in the same panel
+  // (Section visibility → show_marquee), not by blanking this field.
+  {
+    key: 'marqueeText', label: 'Scrolling text', group: 'Scrolling bar', type: 'textarea', maxLength: 300,
+    help: 'One phrase per line. The bar repeats them, separated by a star.',
+    defaults: { en: 'Ska\nSka-jazz\nRocksteady', pl: 'Ska\nSka-jazz\nRocksteady' },
+  },
+  {
+    key: 'marqueePause', label: 'Pause button (screen readers)', group: 'Scrolling bar', maxLength: 60,
+    defaults: { en: 'Pause the scrolling bar', pl: 'Zatrzymaj przewijany pasek' },
+  },
+  {
+    key: 'marqueePlay', label: 'Play button (screen readers)', group: 'Scrolling bar', maxLength: 60,
+    defaults: { en: 'Play the scrolling bar', pl: 'Wznów przewijany pasek' },
+  },
   {
     key: 'showsTitle', label: 'Heading', group: 'Upcoming shows', maxLength: 60,
     defaults: { en: 'Upcoming shows', pl: 'Nadchodzące koncerty' },
