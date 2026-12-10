@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-10 (smaller checks on phones)
+
+### Changed
+- **Smaller checks on phones.** On screens narrower than 700px the checker strips are shorter, with 10px squares instead of 14px. Still two rows of checks.
+
 ## [Unreleased] — 2026-12-09 (bigger checks, never stacked)
 
 ### Changed
