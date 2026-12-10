@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-10 (smaller checks on tablets)
+
+### Changed
+- **Tablets get the smaller checks too.** The 10px squares now apply up to 900px wide (a tablet held upright), not just on phones.
+
 ## [Unreleased] — 2026-12-10 (smaller checks on phones)
 
 ### Changed
