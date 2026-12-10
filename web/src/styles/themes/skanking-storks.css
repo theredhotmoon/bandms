@@ -75,7 +75,7 @@
 /* The design lays out to a 90px inset, which is wider than most phones. Ornament
  * scale follows the gutter down so the hero's checker overlay does not read as
  * a few giant squares on a narrow screen. (Checker strips do not use this:
- * they follow --checker-strip, which tokens.css shrinks below 700px.) */
+ * they follow --checker-strip, which tokens.css shrinks at this same width.) */
 @media (max-width: 900px) {
   [data-theme='skanking-storks'] {
     --page-gutter: 24px;
