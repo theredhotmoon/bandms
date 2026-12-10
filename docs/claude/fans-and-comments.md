@@ -278,6 +278,25 @@ posts but cannot read `/api/admin/modules`, so the editor asks
 loading). `comments-switch.spec.ts` runs in its own Playwright project, last,
 because switching comments off would fail every other comment spec beside it.
 
+**E2E runs with comments on, whatever the database says.** Production keeps the
+module off (Dec 2026), so after a `sync_db.py pull` the dev DB has it off too,
+and every comment spec in the pool failed with "Comments are closed" (403) —
+four of them in the #280 run. The `comments-on` project
+(`e2e/tests/setup/comments-on.ts`) turns it on before the pool and records
+whether it did; its teardown `comments-restore` turns it off again only then,
+same shape as `member-pages-on/off`. It rebuilds after flipping, and that is
+not optional despite the island asking the API itself: an article built while
+off has no `post-comments` element until the island hydrates on scroll, and the
+comment specs wait for that element directly. A killed run leaves the state
+file saying "turned on"; the next setup keeps that rather than overwriting it
+with "found it on" (member-pages-on does the same). `chromium` and `comments-switch` both
+depend on it directly, so the restore waits for the switch spec. Off is still
+tested: `comments-switch.spec.ts` turns it off itself and checks the admin, the
+API, the post editor, a visitor, and that existing comments can still be
+moderated while off. Don't "fix" a failing comment spec by writing the module
+in that spec's `beforeAll`: specs in the pool run in parallel, and one spec's
+`afterAll` restoring "off" would close comments under another mid-test.
+
 **"Verified" is the fan account** — the session `FanAuth` checks (link or password; see *Fan sign-in*).
 The island reads the `fan_token` / `fan` keys the SPA's `/account` page writes
 to `localStorage`; same origin behind Caddy, so one sign-in serves both. The
