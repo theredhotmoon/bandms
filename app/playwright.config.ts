@@ -129,13 +129,28 @@ export default defineConfig({
       testMatch: /.*\.teardown\.ts/,
       use: { storageState: undefined },
     },
+    // Switches news comments on for the run and puts them back after: a
+    // prod-synced database has them off, which fails every comment spec in the
+    // pool with "Comments are closed". Off is comments-switch's to test.
+    // Runs before the pool rather than as a dependency of single specs, so
+    // naming one file still gets it — it is one GET when comments are on.
+    {
+      name: 'comments-on',
+      testMatch: /setup[\\/]comments-on\.ts/,
+      dependencies: ['setup'],
+      teardown: 'comments-restore',
+    },
+    {
+      name: 'comments-restore',
+      testMatch: /setup[\\/]comments-restore\.ts/,
+    },
     {
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
         storageState: 'e2e/.auth/admin.json',
       },
-      dependencies: ['setup'],
+      dependencies: ['setup', 'comments-on'],
       testIgnore: [...EPK_PUBLISHING_SPECS, ...MEMBER_PAGE_READERS, ABOUT_VISIBILITY_SPEC, LIST_PER_PAGE_SPEC, POST_HIGHLIGHT_SPEC, WELCOME_ADMIN_SPEC, WELCOME_PUBLIC_SPEC, COMMENTS_SWITCH_SPEC, HOME_MARQUEE_SPEC],
     },
     {
@@ -167,7 +182,9 @@ export default defineConfig({
       name: 'comments-switch',
       testMatch: COMMENTS_SWITCH_SPEC,
       use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/admin.json' },
-      dependencies: ['welcome-public', ...WELCOME_AFTER],
+      // comments-on too, directly: its teardown must wait for this spec, which
+      // puts the switch back to on, not to the band's setting.
+      dependencies: ['welcome-public', 'comments-on', ...WELCOME_AFTER],
     },
     {
       name: 'list-per-page',

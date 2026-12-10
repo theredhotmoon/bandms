@@ -19,6 +19,7 @@ test.use({ storageState: 'e2e/.auth/admin.json' })
  */
 const WEB = process.env.E2E_WEB_URL ?? 'http://localhost:4322'
 const STAMP = `${Date.now()}${Math.floor(Math.random() * 1000)}`
+const BODY = `E2E switch comment ${STAMP}`
 
 let postId: number | null = null
 let fan: SeededFanSession
@@ -89,6 +90,12 @@ test.describe.serial('Admin — site-wide comments switch', () => {
     if (!res.ok()) throw new Error(`Seeding the post failed: ${res.status()} ${await res.text()}`)
     postId = ((await res.json()) as { data: { id: number } }).data.id
     fan = seedFanSession(`E2E Switch Fan ${STAMP}`)
+    // Written while on, so there is one to look after once comments are off.
+    const comment = await request.post(`/api/fan/posts/${postId}/comments`, {
+      headers: { Authorization: `Bearer ${fan.token}`, Accept: 'application/json' },
+      data: { body: BODY },
+    })
+    if (!comment.ok()) throw new Error(`Seeding the comment failed: ${comment.status()} ${await comment.text()}`)
 
     const page = await browser.newPage({ storageState: anonymousVisitor() })
     article = await openArticleUrl(page, request)
@@ -132,6 +139,25 @@ test.describe.serial('Admin — site-wide comments switch', () => {
     // One setting: Website modules shows the same row as off.
     await page.goto('/admin/website-modules')
     await expect(page.getByTestId('module-row-comments')).toHaveAttribute('data-enabled', 'false')
+  })
+
+  // Comments stays in the menu while off because this is where the band looks
+  // after what is already posted. Fails if moderation starts honouring the
+  // switch, or the page stops listing while it is off.
+  test('the comments already posted can still be moderated while off', async ({ page, request }) => {
+    await page.goto('/admin/comments')
+    await expect(page.getByTestId('comments-off-notice')).toBeVisible()
+    const row = page.getByTestId('comment-row').filter({ hasText: BODY })
+    await expect(row).toHaveCount(1)
+    await expect(row).toHaveAttribute('data-hidden', 'false')
+
+    await row.getByTestId('comment-toggle-hidden').click()
+    await expect(row).toHaveAttribute('data-hidden', 'true')
+    await row.getByTestId('comment-toggle-hidden').click()
+    await expect(row).toHaveAttribute('data-hidden', 'false')
+
+    // Still nothing public while off, whatever the comment's own state.
+    expect(await publicAnswer(request)).toEqual({ data: [], enabled: false })
   })
 
   test('the post editor hides its checkbox while off, and keeps the post\'s own choice', async ({ page, request }) => {
