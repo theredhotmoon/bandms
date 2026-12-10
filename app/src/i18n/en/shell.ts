@@ -11,10 +11,11 @@ export default {
   skipLink: 'Skip to main content',
   groups: {
     band: 'Your Band',
-    content: 'Content',
+    content: 'News & Content',
     shows: 'Shows',
-    more: 'Settings',
-    pageconfig: 'Page Configuration',
+    website: 'Website',
+    settings: 'Settings',
+    me: 'You',
   },
     titles: {
       fanAccount: 'My Account',
@@ -27,6 +28,7 @@ export default {
       websiteModules: 'Website Modules',
       faqs: 'FAQ',
       heroImages: 'Hero Images',
+      changelog: "What's new",
     },
   nav: {
     dashboard: 'Dashboard',
@@ -57,6 +59,7 @@ export default {
     users: 'Users',
     assistant: 'Assistant',
     activity: 'Activity log',
+    fanAccounts: 'Fan Accounts',
     websiteModules: 'Website Modules',
     faqs: 'FAQ',
     heroImages: 'Hero Images',
@@ -70,6 +73,26 @@ export default {
   menu: {
     open: 'Open menu',
     close: 'Close menu',
+  },
+  switchedOff: {
+    heading: 'Switched off on the website',
+    body: 'These screens are hidden because their section is off in Website Modules:',
+    manage: 'Manage in Website Modules',
+  },
+  changelog: {
+    nav: "What's new",
+    unseen: 'New changes since your last visit',
+    title: "What's new",
+    intro: 'Every change to the website and this panel, newest first.',
+    sections: {
+      added: 'Added',
+      changed: 'Changed',
+      fixed: 'Fixed',
+      removed: 'Removed',
+      security: 'Security',
+    },
+    empty: 'No changes recorded yet.',
+    showOlder: 'Show older changes',
   },
   adminLink: 'Admin',
   bandLogoAlt: 'Band logo',

@@ -11,10 +11,11 @@ export default {
   skipLink: 'Przejdź do treści',
   groups: {
     band: 'Twój zespół',
-    content: 'Treści',
+    content: 'Aktualności i treści',
     shows: 'Koncerty',
-    more: 'Ustawienia',
-    pageconfig: 'Konfiguracja strony',
+    website: 'Strona',
+    settings: 'Ustawienia',
+    me: 'Ty',
   },
     titles: {
       fanAccount: 'Moje konto',
@@ -27,6 +28,7 @@ export default {
       websiteModules: 'Moduły strony',
       faqs: 'FAQ',
       heroImages: 'Zdjęcia nagłówkowe',
+      changelog: 'Co nowego',
     },
   nav: {
     dashboard: 'Pulpit',
@@ -57,6 +59,7 @@ export default {
     users: 'Użytkownicy',
     assistant: 'Asystent',
     activity: 'Dziennik zmian',
+    fanAccounts: 'Konta fanów',
     websiteModules: 'Moduły strony',
     faqs: 'FAQ',
     heroImages: 'Zdjęcia nagłówkowe',
@@ -70,6 +73,26 @@ export default {
   menu: {
     open: 'Otwórz menu',
     close: 'Zamknij menu',
+  },
+  switchedOff: {
+    heading: 'Wyłączone na stronie',
+    body: 'Te ekrany są ukryte, bo ich sekcja jest wyłączona w Modułach strony:',
+    manage: 'Zarządzaj w Modułach strony',
+  },
+  changelog: {
+    nav: 'Co nowego',
+    unseen: 'Nowe zmiany od Twojej ostatniej wizyty',
+    title: 'Co nowego',
+    intro: 'Wszystkie zmiany na stronie i w tym panelu, od najnowszych. Opisy są po angielsku.',
+    sections: {
+      added: 'Dodano',
+      changed: 'Zmieniono',
+      fixed: 'Naprawiono',
+      removed: 'Usunięto',
+      security: 'Bezpieczeństwo',
+    },
+    empty: 'Brak zapisanych zmian.',
+    showOlder: 'Pokaż starsze zmiany',
   },
   adminLink: 'Panel',
   bandLogoAlt: 'Logo zespołu',

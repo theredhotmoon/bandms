@@ -32,7 +32,7 @@ test.describe('Activity log', () => {
   })
 
   test('is reachable from the admin nav', async ({ page }) => {
-    // Users sits in the same "More" group, which opens for the active route.
+    // Users sits in the same Settings group, which opens for the active route.
     // By href, not by text: the menu may be in either UI language.
     await page.goto('/admin/users')
     await page.locator('a.nav-item[href$="/activity"]').click()

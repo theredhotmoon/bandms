@@ -68,6 +68,7 @@ const ROUTE_TITLE_KEYS: Record<string, string> = {
   'admin-website-modules': 'shell.titles.websiteModules',
   'admin-faqs': 'shell.titles.faqs',
   'admin-hero-images': 'shell.titles.heroImages',
+  'admin-changelog': 'shell.titles.changelog',
 }
 
 /** `"Door Check — The Band"`, `"Door Check"`, `"The Band"`, or the default. */

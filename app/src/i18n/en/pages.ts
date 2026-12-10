@@ -1,5 +1,5 @@
 /**
- * The Page Configuration nav group: website modules, hero images and FAQs.
+ * The Website nav group: website modules, hero images and FAQs.
  *
  * These three screens configure what the *public* site shows rather than what
  * it contains, which is why they sit apart from the content areas. Every one

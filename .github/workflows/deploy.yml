@@ -6,13 +6,21 @@ on:
     # Documentation-only changes must not deploy. A deploy force-recreates the
     # `web` container and rebuilds the whole site — a minute or two of work,
     # and (before the build volume) of 502s, with nothing to show for it when
-    # only prose changed. Note paths-ignore skips the whole workflow, tests included; that
-    # is correct here because none of these paths can affect a test outcome.
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - '.github/ISSUE_TEMPLATE/**'
-      - 'LICENSE'
+    # only prose changed. Note the filter skips the whole workflow, tests included; that
+    # is correct for these paths because none of them can affect a test outcome.
+    #
+    # Except CHANGELOG.md: the admin's What's new page is built from it
+    # (app/Dockerfile copies it, app/src/utils/changelog.spec.ts parses it),
+    # so a changelog-only commit must test and deploy. `paths` rather than
+    # `paths-ignore` because only `paths` documents re-including a file: its
+    # patterns apply in order, so the last line wins over '!**.md'.
+    paths:
+      - '**'
+      - '!**.md'
+      - '!docs/**'
+      - '!.github/ISSUE_TEMPLATE/**'
+      - '!LICENSE'
+      - 'CHANGELOG.md'
   # Run by hand: `gh workflow run deploy.yml --ref main`, or *Run workflow*
   # on the Actions tab. For when a push to main produced no run at all — it
   # happened to #265's merge, with Actions reporting healthy — so there was
@@ -25,11 +33,14 @@ on:
   # still gets a pass/fail check instead of silently reporting nothing.
   pull_request:
     branches: [main]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - '.github/ISSUE_TEMPLATE/**'
-      - 'LICENSE'
+    # Same list as `push` above — keep them in step.
+    paths:
+      - '**'
+      - '!**.md'
+      - '!docs/**'
+      - '!.github/ISSUE_TEMPLATE/**'
+      - '!LICENSE'
+      - 'CHANGELOG.md'
 
 # Two pushes to main in quick succession would otherwise race each other onto
 # the server, and the loser could land its images after the winner's

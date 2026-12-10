@@ -258,6 +258,13 @@ const router = createRouter({
       component: () => import('@/views/admin/HeroImagesAdminView.vue'),
       meta: { requiresAuth: true, requiredRole: 'admin' },
     },
+    {
+      // Every signed-in role: the changelog covers what each of them uses.
+      path: adminUrl('changelog'),
+      name: 'admin-changelog',
+      component: () => import('@/views/admin/ChangelogView.vue'),
+      meta: { requiresAuth: true },
+    },
     // Unknown admin URLs land on the panel root. Scoped to the admin prefix
     // on purpose: a site-wide catch-all would answer /login with the sign-in
     // form, recreating the dedicated login URL that was removed so scanners
