@@ -101,3 +101,13 @@
   --chart-8: #e377c2;
   --chart-none: #9a9a9a;
 }
+
+/* Phones: smaller checks. Still two rows (every strip's tile is this height),
+ * just 10px squares instead of 14px, so a strip does not dominate a narrow
+ * screen. 700px is the site's usual phone breakpoint. A theme that sets its own
+ * --checker-strip should scale it down here too. */
+@media (max-width: 700px) {
+  :root {
+    --checker-strip: 20px;
+  }
+}

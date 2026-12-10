@@ -88,6 +88,31 @@ test.describe('Public — checker strips are chessboards', () => {
     await expectNoStackedStrips(page)
   })
 
+  // Phones get smaller checks: the token drops below the desktop size, every
+  // strip follows it, each is still a two-row board, and none touch.
+  test('phones draw smaller squares, still two rows', async ({ page }) => {
+    await page.goto(`${WEB}/en/`)
+    const token = () => page.evaluate(() =>
+      parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--checker-strip')))
+    const desktop = await token()
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    const phone = await token()
+    expect(phone, '--checker-strip on a phone').toBeLessThan(desktop)
+
+    const shapes = await page.locator('[data-checker-strip]').evaluateAll((els) => els.map((el) => {
+      const [w, h] = getComputedStyle(el).backgroundSize.split(' ').map(parseFloat)
+      return { cls: el.className, tileW: w, tileH: h, height: el.getBoundingClientRect().height }
+    }))
+    expect(shapes.length).toBeGreaterThan(0)
+    for (const s of shapes) {
+      expect(s.height, `${s.cls}: strip height`).toBe(phone)
+      expect(s.tileW, `${s.cls}: tile ${s.tileW}x${s.tileH}`).toBe(s.tileH)
+      expect(s.tileH, `${s.cls}: tile vs strip`).toBe(s.height)
+    }
+    await expectNoStackedStrips(page)
+  })
+
   for (const module of ['about', 'concerts', 'posts', 'contact'] as const) {
     test(`${module} page`, async ({ page, request }) => {
       const slug = await moduleSectionSlug(request, module, 'en')
