@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-10 (admin menu grouped by task, and this page)
+
+### Changed
+- **The admin menu is grouped by what you came to do.** News & Content (Posts first, then Comments, Newsletter, Shop, Authors & Contacts), Shows (Concerts, Setlists, Tech Rider, Band Calendar, Tours, Door Check), Your Band (profile, members, releases, videos, photos, Press, Pitch Generator), Website (modules, hero images, FAQ) and Settings, which also holds the lists the forms pick from (Venues, Other Bands, Tags, Instruments). Getting a gig ready no longer means hopping across three groups, and the Shop is no longer filed under Settings.
+- **Every group starts open.** Fold the ones you don't use; the menu remembers your folds per account, and the page you are on always shows its group without undoing your fold.
+- **Band members see a "You" group** with their own profile and stage setups.
+
+### Added
+- **Fan Accounts is in the menu** (under Settings). The page existed but nothing linked to it.
+- **What's new.** This page: every change to the website and the panel, newest first, linked at the bottom of the menu. A dot next to the link means there are changes you have not seen yet.
+- **The menu follows Website modules.** Switch a section off there and its screen leaves the menu too: the Shop, Newsletter and Press. A note under the menu lists what is hidden and links to Website modules to switch it back on. Videos and Photos stay in the menu either way, because concert and news pages still show the clips and albums linked to them. So does Comments, which is where you switch comments back on and look after the ones already posted.
+
 ## [Unreleased] — 2026-12-10 (smaller checks on tablets)
 
 ### Changed

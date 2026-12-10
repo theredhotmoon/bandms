@@ -201,6 +201,14 @@ git checkout -b feature/<short-name>   # e.g. feature/social-links-editor
     round** (`git push --force-with-lease`), never one push per fix.
   - Merge with `gh pr merge --squash`, so `main` gets one commit per PR either way.
 
+- **Every user-visible change gets a `CHANGELOG.md` entry in the same commit —
+  the band reads it.** The admin's *What's new* page (`/admin/changelog`) renders
+  the file, so write entries for them: plain language, what changed for them,
+  no file paths or internals (those go in the commit body). Keep the shape the
+  parser reads — `## [Unreleased] — YYYY-MM-DD (summary)`, `### Added|Changed|
+  Fixed|Removed`, `- **Lead.** detail` bullets; `src/utils/changelog.spec.ts`
+  fails on an entry it cannot read. `/ship` writes one; a hand-made commit must too.
+
 ### Commit messages — Conventional Commits
 
 ```

@@ -26,6 +26,8 @@ RUN pnpm install --frozen-lockfile --filter exp-01...
 
 COPY packages/ packages/
 COPY app/      app/
+# The admin's "What's new" page renders the repo changelog (src/utils/changelog.ts).
+COPY CHANGELOG.md CHANGELOG.md
 
 WORKDIR /repo/app
 

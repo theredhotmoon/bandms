@@ -21,3 +21,6 @@ declare class BarcodeDetector {
   detect(image: ImageBitmapSource): Promise<DetectedBarcode[]>
   static getSupportedFormats(): Promise<string[]>
 }
+
+/** Number of CHANGELOG.md entries, baked in by vite.config.ts; 0 when unknown. */
+declare const __CHANGELOG_COUNT__: number

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { serveModuleSwitches } from '../../fixtures/module-switches'
 
 /**
  * The newsletter section is superadmin-only. The E2E admin *is* a superadmin
@@ -30,9 +31,12 @@ async function serveCurrentUser(page: Page, superadmin: boolean) {
 }
 
 test.describe('Newsletter — superadmin only', () => {
+  // The link also hides when the newsletter module is off on the website;
+  // that is admin-nav.spec's business. Here it is on, whatever the DB holds.
+  test.beforeEach(async ({ page }) => { await serveModuleSwitches(page, { newsletter: true }) })
+
   test('a superadmin sees the Newsletter link', async ({ page }) => {
     await page.goto('/admin')
-    await page.getByRole('button', { name: /content|treści/i }).first().click()
     await expect(page.getByTestId('nav-newsletter')).toBeVisible()
   })
 
@@ -40,9 +44,8 @@ test.describe('Newsletter — superadmin only', () => {
     await storeSuperadminFlag(page, false)
     await serveCurrentUser(page, false)
     await page.goto('/admin')
-    await page.getByRole('button', { name: /content|treści/i }).first().click()
     // A sibling in the same group is there, so the group did open.
-    await expect(page.locator(`a[href$="/pitch"]`).first()).toBeVisible()
+    await expect(page.locator(`a[href$="/authors"]`).first()).toBeVisible()
     await expect(page.getByTestId('nav-newsletter')).toHaveCount(0)
   })
 
@@ -50,7 +53,6 @@ test.describe('Newsletter — superadmin only', () => {
     await storeSuperadminFlag(page, false)
     await serveCurrentUser(page, true)
     await page.goto('/admin')
-    await page.getByRole('button', { name: /content|treści/i }).first().click()
     await expect(page.getByTestId('nav-newsletter')).toBeVisible()
   })
 
@@ -59,7 +61,6 @@ test.describe('Newsletter — superadmin only', () => {
     // The refresh failing must leave the stored copy alone.
     await page.route('**/api/user', route => route.fulfill({ status: 500, json: { message: 'down' } }))
     await page.goto('/admin')
-    await page.getByRole('button', { name: /content|treści/i }).first().click()
     await expect(page.getByTestId('nav-newsletter')).toBeVisible()
   })
 
