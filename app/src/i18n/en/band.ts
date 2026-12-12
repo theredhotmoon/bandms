@@ -522,6 +522,23 @@ export default {
     noCalendars: 'No active members have a Calendar URL configured. Add one under {link}.',
     noCalendarsLink: 'Band Members',
     noEvents: 'No events – make sure members have a Calendar URL set in their profile.',
+    // How to join the shared "unavailability" Google Calendar. The calendar is
+    // owned by the band's Google account; the owner address carries an
+    // escaped @, which vue-i18n would otherwise read as a linked message.
+    howto: {
+      title: 'Shared unavailability calendar — how to join',
+      intro: 'The band shares one Google Calendar, “Skanking Storks – unavailability”, owned by skankingstorks{\'@\'}gmail.com. Put in it the dates when you can’t play.',
+      steps: {
+        invite: 'Find the email from Google Calendar saying Skanking Storks shared a calendar with you, and click “Add this calendar”. It then shows in the calendar list on the left of Google Calendar.',
+        noGoogle: 'No invitation, or no Gmail? Send your Google account address to whoever looks after the calendar. Without Gmail you can create a free Google account for your existing email address (no Gmail inbox needed).',
+        phone: 'On your phone: in the Google Calendar app on Android, open Settings → your account and switch on sync for “Skanking Storks – unavailability”. On iPhone the Google Calendar app shows it by itself; for Apple Calendar, tick it at calendar.google.com/calendar/syncselect.',
+        mark: 'When you can’t play, add an all-day event in this calendar with your name in the title (e.g. “Kuba – wedding”). A longer trip is one event spanning several days. Don’t add rehearsals or gigs here — every event means someone is unavailable.',
+      },
+      adminTitle: 'For the admin',
+      adminShare: 'To add someone, sign in as skankingstorks{\'@\'}gmail.com, open the calendar’s settings → “Shared with” → “Add people and groups”, and give them “Make changes to events”.',
+      // {link} is a <strong>, so this is an <i18n-t> keypath.
+      adminSite: 'To show busy days here and on the website’s booking calendar, copy the calendar’s “Secret address in iCal format” (settings → Integrate calendar) and paste it into the Google Calendar link of one current member under {link}. Every busy day then shows in that member’s colour, whoever added it; when that member leaves the band, move the link to someone else. Don’t share that address with anyone — only admins (and the member it is pasted on) can see it in the panel.',
+    },
   },
   gear: {
     // The two {ownGear} / {backline} slots carry <strong> markup, so this is

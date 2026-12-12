@@ -513,6 +513,19 @@ export default {
     noCalendars: 'Żaden aktywny członek nie ma ustawionego adresu kalendarza. Dodaj go w {link}.',
     noCalendarsLink: 'Członkowie zespołu',
     noEvents: 'Brak wydarzeń – sprawdź, czy członkowie mają ustawiony adres kalendarza w profilu.',
+    howto: {
+      title: 'Wspólny kalendarz niedostępności — jak dołączyć',
+      intro: 'Zespół ma jeden wspólny Kalendarz Google „Skanking Storks – unavailability”, którego właścicielem jest konto skankingstorks{\'@\'}gmail.com. Wpisujcie w nim terminy, w których nie możecie grać.',
+      steps: {
+        invite: 'Znajdź e-mail z Kalendarza Google z informacją, że Skanking Storks udostępnia Ci kalendarz, i kliknij „Dodaj ten kalendarz”. Kalendarz pojawi się na liście kalendarzy po lewej stronie Kalendarza Google.',
+        noGoogle: 'Brak zaproszenia albo brak Gmaila? Wyślij adres swojego konta Google osobie, która opiekuje się kalendarzem. Bez Gmaila możesz założyć bezpłatne konto Google na swój obecny adres e-mail (skrzynka Gmail nie jest potrzebna).',
+        phone: 'Na telefonie: w aplikacji Kalendarz Google na Androidzie wejdź w Ustawienia → swoje konto i włącz synchronizację kalendarza „Skanking Storks – unavailability”. Na iPhonie w aplikacji Kalendarz Google pojawi się sam; w Kalendarzu Apple zaznacz go na stronie calendar.google.com/calendar/syncselect.',
+        mark: 'Gdy nie możesz grać, dodaj w tym kalendarzu wydarzenie całodniowe ze swoim imieniem w tytule (np. „Kuba – wesele”). Dłuższy wyjazd to jedno wydarzenie na kilka dni. Nie wpisuj tu prób ani koncertów — każde wydarzenie oznacza, że ktoś nie może grać.',
+      },
+      adminTitle: 'Dla administratora',
+      adminShare: 'Nową osobę dodajesz z konta skankingstorks{\'@\'}gmail.com: ustawienia kalendarza → „Udostępnione dla” → „Dodaj osoby i grupy”, uprawnienie „Wprowadzaj zmiany i wyświetlaj wszystkie szczegóły wydarzeń”.',
+      adminSite: 'Żeby zajęte dni było widać tutaj i w kalendarzu rezerwacji na stronie, skopiuj „Tajny adres w formacie iCal” kalendarza (ustawienia → Integrowanie kalendarza) i wklej go w polu „Link do Kalendarza Google” jednego z aktualnych członków w zakładce {link}. Wszystkie zajęte dni będą wtedy w kolorze tej osoby, niezależnie od tego, kto je dodał; gdy ta osoba odejdzie z zespołu, przenieś link na kogoś innego. Nie udostępniaj tego adresu nikomu — w panelu widzą go tylko administratorzy (i osoba, przy której jest wklejony).',
+    },
   },
   gear: {
     hint: 'Określcie preferowany lub oczekiwany sprzęt tej osoby — mikrofony, wzmacniacze, DI itp. Oznaczcie każdą pozycję jako {ownGear} (przywozi ją ze sobą) albo {backline} (musi zapewnić klub lub organizator). Te preferencje pojawiają się w szczegółach planu sceny.',

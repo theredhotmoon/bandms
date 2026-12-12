@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-12 (shared unavailability calendar)
+
+### Added
+- **How to join the shared unavailability calendar.** The band now has one Google Calendar, "Skanking Storks – unavailability", for marking the days you can't play. The Band Calendar page has a fold-out panel explaining how to accept the invitation, see it on your phone, and mark a date (an all-day event with your name in the title). It also tells the admin how to add a new member and how to make busy days show on the website.
+
 ## [Unreleased] — 2026-12-10 (admin menu grouped by task, and this page)
 
 ### Changed
