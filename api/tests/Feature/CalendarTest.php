@@ -154,7 +154,8 @@ function ical(string $start, string $end, string $summary = 'Busy'): string
 {
     $value = !str_contains($start, 'T') ? ';VALUE=DATE' : '';
 
-    return implode("
+    return implode("
+
 ", [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
@@ -300,3 +301,168 @@ describe('availability-range day coverage', function () {
         expect($route->gatherMiddleware())->toContain('throttle:30,1');
     });
 });
+
+// ── Band-wide shared calendar (site setting, not a member) ───────────────────
+//
+// The band keeps one shared "unavailability" Google Calendar beside each
+// member's own. Its URL is a secret iCal address, so it lives in an admin-only
+// site setting rather than on a member row: on a member it took that member's
+// colour and legend entry, displaced their own calendar, and silently stopped
+// counting once they were marked former.
+
+const SHARED_URL = 'https://calendar.test/shared/private-secret/basic.ics';
+
+function sharedFeed(string $body): void
+{
+    \Illuminate\Support\Facades\Cache::flush();
+    \Illuminate\Support\Facades\Http::fake([
+        '*' => \Illuminate\Support\Facades\Http::response($body, 200),
+    ]);
+    \App\Support\SharedCalendar::set(SHARED_URL);
+}
+
+describe('shared calendar setting', function () {
+    beforeEach(fn () => $this->createProfile());
+
+    it('is admin-only to read and to write', function () {
+        $this->getJson('/api/band-profile/calendar/shared')->assertUnauthorized();
+        $this->putJson('/api/band-profile/calendar/shared', ['url' => SHARED_URL])->assertUnauthorized();
+
+        Passport::actingAs(User::factory()->create(['role' => 'member']));
+        $this->getJson('/api/band-profile/calendar/shared')->assertForbidden();
+        $this->putJson('/api/band-profile/calendar/shared', ['url' => SHARED_URL])->assertForbidden();
+    });
+
+    it('stores, returns and clears the url', function () {
+        $this->actingAsAdmin();
+
+        $this->getJson('/api/band-profile/calendar/shared')
+            ->assertSuccessful()->assertJsonPath('data.url', null);
+
+        $this->putJson('/api/band-profile/calendar/shared', ['url' => SHARED_URL])
+            ->assertSuccessful()->assertJsonPath('data.url', SHARED_URL);
+        $this->getJson('/api/band-profile/calendar/shared')
+            ->assertJsonPath('data.url', SHARED_URL);
+
+        $this->putJson('/api/band-profile/calendar/shared', ['url' => null])
+            ->assertSuccessful()->assertJsonPath('data.url', null);
+        expect(\App\Support\SharedCalendar::url())->toBeNull();
+    });
+
+    it('rejects something that is not a url', function () {
+        $this->actingAsAdmin();
+
+        $this->putJson('/api/band-profile/calendar/shared', ['url' => 'not a url'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['url']);
+    });
+
+    it('reaches the activity log masked', function () {
+        $this->actingAsAdmin();
+        $this->putJson('/api/band-profile/calendar/shared', ['url' => SHARED_URL])->assertSuccessful();
+
+        $change = \App\Models\ActivityChange::where('subject_type', 'SiteSetting')->latest('id')->first();
+        expect($change)->not->toBeNull()
+            ->and($change->diff['value'][1])->toBe(['secret_url' => '***']);
+        expect(json_encode(\App\Models\ActivityChange::all()->toArray()))->not->toContain('private-secret');
+    });
+
+    it('never appears in a public response', function () {
+        \App\Support\SharedCalendar::set(SHARED_URL);
+        BandMember::factory()->create(['is_current' => true]);
+
+        foreach (['/api/band-profile', '/api/band-profile/members'] as $route) {
+            expect($this->getJson($route)->getContent())->not->toContain('private-secret');
+        }
+    });
+});
+
+describe('shared calendar feeds availability and the admin view', function () {
+    beforeEach(fn () => $this->createProfile());
+
+    it('holds a day in availability-range with no member calendars at all', function () {
+        sharedFeed(ical('20250610', '20250612', 'Kuba – wedding'));
+
+        $days = $this->getJson('/api/band-profile/calendar/availability-range?start=2025-06-01&end=2025-06-30')
+            ->assertSuccessful()->json('data');
+
+        expect(statusOn($days, '2025-06-10'))->toBe('held')
+            ->and(statusOn($days, '2025-06-11'))->toBe('held')
+            ->and(statusOn($days, '2025-06-12'))->toBe('open');
+    });
+
+    it('makes a single date unavailable', function () {
+        sharedFeed(ical('20250610', '20250611'));
+
+        $this->getJson('/api/band-profile/calendar/availability?date=2025-06-10')
+            ->assertSuccessful()
+            ->assertJsonPath('data.available', false)
+            ->assertJsonPath('data.total_members', 0);
+
+        $this->getJson('/api/band-profile/calendar/availability?date=2025-06-11')
+            ->assertJsonPath('data.available', true);
+    });
+
+    it('lists shared events in the admin view under no member, titled as written', function () {
+        sharedFeed(ical('20250610', '20250611', 'Kuba – wedding'));
+        $this->actingAsAdmin();
+
+        $events = $this->getJson('/api/band-profile/calendar/events?start=2025-06-01&end=2025-07-01')
+            ->assertSuccessful()->json('data');
+
+        expect($events)->toHaveCount(1)
+            ->and($events[0]['title'])->toBe('Kuba – wedding')
+            ->and($events[0]['extendedProps']['source'])->toBe('shared')
+            ->and($events[0]['extendedProps']['memberId'])->toBeNull();
+    });
+
+    it('keeps a member’s own calendar alongside the shared one', function () {
+        sharedFeed(ical('20250610', '20250611', 'Shared'));
+        BandMember::factory()->create([
+            'is_current'   => true,
+            'first_name'   => 'Kuba',
+            'calendar_url' => 'https://calendar.test/kuba.ics',
+        ]);
+        $this->actingAsAdmin();
+
+        $events = $this->getJson('/api/band-profile/calendar/events?start=2025-06-01&end=2025-07-01')
+            ->assertSuccessful()->json('data');
+
+        // One fake answers both URLs, so the same event arrives once per source.
+        expect(collect($events)->pluck('extendedProps.source')->sort()->values()->all())
+            ->toBe(['member', 'shared']);
+    });
+    // The first how-to said to paste the shared feed into one member's
+    // calendar_url. Once it is also the band calendar, that member copy is the
+    // same feed: counting it would double every event and name the member.
+    it('ignores a member link that is the shared calendar itself', function () {
+        sharedFeed(ical('20250610', '20250611', 'Kuba – wedding'));
+        BandMember::factory()->create(['is_current' => true, 'calendar_url' => SHARED_URL]);
+        $this->actingAsAdmin();
+
+        $events = $this->getJson('/api/band-profile/calendar/events?start=2025-06-01&end=2025-07-01')
+            ->assertSuccessful()->json('data');
+        expect($events)->toHaveCount(1)
+            ->and($events[0]['extendedProps']['source'])->toBe('shared');
+
+        $this->getJson('/api/band-profile/calendar/availability?date=2025-06-10')
+            ->assertJsonPath('data.available', false)
+            ->assertJsonPath('data.busy_count', 0);
+    });
+    it('never writes the feed address to the log when the fetch fails', function () {
+        \Illuminate\Support\Facades\Cache::flush();
+        \Illuminate\Support\Facades\Http::fake(function ($request) {
+            throw new \Illuminate\Http\Client\ConnectionException('cURL error 28: timed out for ' . $request->url());
+        });
+        \App\Support\SharedCalendar::set(SHARED_URL);
+        $logged = [];
+        \Illuminate\Support\Facades\Log::listen(function ($m) use (&$logged) { $logged[] = $m->message; });
+
+        $this->getJson('/api/band-profile/calendar/availability?date=2025-06-10')->assertSuccessful();
+
+        expect($logged)->not->toBeEmpty()
+            ->and(implode("\n", $logged))->not->toContain('private-secret')
+            ->and(implode("\n", $logged))->toContain('[url]');
+    });
+});
+
+

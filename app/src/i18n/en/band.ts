@@ -522,6 +522,17 @@ export default {
     noCalendars: 'No active members have a Calendar URL configured. Add one under {link}.',
     noCalendarsLink: 'Band Members',
     noEvents: 'No events – make sure members have a Calendar URL set in their profile.',
+    shared: {
+      title: 'Band calendar (iCal address)',
+      label: 'Band calendar iCal address',
+      placeholder: 'https://calendar.google.com/calendar/ical/…/basic.ics',
+      hint: 'The shared calendar every member writes into. Its busy days count alongside each member’s own calendar. Use the secret iCal address; leave empty to switch it off. Only admins can see this.',
+      save: 'Save',
+      saved: 'Band calendar saved',
+      failed: 'Failed to save the band calendar.',
+      loadFailed: 'Failed to load the band calendar.',
+      legend: 'Band calendar',
+    },
     // How to join the shared "unavailability" Google Calendar. The calendar is
     // owned by the band's Google account; the owner address carries an
     // escaped @, which vue-i18n would otherwise read as a linked message.
@@ -537,7 +548,7 @@ export default {
       adminTitle: 'For the admin',
       adminShare: 'To add someone, sign in as skankingstorks{\'@\'}gmail.com, open the calendar’s settings → “Shared with” → “Add people and groups”, and give them “Make changes to events”.',
       // {link} is a <strong>, so this is an <i18n-t> keypath.
-      adminSite: 'To show busy days here and on the website’s booking calendar, copy the calendar’s “Secret address in iCal format” (settings → Integrate calendar) and paste it into the Google Calendar link of one current member under {link}. Every busy day then shows in that member’s colour, whoever added it; when that member leaves the band, move the link to someone else. Don’t share that address with anyone — only admins (and the member it is pasted on) can see it in the panel.',
+      adminSite: 'To show busy days here and on the website’s booking calendar, copy the calendar’s “Secret address in iCal format” (settings → Integrate calendar) and paste it into “Band calendar (iCal address)” below. Each member can also link their own calendar in their profile under {link}; both count. Don’t share that address with anyone — only admins can see it in the panel.',
     },
   },
   gear: {

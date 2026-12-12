@@ -3,6 +3,8 @@ import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import AdminLayout from '@/components/admin/AdminLayout.vue'
 import BandCalendarHowTo from '@/components/admin/BandCalendarHowTo.vue'
+import SharedCalendarForm from '@/components/admin/SharedCalendarForm.vue'
+import { useSharedCalendar } from '@/composables/useSharedCalendar'
 import FullCalendar from '@fullcalendar/vue3'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import timeGridPlugin from '@fullcalendar/timegrid'
@@ -25,6 +27,17 @@ const { query: membersQuery } = useBandMembers()
 const calendarMembers = computed(() =>
   (membersQuery.data.value ?? []).filter((m: BandMember) => m.is_current && m.has_calendar)
 )
+
+const { query: sharedQuery } = useSharedCalendar()
+const hasShared = computed(() => !!sharedQuery.data.value?.url)
+/** Matches BandCalendarController::SHARED_COLOR — the band calendar belongs to no member. */
+const SHARED_COLOR = '#64748b'
+
+// Refetch the grid after the shared calendar's address changes.
+const calendarRef = ref<InstanceType<typeof FullCalendar> | null>(null)
+function refetchEvents() {
+  calendarRef.value?.getApi().refetchEvents()
+}
 
 const COLORS = ['#888888', '#f59e0b', '#10b981', '#f43f5e', '#3b82f6', '#8b5cf6', '#ec4899', '#14b8a6']
 
@@ -54,8 +67,10 @@ function onEventClick(arg: EventClickArg) {
     start:       e.startStr,
     end:         e.endStr || null,
     allDay:      e.allDay,
-    memberName:  e.extendedProps.memberName as string,
-    memberPlays: memberPlays(e.extendedProps.memberId as number),
+    memberName:  e.extendedProps.source === 'shared'
+      ? t('band.calendar.shared.legend')
+      : e.extendedProps.memberName as string,
+    memberPlays: e.extendedProps.source === 'shared' ? '' : memberPlays(e.extendedProps.memberId as number),
     description: e.extendedProps.description as string | null,
     color:       (e.backgroundColor || '#888888'),
   }
@@ -118,16 +133,21 @@ const calendarOptions = computed<CalendarOptions>(() => ({
     </div>
 
     <BandCalendarHowTo />
+    <SharedCalendarForm @saved="refetchEvents" />
 
-    <!-- Member legend -->
-    <div v-if="calendarMembers.length" class="cal-legend">
+    <!-- Legend: the shared band calendar, then each member's own -->
+    <div v-if="calendarMembers.length || hasShared" class="cal-legend">
+      <div v-if="hasShared" class="legend-item" data-testid="legend-shared">
+        <span class="legend-dot" :style="`background:${SHARED_COLOR}`" />
+        <span class="legend-name">{{ $t('band.calendar.shared.legend') }}</span>
+      </div>
       <div v-for="(m, i) in calendarMembers" :key="m.id" class="legend-item">
         <span class="legend-dot" :style="`background:${COLORS[i % COLORS.length]}`" />
         <span class="legend-name">{{ m.first_name }} {{ m.last_name }}</span>
         <span v-if="memberInstrumentLine(m)" class="legend-role">{{ memberInstrumentLine(m) }}</span>
       </div>
     </div>
-    <div v-else-if="!membersQuery.isPending.value" class="cal-notice">
+    <div v-else-if="!membersQuery.isPending.value && !sharedQuery.isPending.value" class="cal-notice">
       <i18n-t keypath="band.calendar.noCalendars" scope="global">
         <template #link><strong>{{ $t('band.calendar.noCalendarsLink') }}</strong></template>
       </i18n-t>
@@ -135,7 +155,7 @@ const calendarOptions = computed<CalendarOptions>(() => ({
 
     <!-- Calendar -->
     <div class="cal-wrap">
-      <FullCalendar :options="calendarOptions" />
+      <FullCalendar ref="calendarRef" :options="calendarOptions" />
     </div>
 
     <!-- Event detail modal -->

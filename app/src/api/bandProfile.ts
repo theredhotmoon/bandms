@@ -1,4 +1,4 @@
-import type { BandProfile, BandProfilePayload, CalendarAvailability, CalendarEvent, EpkData, FacebookSyncResult } from '@/types/bandProfile'
+import type { BandProfile, BandProfilePayload, CalendarAvailability, CalendarEvent, EpkData, FacebookSyncResult, SharedCalendarSetting } from '@/types/bandProfile'
 import { API_BASE, authHeaders, handleResponse, jsonHeaders } from './client'
 import type { Lang } from '@/composables/useLang'
 
@@ -60,4 +60,19 @@ export async function syncFacebookLikes(token: string): Promise<FacebookSyncResu
     throw new Error(err.message ?? '')
   }
   return res.json() as Promise<FacebookSyncResult>
+}
+
+/** The band-wide shared calendar (admin-only: the URL is a secret address). */
+export async function fetchSharedCalendar(token: string): Promise<SharedCalendarSetting> {
+  const res = await fetch(`${API_BASE}/api/band-profile/calendar/shared`, { headers: authHeaders(token) })
+  return (await handleResponse<{ data: SharedCalendarSetting }>(res)).data
+}
+
+export async function saveSharedCalendar(token: string, url: string | null): Promise<SharedCalendarSetting> {
+  const res = await fetch(`${API_BASE}/api/band-profile/calendar/shared`, {
+    method: 'PUT',
+    headers: authHeaders(token),
+    body: JSON.stringify({ url }),
+  })
+  return (await handleResponse<{ data: SharedCalendarSetting }>(res)).data
 }

@@ -168,6 +168,7 @@ export const MIGRATED = [
   'utils/riderDiff.ts',
   'views/admin/BandCalendarView.vue',
   'components/admin/BandCalendarHowTo.vue',
+  'components/admin/SharedCalendarForm.vue',
   'views/FanAccountView.vue',
   'views/TicketClaimView.vue',
   'components/TicketDownloadCard.vue',
