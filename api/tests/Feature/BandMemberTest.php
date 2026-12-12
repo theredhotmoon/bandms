@@ -74,6 +74,59 @@ describe('GET /api/band-profile/members', function () {
             ->assertSuccessful()
             ->assertJsonPath('data.0.login_email', 'john@example.com');
     });
+
+    // calendar_url is typically a Google "secret address in iCal format":
+    // whoever holds it reads the whole calendar. This route is public (the
+    // Astro build fetches it with no token), so the URL goes only to an admin
+    // and to the member it belongs to — the one self-editing their profile,
+    // whose form would otherwise load it blank and wipe it on save. Everyone
+    // else gets has_calendar, which is all the calendar legend needs.
+    $calendarMembers = function (): array {
+        test()->createProfile();
+        $own   = BandMember::create(['profile_id' => 1, 'first_name' => 'Own', 'last_name' => 'Member', 'is_current' => true, 'sort_order' => 0, 'calendar_url' => 'https://calendar.google.com/calendar/ical/own/private-secret/basic.ics']);
+        $other = BandMember::create(['profile_id' => 1, 'first_name' => 'Other', 'last_name' => 'Member', 'is_current' => true, 'sort_order' => 1, 'calendar_url' => 'https://calendar.google.com/calendar/ical/other/private-secret/basic.ics']);
+        BandMember::create(['profile_id' => 1, 'first_name' => 'No', 'last_name' => 'Calendar', 'is_current' => true, 'sort_order' => 2]);
+        \Laravel\Passport\Client::factory()->asPersonalAccessTokenClient()->create();
+
+        return [$own, $other];
+    };
+
+    it('hides calendar_url from an unauthenticated request but says one is set', function () use ($calendarMembers) {
+        $calendarMembers();
+
+        $res = $this->getJson('/api/band-profile/members')->assertSuccessful();
+        foreach ([0, 1, 2] as $i) {
+            $res->assertJsonMissingPath("data.{$i}.calendar_url");
+        }
+        $res->assertJsonPath('data.0.has_calendar', true)
+            ->assertJsonPath('data.1.has_calendar', true)
+            ->assertJsonPath('data.2.has_calendar', false);
+        expect($res->getContent())->not->toContain('private-secret');
+    });
+
+    it('shows a member only their own calendar_url', function () use ($calendarMembers) {
+        [$own] = $calendarMembers();
+        $user  = User::factory()->create(['role' => 'member', 'band_member_id' => $own->id]);
+        $token = $user->createToken('test')->accessToken;
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->getJson('/api/band-profile/members')
+            ->assertSuccessful()
+            ->assertJsonPath('data.0.calendar_url', $own->calendar_url)
+            ->assertJsonMissingPath('data.1.calendar_url')
+            ->assertJsonPath('data.1.has_calendar', true);
+    });
+
+    it('shows an admin every calendar_url', function () use ($calendarMembers) {
+        [$own, $other] = $calendarMembers();
+        $token = User::factory()->create(['role' => 'admin'])->createToken('test')->accessToken;
+
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->getJson('/api/band-profile/members')
+            ->assertSuccessful()
+            ->assertJsonPath('data.0.calendar_url', $own->calendar_url)
+            ->assertJsonPath('data.1.calendar_url', $other->calendar_url);
+    });
 });
 
 // ── POST /api/band-profile/members ────────────────────────────────────────────

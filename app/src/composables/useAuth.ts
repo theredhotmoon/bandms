@@ -95,6 +95,11 @@ export function useAuth() {
     const data = await loginApi(payload)
     persistToken(data.token)
     persistUser(data.user)
+    // Some public routes answer differently to a signed-in admin (the members
+    // list withholds calendar_url and login_email from everyone else), and no
+    // query key carries the token. Drop whatever was cached under the old
+    // identity — an expired token, or none — so nothing renders stale fields.
+    queryClient?.clear()
   }
 
   async function logout(): Promise<void> {

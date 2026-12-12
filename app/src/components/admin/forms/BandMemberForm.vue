@@ -9,6 +9,7 @@ import { guessInstrumentType } from '@bandms/rider-core'
 import type { BandMember, BandMemberPayload } from '@bandms/rider-core'
 import type { Instrument } from '@bandms/rider-core'
 import type { SocialLinkPayload } from '@bandms/rider-core'
+import { calendarUrlPatch } from '@/utils/calendarUrlPatch'
 
 const props = defineProps<{
   initial?: BandMember | null
@@ -148,7 +149,8 @@ function submit() {
     last_name:           form.last_name,
     bio:                 form.bio || null,
     public_page:         form.public_page,
-    calendar_url:        form.calendar_url || null,
+    // Withheld from anyone but an admin and the member themselves; see the util.
+    ...calendarUrlPatch(props.initial, form.calendar_url),
     ...(props.selfEdit ? {} : {
       photo:             photoFile.value ? null : (form.photo || null),
       photo_file:        photoFile.value,

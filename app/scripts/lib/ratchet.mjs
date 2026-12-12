@@ -167,6 +167,7 @@ export const MIGRATED = [
   'composables/useTechRiderVersions.ts',
   'utils/riderDiff.ts',
   'views/admin/BandCalendarView.vue',
+  'components/admin/BandCalendarHowTo.vue',
   'views/FanAccountView.vue',
   'views/TicketClaimView.vue',
   'components/TicketDownloadCard.vue',

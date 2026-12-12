@@ -64,7 +64,10 @@ export interface BandMember {
   joined_at: string | null
   quit_at: string | null
   sort_order: number
-  calendar_url: string | null
+  /** Sent only to an admin and to the member it belongs to — see has_calendar. */
+  calendar_url?: string | null
+  /** Whether a calendar is linked; the URL itself is a secret. */
+  has_calendar?: boolean
   login_email: string | null
   can_login: boolean
   default_gear: DefaultGearItem[]

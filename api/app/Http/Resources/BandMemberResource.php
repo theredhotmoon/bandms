@@ -24,7 +24,14 @@ class BandMemberResource extends JsonResource
             'joined_at'  => $this->joined_at?->format('Y-m-d'),
             'quit_at'    => $this->quit_at?->format('Y-m-d'),
             'sort_order'   => $this->sort_order,
-            'calendar_url' => $this->calendar_url,
+            // Usually a Google "secret address in iCal format", which reads the
+            // whole calendar — and this resource serves a public route. Only an
+            // admin and the member it belongs to (self-editing, whose form
+            // would otherwise load it blank and wipe it on save) see the URL;
+            // everyone else gets has_calendar. Same 'api' guard caveat as
+            // login_email below.
+            'calendar_url' => $this->when($this->canSeeCalendarUrl($request), $this->calendar_url),
+            'has_calendar' => !empty($this->calendar_url),
             // Resolve explicitly against the 'api' guard: this resource is also
             // rendered by the public, unauthenticated GET /band-profile/members
             // route (the Astro build fetches it with no token), which carries no
@@ -80,5 +87,13 @@ class BandMemberResource extends JsonResource
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
+    }
+
+    private function canSeeCalendarUrl(Request $request): bool
+    {
+        $user = $request->user('api');
+
+        return $user !== null
+            && ($user->isAdmin() || (int) $user->band_member_id === (int) $this->id);
     }
 }

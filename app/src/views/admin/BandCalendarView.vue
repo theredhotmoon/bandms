@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import AdminLayout from '@/components/admin/AdminLayout.vue'
+import BandCalendarHowTo from '@/components/admin/BandCalendarHowTo.vue'
 import FullCalendar from '@fullcalendar/vue3'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import timeGridPlugin from '@fullcalendar/timegrid'
@@ -20,9 +21,9 @@ const { t } = useI18n()
 const { token } = useAuth()
 const { query: membersQuery } = useBandMembers()
 
-// members that have a calendar_url
+// members with a linked calendar (the URL itself only reaches admins)
 const calendarMembers = computed(() =>
-  (membersQuery.data.value ?? []).filter((m: BandMember) => m.is_current && m.calendar_url)
+  (membersQuery.data.value ?? []).filter((m: BandMember) => m.is_current && m.has_calendar)
 )
 
 const COLORS = ['#888888', '#f59e0b', '#10b981', '#f43f5e', '#3b82f6', '#8b5cf6', '#ec4899', '#14b8a6']
@@ -115,6 +116,8 @@ const calendarOptions = computed<CalendarOptions>(() => ({
         <p class="cal-sub">{{ $t('band.calendar.lead') }}</p>
       </div>
     </div>
+
+    <BandCalendarHowTo />
 
     <!-- Member legend -->
     <div v-if="calendarMembers.length" class="cal-legend">
