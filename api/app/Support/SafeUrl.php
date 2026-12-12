@@ -56,10 +56,7 @@ final class SafeUrl
 
             $options = ['allow_redirects' => false, 'curl' => []];
             if ($target['ips'] !== []) {
-                $options['curl'][CURLOPT_RESOLVE] = array_map(
-                    fn (string $ip) => "{$target['host']}:{$target['port']}:" . (str_contains($ip, ':') ? "[{$ip}]" : $ip),
-                    $target['ips'],
-                );
+                $options['curl'][CURLOPT_RESOLVE] = self::curlResolve($target['host'], $target['port'], $target['ips']);
             }
             $tripped = new \ArrayObject();
             if ($maxBytes !== null) {
@@ -182,6 +179,32 @@ final class SafeUrl
         }
 
         return ['host' => $host, 'port' => $port, 'ips' => $ips];
+    }
+
+    /**
+     * The CURLOPT_RESOLVE pins for one vetted host: a single entry carrying
+     * every address. curl keeps one pin per host:port, so separate entries
+     * overwrite each other and only the last address survives — on a
+     * dual-stack host that was an IPv6 one, which a server without an IPv6
+     * route cannot reach. IPv4 goes first; curl falls back along the list.
+     * Needs libcurl 7.59+ for the comma list (production runs 8.23, where
+     * this exact form was checked against calendar.google.com).
+     *
+     * @internal public for its test
+     * @param  list<string>  $ips
+     * @return list<string>
+     */
+    public static function curlResolve(string $host, int $port, array $ips): array
+    {
+        if ($ips === []) {
+            return [];
+        }
+
+        $v4 = array_values(array_filter($ips, fn (string $ip) => ! str_contains($ip, ':')));
+        $v6 = array_values(array_filter($ips, fn (string $ip) => str_contains($ip, ':')));
+        $list = implode(',', [...$v4, ...array_map(fn (string $ip) => "[{$ip}]", $v6)]);
+
+        return ["{$host}:{$port}:{$list}"];
     }
 
     /** @return list<string> */
