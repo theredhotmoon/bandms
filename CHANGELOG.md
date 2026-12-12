@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-12 (calendars load again)
+
+### Fixed
+- **Google Calendars actually load.** On the live site, no member calendar and no band calendar could be read, so every date showed as free on the booking calendar and the admin calendar stayed empty. The server was trying a connection it cannot make and never tried the one that works. Busy days now show up. The same fix applies to importing a press release from a link and to the assistant's news feeds.
+
 ## [Unreleased] — 2026-12-12 (band calendar beside your own)
 
 ### Added
