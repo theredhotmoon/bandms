@@ -513,6 +513,17 @@ export default {
     noCalendars: 'Żaden aktywny członek nie ma ustawionego adresu kalendarza. Dodaj go w {link}.',
     noCalendarsLink: 'Członkowie zespołu',
     noEvents: 'Brak wydarzeń – sprawdź, czy członkowie mają ustawiony adres kalendarza w profilu.',
+    shared: {
+      title: 'Kalendarz zespołu (adres iCal)',
+      label: 'Adres iCal kalendarza zespołu',
+      placeholder: 'https://calendar.google.com/calendar/ical/…/basic.ics',
+      hint: 'Wspólny kalendarz, do którego wpisują się wszyscy członkowie. Zajęte dni liczą się razem z prywatnymi kalendarzami członków. Wklej tajny adres iCal; zostaw puste, żeby go wyłączyć. Widzą go tylko administratorzy.',
+      save: 'Zapisz',
+      saved: 'Kalendarz zespołu zapisany',
+      failed: 'Nie udało się zapisać kalendarza zespołu.',
+      loadFailed: 'Nie udało się wczytać kalendarza zespołu.',
+      legend: 'Kalendarz zespołu',
+    },
     howto: {
       title: 'Wspólny kalendarz niedostępności — jak dołączyć',
       intro: 'Zespół ma jeden wspólny Kalendarz Google „Skanking Storks – unavailability”, którego właścicielem jest konto skankingstorks{\'@\'}gmail.com. Wpisujcie w nim terminy, w których nie możecie grać.',
@@ -524,7 +535,7 @@ export default {
       },
       adminTitle: 'Dla administratora',
       adminShare: 'Nową osobę dodajesz z konta skankingstorks{\'@\'}gmail.com: ustawienia kalendarza → „Udostępnione dla” → „Dodaj osoby i grupy”, uprawnienie „Wprowadzaj zmiany i wyświetlaj wszystkie szczegóły wydarzeń”.',
-      adminSite: 'Żeby zajęte dni było widać tutaj i w kalendarzu rezerwacji na stronie, skopiuj „Tajny adres w formacie iCal” kalendarza (ustawienia → Integrowanie kalendarza) i wklej go w polu „Link do Kalendarza Google” jednego z aktualnych członków w zakładce {link}. Wszystkie zajęte dni będą wtedy w kolorze tej osoby, niezależnie od tego, kto je dodał; gdy ta osoba odejdzie z zespołu, przenieś link na kogoś innego. Nie udostępniaj tego adresu nikomu — w panelu widzą go tylko administratorzy (i osoba, przy której jest wklejony).',
+      adminSite: 'Żeby zajęte dni było widać tutaj i w kalendarzu rezerwacji na stronie, skopiuj „Tajny adres w formacie iCal” kalendarza (ustawienia → Integrowanie kalendarza) i wklej go w polu „Kalendarz zespołu (adres iCal)” poniżej. Każdy członek może też podpiąć swój własny kalendarz w profilu, w zakładce {link} — liczą się oba. Nie udostępniaj tego adresu nikomu — w panelu widzą go tylko administratorzy.',
     },
   },
   gear: {

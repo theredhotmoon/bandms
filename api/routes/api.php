@@ -406,6 +406,8 @@ Route::middleware('auth:api')->group(function () {
         Route::get('/admin/activity/filters', [ActivityLogController::class, 'filters'])->name('api.admin.activity.filters');
 
         Route::get('/band-profile/calendar/events', [BandCalendarController::class, 'events'])->name('api.calendar.events');
+        Route::get('/band-profile/calendar/shared', [BandCalendarController::class, 'shared'])->name('api.calendar.shared');
+        Route::put('/band-profile/calendar/shared', [BandCalendarController::class, 'updateShared'])->name('api.calendar.shared.update');
         Route::put('/band-profile', [BandProfileController::class, 'update'])->name('api.band-profile.update');
         Route::post('/band-profile/sync-facebook-likes', [FacebookSyncController::class, 'syncLikes'])->name('api.band-profile.sync-facebook-likes');
         Route::post('/band-profile/members', [BandMemberController::class, 'store'])->name('api.band-profile.members.store');

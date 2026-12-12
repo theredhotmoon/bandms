@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\BandMember;
 use App\Models\Concert;
 use App\Support\SafeUrl;
+use App\Support\SharedCalendar;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -19,6 +20,27 @@ class BandCalendarController extends Controller
         '#6366f1', '#f59e0b', '#10b981', '#f43f5e',
         '#3b82f6', '#8b5cf6', '#ec4899', '#14b8a6',
     ];
+
+    /** The band-wide shared calendar's colour: neutral, so no member owns it. */
+    private const SHARED_COLOR = '#64748b';
+
+    /** Admin: the shared calendar's feed URL (a secret — admin-only). */
+    public function shared(): JsonResponse
+    {
+        return response()->json(['data' => ['url' => SharedCalendar::url()]]);
+    }
+
+    /** Admin: set or clear the shared calendar's feed URL. */
+    public function updateShared(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'url' => ['present', 'nullable', 'url', 'max:1000'],
+        ]);
+
+        SharedCalendar::set($data['url']);
+
+        return response()->json(['data' => ['url' => SharedCalendar::url()]]);
+    }
 
     /** Admin: all active members' events in a date range. */
     public function events(Request $request): JsonResponse
@@ -39,6 +61,8 @@ class BandCalendarController extends Controller
             $memberEvents = $this->parseMemberCalendar($member, $data['start'], $data['end'], $color);
             $events       = array_merge($events, $memberEvents);
         }
+
+        $events = array_merge($events, $this->parseSharedCalendar($data['start'], $data['end']));
 
         return response()->json(['data' => $events]);
     }
@@ -70,10 +94,14 @@ class BandCalendarController extends Controller
             }
         }
 
+        // The shared calendar names nobody, so it never adds to busy_count —
+        // it only makes the date unavailable.
+        $sharedBusy = !empty($this->parseSharedCalendar($data['date'], $dayEnd));
+
         return response()->json([
             'data' => [
                 'date'          => $data['date'],
-                'available'     => $busyCount === 0,
+                'available'     => $busyCount === 0 && !$sharedBusy,
                 'total_members' => $members->count(),
                 'busy_count'    => $busyCount,
             ],
@@ -138,6 +166,12 @@ class BandCalendarController extends Controller
                         foreach ($this->daysCovered($event, $startStr, $endStr) as $day) {
                             $busy[$day] = true;
                         }
+                    }
+                }
+
+                foreach ($this->parseSharedCalendar($startStr, $expandEnd) as $event) {
+                    foreach ($this->daysCovered($event, $startStr, $endStr) as $day) {
+                        $busy[$day] = true;
                     }
                 }
 
@@ -250,23 +284,88 @@ class BandCalendarController extends Controller
         string $end,
         string $color = '#6366f1'
     ): array {
-        try {
-            $feedUrl = $this->normalizeCalendarUrl($member->calendar_url);
+        $feedUrl = $this->normalizeCalendarUrl($member->calendar_url);
 
+        // A member link that IS the band calendar (the first how-to said to put
+        // it on a member) is read once, as the shared feed — not twice, and
+        // not under that member's name.
+        $shared = SharedCalendar::url();
+        if ($shared !== null && $feedUrl === $this->normalizeCalendarUrl($shared)) {
+            return [];
+        }
+
+        // Key includes a hash of the feed URL so changing the URL auto-invalidates the cache.
+        $raw = $this->parseFeed($feedUrl, 'ical_member_' . $member->id . '_' . md5($feedUrl), "member {$member->id}", $start, $end);
+
+        return array_map(fn (array $e) => [
+            'id'     => $member->id . '-' . md5($e['uid'] . $e['start']),
+            'title'  => $member->first_name . ': ' . ($e['summary'] ?: 'Busy'),
+            'start'  => $e['start'],
+            'end'    => $e['end'],
+            'allDay' => $e['allDay'],
+            'color'  => $color,
+            'extendedProps' => [
+                'source'      => 'member',
+                'memberId'    => $member->id,
+                'memberName'  => $member->first_name . ' ' . $member->last_name,
+                'description' => $e['description'],
+            ],
+        ], $raw);
+    }
+
+    /**
+     * The band-wide shared calendar (SharedCalendar), if one is set. Its events
+     * belong to no member: members write their own name into the title, so the
+     * title is kept as written.
+     */
+    private function parseSharedCalendar(string $start, string $end): array
+    {
+        $url = SharedCalendar::url();
+        if ($url === null) {
+            return [];
+        }
+
+        $feedUrl = $this->normalizeCalendarUrl($url);
+        $raw     = $this->parseFeed($feedUrl, 'ical_shared_' . md5($feedUrl), 'shared calendar', $start, $end);
+
+        return array_map(fn (array $e) => [
+            'id'     => 'shared-' . md5($e['uid'] . $e['start']),
+            'title'  => $e['summary'] ?: 'Busy',
+            'start'  => $e['start'],
+            'end'    => $e['end'],
+            'allDay' => $e['allDay'],
+            'color'  => self::SHARED_COLOR,
+            'extendedProps' => [
+                'source'      => 'shared',
+                'memberId'    => null,
+                'memberName'  => null,
+                'description' => $e['description'],
+            ],
+        ], $raw);
+    }
+
+    /**
+     * Fetch (cached 5 min), parse and expand one iCal feed over [$start, $end].
+     *
+     * @return list<array{uid: string, start: string, end: ?string, allDay: bool, summary: string, description: ?string}>
+     */
+    private function parseFeed(string $feedUrl, string $cacheKey, string $label, string $start, string $end): array
+    {
+        try {
             if (! SafeUrl::isAllowed($feedUrl)) {
                 return [];
             }
 
-            // Key includes a hash of the feed URL so changing the URL auto-invalidates the cache.
-            $cacheKey = 'ical_member_' . $member->id . '_' . md5($feedUrl);
             $ical = Cache::remember(
                 $cacheKey,
                 300,
                 fn () => SafeUrl::get($feedUrl, 15)?->body() ?? ''
             );
 
+            // The URL is not logged: for the shared calendar, and usually for
+            // a member's too, it is a secret address that reads the calendar.
             if (!$ical || !str_contains($ical, 'BEGIN:VCALENDAR')) {
-                Log::warning("Member {$member->id} calendar_url did not return iCal data. URL: {$feedUrl}");
+                Log::warning("Calendar feed for {$label} did not return iCal data.");
                 return [];
             }
 
@@ -282,30 +381,26 @@ class BandCalendarController extends Controller
                 $dtStart  = $vevent->DTSTART->getDateTime();
                 $isAllDay = !$vevent->DTSTART->hasTime();
                 $dtEnd    = isset($vevent->DTEND) ? $vevent->DTEND->getDateTime() : null;
-                $summary  = isset($vevent->SUMMARY) ? (string) $vevent->SUMMARY : '';
-                $uid      = isset($vevent->UID) ? (string) $vevent->UID : uniqid();
 
                 $events[] = [
-                    'id'     => $member->id . '-' . md5($uid . $dtStart->format('c')),
-                    'title'  => $member->first_name . ': ' . ($summary ?: 'Busy'),
-                    'start'  => $isAllDay ? $dtStart->format('Y-m-d') : $dtStart->format('c'),
-                    'end'    => $dtEnd
+                    'uid'         => isset($vevent->UID) ? (string) $vevent->UID : uniqid(),
+                    'start'       => $isAllDay ? $dtStart->format('Y-m-d') : $dtStart->format('c'),
+                    'end'         => $dtEnd
                         ? ($isAllDay ? $dtEnd->format('Y-m-d') : $dtEnd->format('c'))
                         : null,
-                    'allDay' => $isAllDay,
-                    'color'  => $color,
-                    'extendedProps' => [
-                        'memberId'    => $member->id,
-                        'memberName'  => $member->first_name . ' ' . $member->last_name,
-                        'description' => isset($vevent->DESCRIPTION) ? (string) $vevent->DESCRIPTION : null,
-                    ],
+                    'allDay'      => $isAllDay,
+                    'summary'     => isset($vevent->SUMMARY) ? (string) $vevent->SUMMARY : '',
+                    'description' => isset($vevent->DESCRIPTION) ? (string) $vevent->DESCRIPTION : null,
                 ];
             }
 
             return $events;
 
         } catch (\Throwable $e) {
-            Log::warning("Calendar parse failed for member {$member->id}: " . $e->getMessage());
+            // A Guzzle error names the URL it was fetching; strip any URL so a
+            // secret feed address never reaches the log.
+            $message = preg_replace('#\bhttps?://\S+#i', '[url]', $e->getMessage());
+            Log::warning("Calendar parse failed for {$label}: " . $e::class . ': ' . $message);
             return [];
         }
     }

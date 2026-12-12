@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-12 (band calendar beside your own)
+
+### Added
+- **A band calendar beside everyone's own.** The Band Calendar page has a new "Band calendar (iCal address)" field for the shared unavailability calendar. Its busy days count on the website's booking calendar and in the admin together with each member's own calendar, so members keep their personal calendar linked in their profile. Band-calendar entries show in grey as "Band calendar", titled the way they were written (for example "Kuba – wedding"). Only admins can see the address.
+
 ## [Unreleased] — 2026-12-12 (shared unavailability calendar)
 
 ### Added

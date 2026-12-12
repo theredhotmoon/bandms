@@ -84,9 +84,16 @@ export interface CalendarAvailability {
 }
 
 export interface CalendarEventExtendedProps {
-  memberId: number
-  memberName: string
+  /** `shared` = the band-wide calendar, which belongs to no member. */
+  source: 'member' | 'shared'
+  memberId: number | null
+  memberName: string | null
   description: string | null
+}
+
+/** The band-wide shared calendar's feed URL — a secret, admin-only. */
+export interface SharedCalendarSetting {
+  url: string | null
 }
 
 export interface CalendarEvent {
