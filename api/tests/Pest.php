@@ -50,3 +50,36 @@ function fanToken(App\Models\FanAccount $fan, string $method = 'link'): string
 {
     return App\Support\FanSession::open($fan, $method);
 }
+
+/**
+ * A fan with a live session; returns [fan, bearer headers]. Here rather than
+ * in PostCommentTest: CommentSwitchTest calls it too, and under --parallel
+ * a function declared in another test file may not exist in that worker.
+ */
+function commentFan(array $attributes = []): array
+{
+    static $n = 0;
+    $n++;
+
+    $fan = App\Models\FanAccount::create($attributes + [
+        'email'        => "fan{$n}@example.com",
+        'name'         => "fan{$n}",
+        'display_name' => "Fan {$n}",
+    ]);
+    $token = fanToken($fan);
+
+    return [$fan, ['Authorization' => "Bearer {$token}"]];
+}
+
+function commentOn(App\Models\Post $post, App\Models\FanAccount $fan, array $attributes = []): App\Models\PostComment
+{
+    // forceFill: created_at is not fillable, and the ordering tests set it.
+    $comment = (new App\Models\PostComment)->forceFill($attributes + [
+        'post_id'        => $post->id,
+        'fan_account_id' => $fan->id,
+        'body'           => 'Great show!',
+    ]);
+    $comment->save();
+
+    return $comment;
+}

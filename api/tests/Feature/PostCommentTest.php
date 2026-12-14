@@ -13,35 +13,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 
-/** A fan with a live session; returns [fan, bearer headers]. */
-function commentFan(array $attributes = []): array
-{
-    static $n = 0;
-    $n++;
-
-    $fan = FanAccount::create($attributes + [
-        'email'        => "fan{$n}@example.com",
-        'name'         => "fan{$n}",
-        'display_name' => "Fan {$n}",
-    ]);
-    $token = fanToken($fan);
-
-    return [$fan, ['Authorization' => "Bearer {$token}"]];
-}
-
-function commentOn(Post $post, FanAccount $fan, array $attributes = []): PostComment
-{
-    // forceFill: created_at is not fillable, and the ordering tests set it.
-    $comment = (new PostComment)->forceFill($attributes + [
-        'post_id'        => $post->id,
-        'fan_account_id' => $fan->id,
-        'body'           => 'Great show!',
-    ]);
-    $comment->save();
-
-    return $comment;
-}
-
 beforeEach(fn () => Mail::fake());
 
 describe('post resource', function () {
