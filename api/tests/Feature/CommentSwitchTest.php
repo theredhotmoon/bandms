@@ -10,7 +10,7 @@ use Laravel\Passport\Passport;
 /**
  * The site-wide comments switch: the `comments` website_modules row, ANDed
  * with each post's own comments_enabled. Helpers commentFan()/commentOn() live
- * in PostCommentTest.php and are global under Pest.
+ * in tests/Pest.php, so they exist whichever worker runs this file.
  */
 beforeEach(fn () => Mail::fake());
 
