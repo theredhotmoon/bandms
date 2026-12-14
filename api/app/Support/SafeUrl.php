@@ -34,6 +34,48 @@ final class SafeUrl
 
     private const MAX_REDIRECTS = 3;
 
+    /**
+     * Not the public internet (IANA special-purpose registry). PHP's
+     * NO_PRIV_RANGE | NO_RES_RANGE flags miss several of these — shared
+     * CGNAT space, benchmarking, multicast, documentation — so they are
+     * listed here rather than trusted to filter_var.
+     */
+    private const BLOCKED_V4 = [
+        '0.0.0.0/8',        // "this network"
+        '10.0.0.0/8',
+        '100.64.0.0/10',    // shared address space (CGNAT)
+        '127.0.0.0/8',
+        '169.254.0.0/16',   // link local, cloud metadata
+        '172.16.0.0/12',
+        '192.0.0.0/24',     // IETF protocol assignments
+        '192.0.2.0/24',     // documentation
+        '192.88.99.0/24',   // 6to4 relay anycast (deprecated)
+        '192.168.0.0/16',
+        '198.18.0.0/15',    // benchmarking
+        '198.51.100.0/24',  // documentation
+        '203.0.113.0/24',   // documentation
+        '224.0.0.0/4',      // multicast
+        '240.0.0.0/4',      // reserved, broadcast
+    ];
+
+    /** Addresses carrying an IPv4 one are judged by it first (embeddedIpv4). */
+    private const BLOCKED_V6 = [
+        '::/96',            // IPv4-compatible (deprecated), with :: and ::1
+        '64:ff9b:1::/48',   // local-use NAT64
+        '100::/64',         // discard only
+        '2001::/32',        // Teredo
+        '2001:2::/48',      // benchmarking
+        '2001:10::/28',     // ORCHID (deprecated)
+        '2001:20::/28',     // ORCHIDv2
+        '2001:db8::/32',    // documentation
+        '3fff::/20',        // documentation (RFC 9637)
+        '5f00::/16',        // SRv6 SIDs
+        'fc00::/7',         // unique local
+        'fe80::/10',        // link local
+        'fec0::/10',        // site local (deprecated)
+        'ff00::/8',         // multicast
+    ];
+
     public static function isAllowed(string $url): bool
     {
         return self::resolve($url) !== null;
@@ -228,12 +270,78 @@ final class SafeUrl
 
     private static function isPublicIp(string $ip): bool
     {
-        // ::ffff:10.0.0.1 is 10.0.0.1 on the wire; judge the IPv4 inside it.
-        if (preg_match('/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i', $ip, $m) === 1) {
-            $ip = $m[1];
+        $bin = @inet_pton($ip);
+        if ($bin === false) {
+            return false;
         }
 
-        return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+        if (strlen($bin) === 16) {
+            // An IPv6 address that carries an IPv4 one is judged by that
+            // IPv4 address, whatever notation it was written in
+            // (::ffff:a00:1 is ::ffff:10.0.0.1).
+            $embedded = self::embeddedIpv4($bin);
+            if ($embedded !== null) {
+                return self::isPublicIp($embedded);
+            }
+            $ranges = self::BLOCKED_V6;
+        } else {
+            $ranges = self::BLOCKED_V4;
+        }
+
+        foreach ($ranges as $cidr) {
+            if (self::inCidr($bin, $cidr)) {
+                return false;
+            }
+        }
+
+        // Belt and braces: whatever PHP itself counts as private or reserved.
+        return filter_var(inet_ntop($bin), FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+    }
+
+    /**
+     * The IPv4 address an IPv6 one stands for on the wire, if any:
+     * IPv4-mapped (::ffff:0:0/96), IPv4-translated (::ffff:0:0:0/96, SIIT),
+     * the well-known NAT64 prefix (64:ff9b::/96) and 6to4 (2002::/16).
+     * IPv4-compatible ::/96 is not here: BLOCKED_V6 refuses it outright.
+     * Without this, 64:ff9b::7f00:1 reaches 127.0.0.1 through a NAT64
+     * gateway while looking like an ordinary public IPv6 address.
+     */
+    private static function embeddedIpv4(string $bin): ?string
+    {
+        $prefix96 = substr($bin, 0, 12);
+
+        if ($prefix96 === str_repeat("\0", 10) . "\xff\xff"
+            || $prefix96 === str_repeat("\0", 8) . "\xff\xff\0\0"
+            || $prefix96 === "\x00\x64\xff\x9b" . str_repeat("\0", 8)) {
+            return inet_ntop(substr($bin, 12, 4));
+        }
+        if (substr($bin, 0, 2) === "\x20\x02") {
+            return inet_ntop(substr($bin, 2, 4));
+        }
+
+        return null;
+    }
+
+    private static function inCidr(string $bin, string $cidr): bool
+    {
+        [$net, $bits] = explode('/', $cidr);
+        $netBin = inet_pton($net);
+        if ($netBin === false || strlen($netBin) !== strlen($bin)) {
+            return false;
+        }
+
+        $bits = (int) $bits;
+        $bytes = intdiv($bits, 8);
+        if (substr($bin, 0, $bytes) !== substr($netBin, 0, $bytes)) {
+            return false;
+        }
+        $rest = $bits % 8;
+        if ($rest === 0) {
+            return true;
+        }
+        $mask = (0xff << (8 - $rest)) & 0xff;
+
+        return (ord($bin[$bytes]) & $mask) === (ord($netBin[$bytes]) & $mask);
     }
 
     private static function absolutise(string $location, string $base): string
