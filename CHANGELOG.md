@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-15 (photo albums on merch pages)
+
+### Changed
+- **One linked album fills the merch page too.** A merch item that links just one photo album now shows its card across the full width of the page, like news posts, shows and releases. Two or more albums still sit side by side.
+
 ## [Unreleased] — 2026-12-15 (photo albums on shows and releases)
 
 ### Changed

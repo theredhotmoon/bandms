@@ -116,7 +116,7 @@ const mainImage = images[0]?.url ?? item.cover_photo
 
     <!-- Photos: linked albums, under the clips. -->
     {(item.albums ?? []).length > 0 && (
-      <div class="mt-16"><AlbumCards lang={lang} albums={item.albums} contained /></div>
+      <div class="mt-16"><AlbumCards lang={lang} albums={item.albums} contained fillSingle /></div>
     )}
   </div>
 </BaseLayout>
