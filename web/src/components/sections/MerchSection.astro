@@ -34,6 +34,8 @@ const t = moduleCopy(siteConfig, 'merch', MERCH_COPY, lang)
 const { perPage, showMoreLabel } = listPaging(siteConfig, 'merch', lang)
 
 const available = items.filter(i => i.is_available || i.is_presale)
+// One product fills the row, as one item does across the site; see <style>.
+const single = available.length === 1
 ---
 
 <BaseLayout
@@ -59,15 +61,15 @@ const available = items.filter(i => i.is_available || i.is_presale)
       </div>
     ) : (
       <>
-      <div id="merch-grid" class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+      <div id="merch-grid" class:list={['grid gap-4', single ? 'merch-grid--single grid-cols-1' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4']}>
         {available
           .sort((a, b) => a.sort_order - b.sort_order)
           .map((item, i) => {
             const price = preferredPrice(item.prices)
             return (
-              <a {...pagedAttrs(i, perPage)} data-testid="merch-card" href={`/${lang}/${slugMap[lang].merch}/${item.slug}`} class="group block overflow-hidden rounded-card border border-border bg-surface hover:border-border transition-all hover:-translate-y-0.5">
+              <a {...pagedAttrs(i, perPage)} data-testid="merch-card" href={`/${lang}/${slugMap[lang].merch}/${item.slug}`} class="merch-card group block overflow-hidden rounded-card border border-border bg-surface hover:border-border transition-all hover:-translate-y-0.5">
                 <!-- Cover photo -->
-                <div class="aspect-square overflow-hidden bg-surface-2 relative">
+                <div class="merch-cover aspect-square overflow-hidden bg-surface-2 relative">
                   {item.cover_photo ? (
                     <img
                       src={item.cover_photo}
@@ -94,12 +96,12 @@ const available = items.filter(i => i.is_available || i.is_presale)
                   )}
                 </div>
                 <!-- Info -->
-                <div class="p-3">
-                  <p class="text-sm font-semibold text-body leading-snug group-hover:text-accent transition-colors line-clamp-2">
+                <div class="merch-info p-3">
+                  <p class="merch-name text-sm font-semibold text-body leading-snug group-hover:text-accent transition-colors line-clamp-2">
                     {item.name}
                   </p>
                   {price && (
-                    <p class="mt-1 text-sm font-bold text-accent">{formatPrice(price)}</p>
+                    <p class="merch-price mt-1 text-sm font-bold text-accent">{formatPrice(price)}</p>
                   )}
                 </div>
               </a>
@@ -112,3 +114,28 @@ const available = items.filter(i => i.is_available || i.is_presale)
   </div>
   <FaqSection module="merch" lang={lang} />
 </BaseLayout>
+
+<style>
+  /* A lone product fills the row. Its photo is square: stretched to the row
+     it would stand ~1200px tall, so the card turns sideways instead — the
+     photo at a sensible size, a larger name and price beside it — and stacks
+     again on phones, like the home page's lone release. */
+  .merch-grid--single .merch-card { display: flex; flex-direction: row; }
+  .merch-grid--single .merch-cover { flex: 0 0 min(360px, 45%); }
+  .merch-grid--single .merch-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 24px 32px;
+  }
+  .merch-grid--single .merch-name { font-size: clamp(22px, 3vw, 36px); line-height: 1.1; overflow-wrap: anywhere; }
+  .merch-grid--single .merch-price { margin-top: 10px; font-size: 20px; }
+
+  @media (max-width: 639px) {
+    .merch-grid--single .merch-card { flex-direction: column; }
+    .merch-grid--single .merch-cover { flex: none; }
+    .merch-grid--single .merch-info { padding: 12px; }
+  }
+</style>

@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-15 (one product fills the shop)
+
+### Changed
+- **A lone product fills the shop page.** When the shop has just one product on sale, its card now spans the full width: the photo sits on the left at a good size, with a larger name and price beside it. On phones the name goes under the photo. Two or more products still sit side by side.
+
 ## [Unreleased] — 2026-12-15 (About page: one member or contact fills the row)
 
 ### Changed
