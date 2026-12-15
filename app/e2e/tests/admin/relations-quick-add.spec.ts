@@ -109,7 +109,7 @@ test.describe('Admin — relations panel creates its own records', () => {
     const inner = page.locator('.modal-overlay').nth(1)
     await expect(inner.getByRole('heading', { name: 'New Photo Album' })).toBeVisible()
 
-    await inner.locator('input[placeholder*="Rudeboy" i]').fill(title)
+    await inner.getByTestId('trans-input-album.title-en').fill(title)
     // An album is its photos: the form wants at least one before it enables Create.
     await inner.locator('input[type="file"]').setInputFiles({ name: 'e2e.png', mimeType: 'image/png', buffer: TEST_PNG })
     await inner.locator('button.btn-primary').click()

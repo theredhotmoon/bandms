@@ -28,8 +28,11 @@ async function serveAssistant(page: Page, rewrite: boolean, requests: Body[] = [
 
 async function openNewConcert(page: Page) {
   await page.goto('/admin/concerts')
-  await page.waitForLoadState('networkidle')
-  await page.locator('button.btn-add-primary').click()
+  // Not waitForLoadState('networkidle'): the admin keeps background requests
+  // going, so the page often never goes idle and the test timed out.
+  const add = page.locator('button.btn-add-primary')
+  await expect(add).toBeVisible()
+  await add.click()
   const modal = page.locator('.modal-overlay')
   await expect(modal.getByRole('heading', { name: /new concert/i })).toBeVisible({ timeout: 8000 })
   return modal
@@ -83,7 +86,6 @@ test('a rich-text row keeps its Undo after the editor normalises the html', asyn
   await page.route(REWRITE, route => route.fulfill({ json: { data: { text: '<p>Rewritten</p>\n<p>paragraph</p>', mode: 'flow', provider: 'fake', model: 'fake' } } }))
 
   await page.goto('/admin/releases')
-  await page.waitForLoadState('networkidle')
   await page.getByRole('button', { name: '+ Add release' }).click()
   const modal = page.locator('.modal-overlay')
   await expect(modal).toBeVisible()

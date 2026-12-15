@@ -4,9 +4,9 @@ import { adminToken, TEST_PNG } from '../../fixtures/admin-api'
 test.use({ storageState: 'e2e/.auth/admin.json' })
 
 /**
- * Album slugs are one translated bag (translated-slug series, table 2). An
- * album title is a single untranslated string, so only the default locale's
- * slug follows it; another locale's slug is typed by hand.
+ * Album slugs are one translated bag (translated-slug series, table 2), and
+ * the title is one too: each locale's slug follows that locale's title, and
+ * either can be typed by hand.
  *
  * photos.spec.ts never uploads an album — every album case there skips on an
  * empty dev database — so without this the upload path the series rewrote
@@ -15,7 +15,7 @@ test.use({ storageState: 'e2e/.auth/admin.json' })
 
 
 
-test('uploading an album saves the title-following slug and a hand-typed one as one bag', async ({ page, request, baseURL }) => {
+test('uploading an album saves a title per language, their slugs, and the gallery switch', async ({ page, request, baseURL }) => {
   // A batch upload stores the file and creates the photo row server-side; on a
   // loaded dev machine that answered in ~26 s, past the 30 s default.
   test.setTimeout(120_000)
@@ -29,16 +29,19 @@ test('uploading an album saves the title-following slug and a hand-typed one as 
     await page.waitForLoadState('networkidle')
     await page.getByRole('button', { name: '+ New Album' }).click()
 
-    await page.getByPlaceholder('e.g. Rudeboy 2026-05-08').fill(title)
+    await page.getByTestId('trans-input-album.title-en').fill(title)
+    await page.getByTestId('trans-input-album.title-pl').fill(`Album testowy ${stamp}`)
+    // Each locale's slug follows its own title.
     await expect(page.locator('.slug-row[data-locale="en"] input')).toHaveValue(`e2e-album-${stamp}`)
+    await expect(page.locator('.slug-row[data-locale="pl"] input')).toHaveValue(`album-testowy-${stamp}`)
 
-    // An untranslated title is still the source for EVERY locale's slug, so
-    // each row offers the regenerate button — not only the default locale's.
-    const slugRows = page.locator('.slug-row')
-    expect(await slugRows.count()).toBeGreaterThan(1)
-    for (const row of await slugRows.all()) await expect(row.locator('.slug-regen')).toBeVisible()
-
+    // A hand-typed slug wins over the title.
     await page.locator('.slug-row[data-locale="pl"] input').fill(`album-pl-${stamp}`)
+
+    // On by default; switched off, the album is created out of the gallery.
+    const toggle = page.getByTestId('album-show-in-gallery')
+    await expect(toggle).toBeChecked()
+    await toggle.uncheck()
 
     await page.locator('input[type="file"]').first().setInputFiles({
       name: 'probe.png', mimeType: 'image/png', buffer: TEST_PNG,
@@ -55,9 +58,16 @@ test('uploading an album saves the title-following slug and a hand-typed one as 
     albumId = body.id
 
     // The default locale went as null (auto) and the API generated it from the
-    // title; the Polish one went as typed.
+    // English title; the Polish one went as typed.
     expect(body.slug).toBe(`e2e-album-${stamp}`)
     expect(body.translations.slug).toEqual({ en: `e2e-album-${stamp}`, pl: `album-pl-${stamp}` })
+    expect(body.translations.title).toEqual({ en: title, pl: `Album testowy ${stamp}` })
+    expect(body.show_in_gallery).toBe(false)
+
+    // The list marks it as left out of the gallery.
+    // Its title shows in the admin's content language — either one.
+    const row = page.getByTestId('album-row').filter({ hasText: new RegExp(`${title}|Album testowy ${stamp}`) })
+    await expect(row.getByTestId('album-not-in-gallery')).toBeVisible()
   } finally {
     // If the response never arrived the album may still have been created —
     // find it by title rather than leave it in the shared dev database.

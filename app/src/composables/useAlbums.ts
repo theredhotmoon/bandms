@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import type { Ref } from 'vue'
-import { batchCreateAlbum, fetchAlbum, fetchAlbums, updateAlbum, deleteAlbum, reorderAlbumPhotos } from '@/api/albums'
+import { batchCreateAlbum, fetchAlbum, fetchAlbums, updateAlbum, deleteAlbum, reorderAlbumPhotos, reorderAlbums } from '@/api/albums'
 import type { UploadProgress } from '@/api/albums'
 import type { Album, AlbumPayload, BatchAlbumUploadMeta } from '@/types/album'
 import { appendToList } from '@/utils/queryCache'
@@ -70,7 +70,14 @@ export function useAlbums() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['albums'] }),
   })
 
-  return { query, update, remove, reorderPhotos }
+  const reorder = useMutation({
+    mutationFn: (ids: number[]) => reorderAlbums(token.value!, ids),
+    onSuccess: (albums) => {
+      queryClient.setQueryData(['albums'], albums)
+    },
+  })
+
+  return { query, update, remove, reorderPhotos, reorder }
 }
 
 export function useAlbum(id: Ref<number | null>) {

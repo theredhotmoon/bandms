@@ -21,7 +21,7 @@ class AlbumCardResource extends JsonResource
 
         return [
             'id'          => $this->id,
-            'title'       => $this->title,
+            'title'       => $this->resolvedTitle(),
             // The default locale's slug: the album page's URL in every
             // language, as concert and merch pages are.
             'slug'        => $this->slugIn(Locales::default()),

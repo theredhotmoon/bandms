@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { albumHref, isAlbumOnSite, linkedHref } from './albums'
+import { albumHref, galleryAlbums, isAlbumOnSite, linkedHref } from './albums'
 import type { SlugMap } from './slugs'
 import type { AlbumLink } from '@/types/album'
 
@@ -55,5 +55,33 @@ describe('linkedHref', () => {
   it('is null when the linking record\'s module is off', () => {
     expect(linkedHref(post, 'en', slugMap, { posts: false })).toBeNull()
     expect(linkedHref({ type: 'shop_item', id: 3, title: 'Tee', slug: 'tee' }, 'en', slugMap, { merch: false })).toBeNull()
+  })
+})
+
+describe('galleryAlbums', () => {
+  const album = (id: number, extra: Record<string, unknown> = {}) => ({
+    id,
+    published_at: '2026-01-01',
+    photos: [photo('/storage/a.jpg')],
+    ...extra,
+  })
+
+  it('leaves out an album switched out of the gallery, and keeps one with no flag', () => {
+    const ids = galleryAlbums([album(1, { show_in_gallery: false }), album(2, { show_in_gallery: true }), album(3)]).map(a => a.id)
+    expect(ids).toEqual([2, 3])
+  })
+
+  it('still leaves out drafts and empty albums', () => {
+    const ids = galleryAlbums([album(1, { published_at: null }), album(2, { photos: [] }), album(3)]).map(a => a.id)
+    expect(ids).toEqual([3])
+  })
+
+  it('lists albums in the band\'s order, not the order they arrived in', () => {
+    const ids = galleryAlbums([album(1, { sort_order: 2 }), album(2, { sort_order: 0 }), album(3, { sort_order: 1 })]).map(a => a.id)
+    expect(ids).toEqual([2, 3, 1])
+  })
+
+  it('keeps the API order when there is no sort_order', () => {
+    expect(galleryAlbums([album(3), album(1), album(2)]).map(a => a.id)).toEqual([3, 1, 2])
   })
 })

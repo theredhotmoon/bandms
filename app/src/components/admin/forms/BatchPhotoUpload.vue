@@ -3,9 +3,12 @@ import { ref, reactive, computed, watch } from 'vue'
 import { useDirtyGuard, useModalGuard } from '@/composables/useDirtyGuard'
 import ImageDropZone from './ImageDropZone.vue'
 import UploadProgressBar from './UploadProgressBar.vue'
+import { useI18n } from 'vue-i18n'
 import TranslatedSlugInput from './TranslatedSlugInput.vue'
-import { emptyBag, slugPayload, type Lang } from '@/locales'
-import type { Localized } from '@/types/website-module'
+import TranslatedField from './TranslatedField.vue'
+import { LOCALES, bagHasText, compactBag, emptyBag, slugPayload, type Lang } from '@/locales'
+import { useContentLocales } from '@/composables/useContentLocales'
+import type { BatchAlbumUploadMeta } from '@/types/album'
 import type { Concert } from '@/types/concert'
 import type { Venue } from '@/types/venue'
 import type { Tag } from '@/types/tag'
@@ -24,30 +27,26 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  upload: [files: { file: File; caption: string }[], meta: {
-    title: string
-    slug: Partial<Localized>
-    description: string | null
-    venue_id: number | null
-    concert_id: number | null
-    taken_at: string | null
-    published_at: string | null
-    tag_ids: number[]
-  }]
+  upload: [files: { file: File; caption: string }[], meta: BatchAlbumUploadMeta]
   cancel: []
 }>()
 
 const pendingFiles = ref<{ file: File; caption: string }[]>([])
 const slugAuto = ref<Partial<Record<Lang, boolean>>>({})
 
+const { t } = useI18n()
+const { primary } = useContentLocales()
+const titlePlaceholder = (l: Lang): string => t('media.batchUpload.albumTitlePlaceholder', {}, { locale: l })
+
 const meta = reactive({
-  title:        '',
+  title:        emptyBag(),
   slug:         emptyBag(),
   description:  '',
   venue_id:     '' as string,
   concert_id:   '' as string,
   taken_at:     '',
   published_at: new Date().toISOString().slice(0, 16),
+  show_in_gallery: true,
   tag_ids:      [] as number[],
 })
 
@@ -56,8 +55,10 @@ watch(() => meta.concert_id, (id) => {
   const concert = props.concerts.find((c) => String(c.id) === id)
   if (concert?.date) {
     meta.taken_at = concert.date + 'T00:00'
-    if (!meta.title) {
-      meta.title = concert.date + (concert.venue?.name ? ` — ${concert.venue.name}` : '')
+    // Date and venue read the same in every language: fill the band's
+    // first language only, and let the public site fall back to it.
+    if (!bagHasText(meta.title)) {
+      meta.title = { ...meta.title, [primary.value]: concert.date + (concert.venue?.name ? ` — ${concert.venue.name}` : '') }
     }
   }
 })
@@ -73,7 +74,7 @@ const { isDirty } = useDirtyGuard(() => ({ ...meta, files: pendingFiles.value.le
 const { cancel } = useModalGuard(isDirty, () => emit('cancel'))
 
 const canUpload = computed(() =>
-  pendingFiles.value.length > 0 && !!meta.title.trim() && !props.uploading,
+  pendingFiles.value.length > 0 && bagHasText(meta.title) && !props.uploading,
 )
 const progressPct = computed(() => props.progress?.percent ?? 0)
 
@@ -81,13 +82,14 @@ function submit() {
   emit('upload',
     pendingFiles.value,
     {
-      title:        meta.title.trim(),
+      title:        compactBag(meta.title),
       slug:         slugPayload(meta.slug, slugAuto.value),
       description:  meta.description.trim() || null,
       venue_id:     meta.venue_id ? parseInt(meta.venue_id) : null,
       concert_id:   meta.concert_id ? parseInt(meta.concert_id) : null,
       taken_at:     meta.taken_at || null,
       published_at: meta.published_at || null,
+      show_in_gallery: meta.show_in_gallery,
       tag_ids:      meta.tag_ids,
     },
   )
@@ -101,16 +103,23 @@ function submit() {
     <div class="album-meta">
       <div class="meta-full">
         <label class="field-label">{{ $t('media.batchUpload.albumTitle') }} <span style="color:var(--c-f87171);">*</span></label>
-        <input v-model="meta.title" class="field-input" :placeholder="$t('media.batchUpload.albumTitlePlaceholder')" />
+        <TranslatedField
+          v-model="meta.title"
+          kind="input"
+          field-key="album.title"
+          :label="$t('media.batchUpload.albumTitle')"
+          :placeholders="Object.fromEntries(LOCALES.map(l => [l, titlePlaceholder(l)]))"
+          :maxlength="255"
+          required
+        />
       </div>
       <div class="meta-full">
         <label class="field-label">{{ $t('common.fields.slug') }}</label>
-        <!-- An album title is one string, not translated: every locale's slug
-             follows it. -->
+        <!-- Each locale's slug follows that locale's title. -->
         <TranslatedSlugInput
           v-model="meta.slug"
           v-model:auto="slugAuto"
-          :source="meta.title"
+          :sources="meta.title"
         />
       </div>
       <div class="meta-row">
@@ -141,6 +150,13 @@ function submit() {
           <input v-model="meta.published_at" type="datetime-local" class="field-input" />
         </div>
       </div>
+      <label class="gallery-toggle">
+        <input v-model="meta.show_in_gallery" type="checkbox" data-testid="album-show-in-gallery" />
+        <span>
+          <span class="gallery-toggle-text">{{ $t('media.photos.showInGallery') }}</span>
+          <span class="gallery-toggle-hint">{{ $t('media.photos.showInGalleryHint') }}</span>
+        </span>
+      </label>
       <div>
         <label class="field-label">{{ $t('media.batchUpload.description') }}</label>
         <textarea v-model="meta.description" class="field-input" rows="2" :placeholder="$t('media.batchUpload.descriptionPlaceholder')" />
@@ -184,6 +200,11 @@ function submit() {
 .meta-full     { display: flex; flex-direction: column; gap: 0.25rem; }
 .meta-row      { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
 .meta-field    { display: flex; flex-direction: column; gap: 0.25rem; }
+
+.gallery-toggle { display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; }
+.gallery-toggle input { width: 0.875rem; height: 0.875rem; margin-top: 0.2rem; accent-color: var(--c-888888); cursor: pointer; }
+.gallery-toggle-text { display: block; font-size: var(--fs-sm); color: var(--c-94a3b8); }
+.gallery-toggle-hint { display: block; font-size: var(--fs-xs); color: var(--c-64748b); }
 
 .section-divider {
   font-size: var(--fs-xs);

@@ -81,7 +81,7 @@ final class PostBlockResolver
             'album' => Album::withOnSiteCounts()->whereIn('id', $ids)->get()
                 ->keyBy('id')->map(fn ($a) => [
                     'id'      => $a->id,
-                    'title'   => $a->title,
+                    'title'   => $a->resolvedTitle(),
                     'slug'    => $a->slugIn(Locales::default()),
                     'on_site' => $a->isOnSite(),
                 ])->all(),

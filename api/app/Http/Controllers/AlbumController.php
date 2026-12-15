@@ -6,6 +6,10 @@ use App\Http\Resources\AlbumResource;
 use App\Models\Album;
 use App\Models\Photo;
 use App\Support\AlbumLinks;
+use App\Support\ContentLocales;
+use App\Support\Locales;
+use App\Support\SiteRebuild;
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -26,8 +30,7 @@ class AlbumController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $albums = Album::with(['venue', 'concert', 'tags', 'photos.members', ...($request->boolean('linked') ? self::LINKED : [])])
-            ->orderByDesc('taken_at')
-            ->orderByDesc('created_at')
+            ->inGalleryOrder()
             ->get();
 
         return AlbumResource::collection($albums);
@@ -40,13 +43,13 @@ class AlbumController extends Controller
 
     public function batchStore(Request $request): AlbumResource
     {
-        $data = $request->validate([
-            'title'        => 'required|string|max:255',
+        $data = $request->validate(self::titleRules() + [
             'description'  => 'nullable|string',
             'venue_id'     => 'nullable|integer|exists:venues,id',
             'concert_id'   => 'nullable|integer|exists:concerts,id',
             'taken_at'     => 'nullable|date',
             'published_at' => 'nullable|date',
+            'show_in_gallery' => 'sometimes|boolean',
             'tag_ids'      => 'nullable|array',
             'tag_ids.*'    => 'integer|exists:tags,id',
             'files'        => 'required|array|min:1|max:100',
@@ -56,14 +59,22 @@ class AlbumController extends Controller
         ] + Album::translatedSlugRules());
 
         $album = new Album([
-            'title'        => $data['title'],
-            'description'  => $data['description'] ?? null,
-            'venue_id'     => $data['venue_id'] ?? null,
-            'concert_id'   => $data['concert_id'] ?? null,
-            'taken_at'     => $data['taken_at'] ?? null,
-            'published_at' => $data['published_at'] ?? null,
+            'description'     => $data['description'] ?? null,
+            'venue_id'        => $data['venue_id'] ?? null,
+            'concert_id'      => $data['concert_id'] ?? null,
+            'taken_at'        => $data['taken_at'] ?? null,
+            'published_at'    => $data['published_at'] ?? null,
+            'show_in_gallery' => $data['show_in_gallery'] ?? true,
+            // A new album goes first in the Gallery, where the newest has
+            // always been; the band can move it from there.
+            'sort_order'      => (Album::min('sort_order') ?? 1) - 1,
         ]);
-        $album->applySlugBag($data['slug'] ?? null, $data['title']);
+        $titles = self::applyTitles($album, $data['title']);
+        $album->applySlugBag(
+            $data['slug'] ?? null,
+            ContentLocales::firstFilled($titles, Locales::default()) ?? 'album',
+            $titles,
+        );
         $album->save();
         AlbumLinks::linkOwnConcert($album);
 
@@ -88,21 +99,24 @@ class AlbumController extends Controller
 
     public function update(Request $request, Album $album): AlbumResource
     {
-        $data = $request->validate([
-            'title'        => 'sometimes|required|string|max:255',
+        $data = $request->validate(self::titleRules(sometimes: true) + [
             'description'  => 'nullable|string',
             'venue_id'     => 'nullable|integer|exists:venues,id',
             'concert_id'   => 'nullable|integer|exists:concerts,id',
             'taken_at'     => 'nullable|date',
             'published_at' => 'nullable|date',
+            'show_in_gallery' => 'sometimes|boolean',
             'tag_ids'      => 'nullable|array',
             'tag_ids.*'    => 'integer|exists:tags,id',
         ] + Album::translatedSlugRules($album->id));
 
         $previousConcert = $album->concert_id;
-        $album->fill(Arr::except($data, ['tag_ids', 'slug']));
+        $album->fill(Arr::except($data, ['tag_ids', 'slug', 'title']));
+        if (array_key_exists('title', $data)) {
+            self::applyTitles($album, $data['title']);
+        }
         if (array_key_exists('slug', $data)) {
-            $album->applySlugBag($data['slug'], $album->title);
+            $album->applySlugBag($data['slug'], ContentLocales::firstFilled($album->getTranslations('title'), Locales::default()));
         }
         $album->save();
         AlbumLinks::linkOwnConcert($album, $previousConcert);
@@ -114,6 +128,90 @@ class AlbumController extends Controller
         AlbumLinks::markAlbumDirty($album);
 
         return new AlbumResource($album->load(['venue', 'concert', 'tags', 'photos']));
+    }
+
+    /**
+     * The Gallery's order. `ids` is the admin list top to bottom; an album
+     * missing from it (made in another tab since the list loaded) keeps its
+     * relative place after the ones given, rather than colliding with them.
+     *
+     * Saved through the model, one album at a time, so the activity log
+     * itemises each move.
+     */
+    public function reorder(Request $request): AnonymousResourceCollection
+    {
+        $data = $request->validate([
+            'ids'   => 'required|array|min:1',
+            'ids.*' => 'integer|distinct|exists:albums,id',
+        ]);
+
+        $given = array_map('intval', $data['ids']);
+        $rest  = Album::inGalleryOrder()->whereNotIn('id', $given)->pluck('id')->all();
+        $order = array_flip([...$given, ...$rest]);
+
+        DB::transaction(function () use ($order) {
+            foreach (Album::whereIn('id', array_keys($order))->get() as $album) {
+                $album->sort_order = $order[$album->id];
+                $album->save();
+            }
+        });
+
+        // The Gallery is the only page that lists albums in this order.
+        SiteRebuild::markDirty('photos');
+
+        return $this->index($request);
+    }
+
+    /**
+     * `title` is a bag, `{"en": …, "pl": …}`, at least one locale filled. A
+     * plain string (an older client) is still taken, as the default locale.
+     */
+    private static function titleRules(bool $sometimes = false): array
+    {
+        return [
+            'title' => [...($sometimes ? ['sometimes'] : []), 'required', function (string $attribute, mixed $value, Closure $fail) {
+                if (is_string($value)) {
+                    if (mb_strlen($value) > 255) {
+                        $fail(__('validation.max.string', ['attribute' => $attribute, 'max' => 255]));
+                    }
+                    return;
+                }
+                if (!is_array($value)) {
+                    $fail(__('validation.string', ['attribute' => $attribute]));
+                    return;
+                }
+                if ($unknown = Locales::unsupportedKeys($value)) {
+                    $fail("Unsupported locale(s) in {$attribute}: " . implode(', ', $unknown) . '.');
+                    return;
+                }
+                if (ContentLocales::firstFilled($value) === null) {
+                    $fail(__('validation.required', ['attribute' => $attribute]));
+                }
+            }],
+            'title.*' => 'nullable|string|max:255',
+        ];
+    }
+
+    /**
+     * Per locale, never setTranslations(): that merges, so a cleared locale
+     * would keep its old text. A locale absent from the bag is left alone.
+     *
+     * @return array<string, string|null> the titles given, by locale
+     */
+    private static function applyTitles(Album $album, string|array $title): array
+    {
+        $bag = is_string($title) ? [Locales::default() => $title] : $title;
+
+        foreach (Locales::codes() as $code) {
+            if (!array_key_exists($code, $bag)) {
+                continue;
+            }
+            filled($bag[$code])
+                ? $album->setTranslation('title', $code, trim($bag[$code]))
+                : $album->forgetTranslation('title', $code);
+        }
+
+        return $bag;
     }
 
     public function destroy(Album $album): JsonResponse
