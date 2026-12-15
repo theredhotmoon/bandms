@@ -24,9 +24,9 @@ interface Props {
    */
   contained?: boolean
   /**
-   * One album fills the row instead of sitting in the first of two columns
-   * (a news post's reading column). Off on full-width pages, where a single
-   * stretched card would be far taller than the screen.
+   * One album fills the row instead of sitting in the first column of a
+   * grid built for several (news posts, shows, releases). Its cover is
+   * capped in height, so on a full-width page it stays within the screen.
    */
   fillSingle?: boolean
 }
@@ -66,6 +66,9 @@ const cards = albums
 
 <style>
   .ac-sec { padding-block: 8px 48px; }
+  /* A section of its own (show, release): room above "Photos" so it doesn't
+     run into the section before it. A contained one is spaced by its host. */
+  .ac-sec.page-content { padding-top: 48px; }
   .ac-h {
     margin: 0 0 18px;
     font-family: var(--font-display);
@@ -84,7 +87,7 @@ const cards = albums
     gap: 20px;
   }
   .ac-grid--single { grid-template-columns: 1fr; }
-  .ac-grid--single .ac-cover { aspect-ratio: 16 / 9; }
+  .ac-grid--single .ac-cover { aspect-ratio: 16 / 9; max-height: 520px; }
   .ac-card {
     display: flex;
     flex-direction: column;

@@ -503,7 +503,7 @@ const concertsSection = slugMap[lang].concerts ?? 'concerts'
     )}
 
     <!-- ── PHOTOS: linked albums ───────────────────────────── -->
-    <AlbumCards lang={lang} albums={concert.albums} />
+    <AlbumCards lang={lang} albums={concert.albums} fillSingle />
 
     <!-- ── LIVE TICKET AVAILABILITY ─────────────────────────── -->
     {onSale && hasInternalTickets && (

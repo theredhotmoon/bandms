@@ -9,9 +9,10 @@ import { adminHeaders, postRequiredFields, rebuildAndWait, moduleSectionSlug, TE
  * that page's photos open in the lightbox, and the album page links back to
  * the post under "See also".
  *
- * Seeds a published album with two photos and a published post linking it,
- * rebuilds the public site, checks, then deletes both and rebuilds. The
- * Gallery and News modules are switched on for the run when they are off
+ * Seeds a published album with two photos and a published post, a show and
+ * a release linking it, rebuilds the public site, checks, then deletes them
+ * and rebuilds. The Gallery, News, Shows and Releases modules are switched
+ * on for the run when they are off
  * (the dev database has had Gallery off), and back off afterwards — a spec
  * that skips whenever a module happens to be off proves nothing.
  */
@@ -33,7 +34,7 @@ async function hydrated(page: import('@playwright/test').Page, selector: string)
   )
 }
 
-test.describe.serial('Public — albums linked from a news post', () => {
+test.describe.serial('Public — albums linked from a post, show and release', () => {
   failOnPageError()
 
   const stamp = `${Date.now()}${Math.random().toString(36).slice(2, 6)}`
@@ -45,13 +46,19 @@ test.describe.serial('Public — albums linked from a news post', () => {
   let postSlug = ''
   let photosSection: string | null = null
   let postsSection: string | null = null
+  let venueId: number | null = null
+  let concertId: number | null = null
+  let concertSlug = ''
+  let releaseId: number | null = null
+  let concertsSection: string | null = null
+  let releasesSection: string | null = null
   const enabledByUs: string[] = []
 
   test.beforeAll(async ({ request }) => {
     test.setTimeout(300_000)
     const modules = (await (await request.get(`${API}/api/admin/modules`, { headers: adminHeaders() })).json())
       .data as { slug: string; enabled: boolean }[]
-    for (const slug of ['photos', 'posts']) {
+    for (const slug of ['photos', 'posts', 'concerts', 'releases']) {
       if (modules.find(m => m.slug === slug)?.enabled === false) {
         const on = await request.put(`${API}/api/admin/modules/${slug}`, { headers: adminHeaders(), data: { enabled: true } })
         expect(on.ok(), await on.text()).toBeTruthy()
@@ -60,6 +67,8 @@ test.describe.serial('Public — albums linked from a news post', () => {
     }
     photosSection = await moduleSectionSlug(request, 'photos', 'en', API)
     postsSection = await moduleSectionSlug(request, 'posts', 'en', API)
+    concertsSection = await moduleSectionSlug(request, 'concerts', 'en', API)
+    releasesSection = await moduleSectionSlug(request, 'releases', 'en', API)
 
     const album = await request.post(`${API}/api/albums/batch`, {
       headers: adminHeaders(),
@@ -94,12 +103,33 @@ test.describe.serial('Public — albums linked from a news post', () => {
     postId = (await post.json()).data.id
     postSlug = (await post.json()).data.translations?.slug?.en ?? (await post.json()).data.slug
 
+    // Its own venue: a borrowed one's cleanup cascades to this show mid-run.
+    const venue = await request.post(`${API}/api/venues`, { headers: adminHeaders(), data: { name: `E2E Album Venue ${stamp}` } })
+    expect(venue.status(), await venue.text()).toBe(201)
+    venueId = (await venue.json()).data.id
+    const concert = await request.post(`${API}/api/concerts`, {
+      headers: adminHeaders(),
+      data: { venue_id: venueId, date: '2096-06-06', name: { en: `E2E Album Gig ${stamp}` }, album_ids: [albumId] },
+    })
+    expect(concert.status(), await concert.text()).toBe(201)
+    concertId = (await concert.json()).data.id
+    concertSlug = (await concert.json()).data.slug
+    const release = await request.post(`${API}/api/releases`, {
+      headers: adminHeaders(),
+      data: { title: { en: `E2E Album Release ${stamp}` }, type: 'LP', release_date: '2025-06-06', album_ids: [albumId] },
+    })
+    expect(release.status(), await release.text()).toBe(201)
+    releaseId = (await release.json()).data.id
+
     await rebuildAndWait(request, Date.now(), API)
   })
 
   test.afterAll(async ({ request }) => {
     test.setTimeout(240_000)
     if (postId !== null) await request.delete(`${API}/api/posts/${postId}`, { headers: adminHeaders() })
+    if (concertId !== null) await request.delete(`${API}/api/concerts/${concertId}`, { headers: adminHeaders() })
+    if (venueId !== null) await request.delete(`${API}/api/venues/${venueId}`, { headers: adminHeaders() })
+    if (releaseId !== null) await request.delete(`${API}/api/releases/${releaseId}`, { headers: adminHeaders() })
     if (albumId !== null) await request.delete(`${API}/api/albums/${albumId}`, { headers: adminHeaders() })
     for (const slug of enabledByUs) {
       await request.put(`${API}/api/admin/modules/${slug}`, { headers: adminHeaders(), data: { enabled: false } })
@@ -129,6 +159,27 @@ test.describe.serial('Public — albums linked from a news post', () => {
     await expect(page).toHaveURL(new RegExp(`/en/${photosSection}/${albumSlug}/?$`))
     await expect(page.getByRole('heading', { level: 1, name: albumTitle })).toBeVisible()
   })
+
+  for (const where of ['show', 'release'] as const) {
+    test(`a ${where} linking one album shows it full width, spaced from the section above`, async ({ page }) => {
+      await page.goto(where === 'show'
+        ? `${WEB}/en/${concertsSection}/${concertSlug}`
+        : `${WEB}/en/${releasesSection}/${releaseId}`)
+
+      const section = page.getByTestId('linked-albums')
+      const cards = section.getByTestId('linked-album-card')
+      await expect(cards).toHaveCount(1)
+      await expect(cards.first()).toHaveAttribute('href', `/en/${photosSection}/${albumSlug}`)
+
+      const grid = (await section.locator('ul').boundingBox())!
+      const card = (await cards.first().boundingBox())!
+      expect(card.width).toBeGreaterThan(grid.width - 2)
+      // Full page width, yet the cover stays within the screen.
+      expect((await section.locator('.ac-cover').boundingBox())!.height).toBeLessThanOrEqual(520)
+      const gap = await section.evaluate(el => parseFloat(getComputedStyle(el).paddingTop))
+      expect(gap).toBeGreaterThanOrEqual(48)
+    })
+  }
 
   test('the album page opens its photos in the lightbox', async ({ page }) => {
     await page.goto(`${WEB}/en/${photosSection}/${albumSlug}`)
