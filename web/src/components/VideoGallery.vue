@@ -16,7 +16,7 @@ const props = defineProps<{
   /** Site-wide "Show more" label (the `site` module's copy). */
   showMoreLabel: string
   /**
-   * One video fills the row instead of a third of it (the Videos page),
+   * One video fills the row instead of a third of it (Videos and Music),
    * as one linked album does on the pages that link it.
    */
   fillSingle?: boolean
