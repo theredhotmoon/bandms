@@ -116,6 +116,15 @@ test.describe.serial('Public — albums linked from a news post', () => {
     await expect(cards.first()).toContainText('2')
     await expect(cards.first()).toHaveAttribute('href', `/en/${photosSection}/${albumSlug}`)
 
+    // A lone album fills the reading column rather than half of it…
+    const section = page.getByTestId('linked-albums')
+    const grid = (await section.locator('ul').boundingBox())!
+    const card = (await cards.first().boundingBox())!
+    expect(card.width).toBeGreaterThan(grid.width - 2)
+    // …and the "Photos" heading keeps its distance from the text above it.
+    const gap = await section.evaluate(el => parseFloat(getComputedStyle(el.parentElement!).marginTop))
+    expect(gap).toBeGreaterThanOrEqual(48)
+
     await cards.first().click()
     await expect(page).toHaveURL(new RegExp(`/en/${photosSection}/${albumSlug}/?$`))
     await expect(page.getByRole('heading', { level: 1, name: albumTitle })).toBeVisible()

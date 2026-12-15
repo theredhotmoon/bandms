@@ -23,8 +23,14 @@ interface Props {
    * nested in another pads twice.
    */
   contained?: boolean
+  /**
+   * One album fills the row instead of sitting in the first of two columns
+   * (a news post's reading column). Off on full-width pages, where a single
+   * stretched card would be far taller than the screen.
+   */
+  fillSingle?: boolean
 }
-const { lang, albums = [], contained = false } = Astro.props
+const { lang, albums = [], contained = false, fillSingle = false } = Astro.props
 
 const [siteConfig, slugMap] = await Promise.all([getSiteConfig(lang), getSlugMap()])
 const t = moduleCopy(siteConfig, 'photos', PHOTOS_COPY, lang)
@@ -37,7 +43,7 @@ const cards = albums
 {cards.length > 0 && (
   <section class:list={['ac-sec', { 'page-content': !contained }]} data-testid="linked-albums">
     <h2 class="ac-h">{t.linkedTitle}</h2>
-    <ul class="ac-grid">
+    <ul class:list={['ac-grid', { 'ac-grid--single': fillSingle && cards.length === 1 }]}>
       {cards.map(a => (
         <li>
           <a class="ac-card" href={a.href} data-testid="linked-album-card">
@@ -77,6 +83,8 @@ const cards = albums
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
     gap: 20px;
   }
+  .ac-grid--single { grid-template-columns: 1fr; }
+  .ac-grid--single .ac-cover { aspect-ratio: 16 / 9; }
   .ac-card {
     display: flex;
     flex-direction: column;
