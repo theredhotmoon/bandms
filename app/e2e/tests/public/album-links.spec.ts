@@ -54,6 +54,7 @@ test.describe.serial('Public — albums linked from a post, show, release and me
   let concertsSection: string | null = null
   let releasesSection: string | null = null
   let merchId: number | null = null
+  let merch2Id: number | null = null
   // A second album only one post links: its "See also" holds a single card.
   let loneAlbumId: number | null = null
   let loneAlbumSlug = ''
@@ -149,6 +150,13 @@ test.describe.serial('Public — albums linked from a post, show, release and me
     expect(merch.status(), await merch.text()).toBe(201)
     merchId = (await merch.json()).data.id
     merchSlug = (await merch.json()).data.slug
+    // A second, so the shop page always has columns to measure.
+    const merch2 = await request.post(`${API}/api/shop`, {
+      headers: adminHeaders(),
+      data: { name: `E2E Album Mug ${stamp}`, type: 'accessory', is_available: true, prices: [{ currency: 'PLN', amount: 30 }] },
+    })
+    expect(merch2.status(), await merch2.text()).toBe(201)
+    merch2Id = (await merch2.json()).data.id
 
     const tag = await request.post(`${API}/api/tags`, { headers: adminHeaders(), data: { name: { en: loneTagName } } })
     expect(tag.status(), await tag.text()).toBe(201)
@@ -190,6 +198,7 @@ test.describe.serial('Public — albums linked from a post, show, release and me
     if (releaseId !== null) await request.delete(`${API}/api/releases/${releaseId}`, { headers: adminHeaders() })
     if (release2Id !== null) await request.delete(`${API}/api/releases/${release2Id}`, { headers: adminHeaders() })
     if (merchId !== null) await request.delete(`${API}/api/shop/${merchId}`, { headers: adminHeaders() })
+    if (merch2Id !== null) await request.delete(`${API}/api/shop/${merch2Id}`, { headers: adminHeaders() })
     if (lonePostId !== null) await request.delete(`${API}/api/posts/${lonePostId}`, { headers: adminHeaders() })
     if (loneAlbumId !== null) await request.delete(`${API}/api/albums/${loneAlbumId}`, { headers: adminHeaders() })
     if (loneTagId !== null) await request.delete(`${API}/api/tags/${loneTagId}`, { headers: adminHeaders() })
@@ -345,6 +354,20 @@ test.describe.serial('Public — albums linked from a post, show, release and me
     // This run adds two releases, so there are always columns to measure.
     expect(await cards.count()).toBeGreaterThanOrEqual(2)
     await expect(grid).not.toHaveClass(/releases-grid--single/)
+    const box = (await grid.boundingBox())!
+    expect((await cards.first().boundingBox())!.width).toBeLessThan(box.width / 1.5)
+  })
+
+  // A lone product fills the row, laid out sideways (verified against a
+  // one-product API stub: the shop's own products cannot be cut to one
+  // here). This pins the other half: several stay in columns.
+  test('several products share the shop grid in columns', async ({ page }) => {
+    await page.goto(`${WEB}/en/${merchSection}`)
+    const grid = page.locator('#merch-grid')
+    const cards = grid.getByTestId('merch-card')
+    expect(await cards.count()).toBeGreaterThanOrEqual(2)
+
+    await expect(grid).not.toHaveClass(/merch-grid--single/)
     const box = (await grid.boundingBox())!
     expect((await cards.first().boundingBox())!.width).toBeLessThan(box.width / 1.5)
   })
