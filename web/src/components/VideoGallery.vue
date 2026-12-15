@@ -15,6 +15,11 @@ const props = defineProps<{
   perPage?: number | null
   /** Site-wide "Show more" label (the `site` module's copy). */
   showMoreLabel: string
+  /**
+   * One video fills the row instead of a third of it (the Videos page),
+   * as one linked album does on the pages that link it.
+   */
+  fillSingle?: boolean
 }>()
 
 const { heldBack, hasMore, showMore } = useShowMore(() => props.videos, () => props.perPage)
@@ -61,7 +66,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div id="video-grid" class="vg">
+  <div id="video-grid" :class="['vg', { 'vg--single': fillSingle && videos.length === 1 }]">
     <article v-for="(video, i) in videos" :data-more-hidden="heldBack(i)" :key="video.id" class="vg-card"
              :data-source="video.fanLabel ? 'fan' : 'official'" data-testid="video-card">
     <button type="button" class="vg-open" @click="open(video)">
@@ -124,6 +129,14 @@ onMounted(() => {
   grid-template-columns: repeat(3, 1fr);
   gap: 24px;
 }
+/* Doubled class: outranks the breakpoints' column counts below. The
+   thumbnail keeps its 16:9, capped in height on a wide screen. */
+.vg.vg--single { grid-template-columns: 1fr; }
+/* width: 100% — the thumb sits in block flow (inside the <button>), where an
+   auto-width 16:9 box capped by max-height narrows itself to keep its ratio,
+   leaving the card two-thirds filled. The album and gallery covers are flex
+   items, stretched to full width, and need no such rule. */
+.vg--single .vg-thumb { width: 100%; max-height: 520px; }
 
 .vg-card {
   box-sizing: border-box;
