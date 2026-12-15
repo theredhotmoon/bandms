@@ -50,6 +50,7 @@ test.describe.serial('Public — albums linked from a post, show, release and me
   let concertId: number | null = null
   let concertSlug = ''
   let releaseId: number | null = null
+  let release2Id: number | null = null
   let concertsSection: string | null = null
   let releasesSection: string | null = null
   let merchId: number | null = null
@@ -131,6 +132,13 @@ test.describe.serial('Public — albums linked from a post, show, release and me
     })
     expect(release.status(), await release.text()).toBe(201)
     releaseId = (await release.json()).data.id
+    // A second, so the home page's Music block always has columns to measure.
+    const release2 = await request.post(`${API}/api/releases`, {
+      headers: adminHeaders(),
+      data: { title: { en: `E2E Album Release B ${stamp}` }, type: 'EP', release_date: '2025-06-07' },
+    })
+    expect(release2.status(), await release2.text()).toBe(201)
+    release2Id = (await release2.json()).data.id
     const merch = await request.post(`${API}/api/shop`, {
       headers: adminHeaders(),
       data: {
@@ -180,6 +188,7 @@ test.describe.serial('Public — albums linked from a post, show, release and me
     if (concertId !== null) await request.delete(`${API}/api/concerts/${concertId}`, { headers: adminHeaders() })
     if (venueId !== null) await request.delete(`${API}/api/venues/${venueId}`, { headers: adminHeaders() })
     if (releaseId !== null) await request.delete(`${API}/api/releases/${releaseId}`, { headers: adminHeaders() })
+    if (release2Id !== null) await request.delete(`${API}/api/releases/${release2Id}`, { headers: adminHeaders() })
     if (merchId !== null) await request.delete(`${API}/api/shop/${merchId}`, { headers: adminHeaders() })
     if (lonePostId !== null) await request.delete(`${API}/api/posts/${lonePostId}`, { headers: adminHeaders() })
     if (loneAlbumId !== null) await request.delete(`${API}/api/albums/${loneAlbumId}`, { headers: adminHeaders() })
@@ -327,6 +336,17 @@ test.describe.serial('Public — albums linked from a post, show, release and me
     // regular 240px cover rather than shrinking to a narrow 16:9.
     await page.setViewportSize({ width: 375, height: 800 })
     expect((await cards.first().locator('.gb-cover').boundingBox())!.height).toBeGreaterThanOrEqual(239)
+  })
+
+  test('several releases share the home page music block in columns', async ({ page }) => {
+    await page.goto(`${WEB}/en`)
+    const grid = page.getByTestId('home-releases')
+    const cards = grid.locator('.release-card')
+    // This run adds two releases, so there are always columns to measure.
+    expect(await cards.count()).toBeGreaterThanOrEqual(2)
+    await expect(grid).not.toHaveClass(/releases-grid--single/)
+    const box = (await grid.boundingBox())!
+    expect((await cards.first().boundingBox())!.width).toBeLessThan(box.width / 1.5)
   })
 
   test('the gallery card opens the album page', async ({ page }) => {

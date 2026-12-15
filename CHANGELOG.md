@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-15 (one release fills the home page)
+
+### Changed
+- **A lone release fills the home page's Music block.** When there is just one release to show, its card now spans the full width: the cover sits on the left at a good size, with a larger title beside it. On phones the title goes under the cover. Two or more releases still sit side by side. Shows and news on the home page were already full-width lists, so they are unchanged.
+
 ## [Unreleased] — 2026-12-15 (one music video fills the Music page)
 
 ### Changed

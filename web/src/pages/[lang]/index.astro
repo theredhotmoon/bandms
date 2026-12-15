@@ -230,7 +230,7 @@ const structuredData = {
           </div>
           <a class="see-all" href={`/${lang}/${sectionSlug(slugMap, lang, 'releases')}`}>{t.musicAll}</a>
         </div>
-        <div class="releases-grid">
+        <div class:list={['releases-grid', { 'releases-grid--single': latestReleases.length === 1 }]} data-testid="home-releases">
           {latestReleases.map(r => (
             <a class="release-card" href={`/${lang}/${sectionSlug(slugMap, lang, 'releases')}/${r.id}`}>
               <div class="release-cover">
@@ -601,6 +601,18 @@ const structuredData = {
     font: 600 12px/1 var(--font-body);
     color: color-mix(in oklab, var(--color-on-inverse) 45%, transparent);
   }
+  /* One release fills the row, as one linked album does elsewhere. Its cover
+     is album art, square: stretched to the row it would stand ~1200px tall,
+     and cropped to 16:9 it would lose the art. So the card turns sideways —
+     the square cover at a sensible size, the title beside it. Doubled class:
+     outranks the breakpoints' column counts below. */
+  .releases-grid.releases-grid--single { grid-template-columns: 1fr; }
+  .releases-grid--single .release-card { flex-direction: row; align-items: center; gap: 32px; }
+  .releases-grid--single .release-cover { flex: 0 0 min(360px, 45%); }
+  .releases-grid--single .release-meta { gap: 8px; }
+  .releases-grid--single .release-type { font-size: 12px; }
+  .releases-grid--single .release-name { font-size: clamp(28px, 4vw, 48px); }
+  .releases-grid--single .release-year { font-size: 14px; }
 
   /* ── Posts list ────────────────────────── */
   .posts-list {
@@ -712,5 +724,8 @@ const structuredData = {
   }
   @media (max-width: 480px) {
     .releases-grid { grid-template-columns: repeat(2, 1fr); }
+    /* Too narrow to sit side by side: the lone release stacks again. */
+    .releases-grid--single .release-card { flex-direction: column; align-items: stretch; gap: 12px; }
+    .releases-grid--single .release-cover { flex: none; }
   }
 </style>

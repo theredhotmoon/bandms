@@ -75,6 +75,9 @@ test.describe.serial('Public — videos page (official and fan)', () => {
   const CHANNEL = `Gig Goer ${stamp}`
   const CHANNEL_URL = `https://www.youtube.com/@giggoer${stamp}`
   const ids: number[] = []
+  // A release seeded only when the DB has none, so the home page's Music
+  // block holds exactly one on a fresh DB as on the dev one.
+  let releaseId: number | null = null
   // Modules this spec switched on, to switch off again. A disabled module
   // unbuilds its page, and the dev DB has both of these off — skipping on
   // that would leave the spec asserting nothing.
@@ -106,12 +109,22 @@ test.describe.serial('Public — videos page (official and fan)', () => {
       title: { en: FAN, pl: null }, category: 'live', source: 'fan',
       channel_name: CHANNEL, channel_url: CHANNEL_URL, recorded_on: '2099-01-01',
     })
+    const releases = (await (await request.get(`${API}/api/releases?lang=en`)).json()).data as unknown[]
+    if (releases.length === 0) {
+      const res = await request.post(`${API}/api/releases`, {
+        headers: headers(),
+        data: { title: { en: `E2E Lone Release ${stamp}` }, type: 'LP', release_date: '2025-07-07' },
+      })
+      expect(res.status(), await res.text()).toBe(201)
+      releaseId = (await res.json()).data.id
+    }
     await rebuildAndWait(request, Date.now())
   })
 
   test.afterAll(async ({ request }) => {
     test.setTimeout(240_000)
     for (const id of ids) await request.delete(`${API}/api/clips/${id}`, { headers: headers() })
+    if (releaseId !== null) await request.delete(`${API}/api/releases/${releaseId}`, { headers: headers() })
     for (const slug of enabledByUs) {
       await request.put(`${API}/api/admin/modules/${slug}`, { headers: headers(), data: { enabled: false } })
     }
@@ -191,5 +204,31 @@ test.describe.serial('Public — videos page (official and fan)', () => {
     const thumb = (await cards.first().locator('.vg-thumb').boundingBox())!
     expect(thumb.height).toBeLessThanOrEqual(520)
     expect(thumb.width).toBeGreaterThan(card.width - 8)
+  })
+
+  // Not a video, but this chain switches the releases module on. With the
+  // release beforeAll seeds into an empty DB (or the DB's own one) it is
+  // alone on the home page; a DB pulled from prod has several, and skips.
+  test('a lone release fills the home page music block, cover beside its title', async ({ page }) => {
+    await page.goto(`${WEB}/en`)
+    const grid = page.getByTestId('home-releases')
+    const cards = grid.locator('.release-card')
+    test.skip((await cards.count()) !== 1, 'Not exactly one release: no lone card on the home page')
+
+    const box = (await grid.boundingBox())!
+    const card = (await cards.first().boundingBox())!
+    expect(card.width).toBeGreaterThan(box.width - 2)
+    // Square album art stays square and sensibly sized, the title beside it.
+    const cover = (await cards.first().locator('.release-cover').boundingBox())!
+    expect(cover.width).toBeLessThanOrEqual(362)
+    expect(Math.abs(cover.width - cover.height)).toBeLessThan(2)
+    const name = (await cards.first().locator('.release-name').boundingBox())!
+    expect(name.x).toBeGreaterThan(cover.x + cover.width)
+
+    // On a phone it stacks: the title under the cover.
+    await page.setViewportSize({ width: 375, height: 800 })
+    const c2 = (await cards.first().locator('.release-cover').boundingBox())!
+    const n2 = (await cards.first().locator('.release-name').boundingBox())!
+    expect(n2.y).toBeGreaterThan(c2.y + c2.height)
   })
 })
