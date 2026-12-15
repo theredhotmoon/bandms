@@ -244,7 +244,11 @@ const endClips = footClips(post.clips, post.blocks)
         concertsBase={concertsBase}
         copy={concertCopy}
       />
-      <AlbumCards lang={lang} albums={post.albums} contained />
+      {(post.albums?.length ?? 0) > 0 && (
+        <div class="art-albums">
+          <AlbumCards lang={lang} albums={post.albums} contained fillSingle />
+        </div>
+      )}
       {endClips.length > 0 && (
         <div class="art-clips" data-testid="post-clips">
           <ClipsGrid clips={endClips} heading={t.clipsTitle} copy={site} />
@@ -583,6 +587,8 @@ const endClips = footClips(post.clips, post.blocks)
      elements the file itself renders, not to markup a child component emits. */
   .art-body { padding-top: 44px; padding-bottom: 8px; }
   .art-clips { margin-top: 36px; }
+  /* Room above the "Photos" heading, so it doesn't read as part of the text. */
+  .art-albums { margin-top: 56px; }
 
   /* Draft preview: a band across the top, so nobody mistakes it for the live page. */
   .art-preview {

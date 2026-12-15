@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-15 (photo albums in news posts)
+
+### Changed
+- **One linked album fills the whole news post.** When a news post links just one photo album, its card now spans the full width of the article instead of half of it. Two or more albums still sit side by side as before.
+- **More room above "Photos".** The photo albums at the end of a news post now have clear space above their heading, so it no longer runs into the text.
+
 ## [Unreleased] — 2026-12-15 (photo albums: English titles, gallery switch, gallery order)
 
 ### Added
