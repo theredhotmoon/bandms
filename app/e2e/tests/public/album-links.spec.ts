@@ -57,6 +57,9 @@ test.describe.serial('Public — albums linked from a post, show, release and me
   let loneAlbumId: number | null = null
   let loneAlbumSlug = ''
   let lonePostId: number | null = null
+  // …and a tag only it carries, so the gallery's filter can leave it alone.
+  let loneTagId: number | null = null
+  const loneTagName = `E2E Lone ${stamp}`
   let merchSlug = ''
   let merchSection: string | null = null
   const enabledByUs: string[] = []
@@ -139,6 +142,9 @@ test.describe.serial('Public — albums linked from a post, show, release and me
     merchId = (await merch.json()).data.id
     merchSlug = (await merch.json()).data.slug
 
+    const tag = await request.post(`${API}/api/tags`, { headers: adminHeaders(), data: { name: { en: loneTagName } } })
+    expect(tag.status(), await tag.text()).toBe(201)
+    loneTagId = (await tag.json()).data.id
     const lone = await request.post(`${API}/api/albums/batch`, {
       headers: adminHeaders(),
       timeout: 90_000,
@@ -147,6 +153,7 @@ test.describe.serial('Public — albums linked from a post, show, release and me
         published_at: new Date(Date.now() - 86_400_000).toISOString().slice(0, 16),
         'files[]': { name: 'c.png', mimeType: 'image/png', buffer: TEST_PNG },
         'captions[]': 'only',
+        'tag_ids[]': String(loneTagId),
       },
     })
     expect(lone.status(), await lone.text()).toBe(201)
@@ -176,6 +183,7 @@ test.describe.serial('Public — albums linked from a post, show, release and me
     if (merchId !== null) await request.delete(`${API}/api/shop/${merchId}`, { headers: adminHeaders() })
     if (lonePostId !== null) await request.delete(`${API}/api/posts/${lonePostId}`, { headers: adminHeaders() })
     if (loneAlbumId !== null) await request.delete(`${API}/api/albums/${loneAlbumId}`, { headers: adminHeaders() })
+    if (loneTagId !== null) await request.delete(`${API}/api/tags/${loneTagId}`, { headers: adminHeaders() })
     if (albumId !== null) await request.delete(`${API}/api/albums/${albumId}`, { headers: adminHeaders() })
     for (const slug of enabledByUs) {
       await request.put(`${API}/api/admin/modules/${slug}`, { headers: adminHeaders(), data: { enabled: false } })
@@ -290,6 +298,29 @@ test.describe.serial('Public — albums linked from a post, show, release and me
     await expect(cards).toHaveCount(1)
     const list = (await also.locator('ul').boundingBox())!
     expect((await cards.first().boundingBox())!.width).toBeGreaterThan(list.width - 2)
+  })
+
+  test('the gallery shows a lone album full width, and several in columns', async ({ page }) => {
+    await page.goto(`${WEB}/en/${photosSection}`)
+    await hydrated(page, '.gb-chip')
+    const grid = page.locator('#gallery-grid')
+    const cards = page.getByTestId('gallery-album-card')
+
+    // This run seeded two albums, so "All" lays them out in columns.
+    const all = (await grid.boundingBox())!
+    expect((await cards.first().boundingBox())!.width).toBeLessThan(all.width / 1.5)
+
+    // The lone album's own tag leaves it the only card: it fills the row.
+    await page.locator('.gb-chip', { hasText: loneTagName }).click()
+    await expect(cards).toHaveCount(1)
+    const one = (await grid.boundingBox())!
+    expect((await cards.first().boundingBox())!.width).toBeGreaterThan(one.width - 2)
+    expect((await cards.first().locator('.gb-cover').boundingBox())!.height).toBeLessThanOrEqual(520)
+
+    // On a phone every card is full width already; the lone one keeps the
+    // regular 240px cover rather than shrinking to a narrow 16:9.
+    await page.setViewportSize({ width: 375, height: 800 })
+    expect((await cards.first().locator('.gb-cover').boundingBox())!.height).toBeGreaterThanOrEqual(239)
   })
 
   test('the gallery card opens the album page', async ({ page }) => {
