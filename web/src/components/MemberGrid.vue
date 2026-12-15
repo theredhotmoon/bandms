@@ -84,7 +84,7 @@ onMounted(() => {
 <template>
   <div>
     <!-- CURRENT LINE-UP -->
-    <div class="mg-grid">
+    <div :class="['mg-grid', { 'mg-grid--single': current.length === 1 }]" data-testid="member-grid">
       <component
         :is="member.pageUrl ? 'a' : 'button'"
         v-for="member in current"
@@ -190,6 +190,26 @@ onMounted(() => {
 
 <style scoped>
 .mg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+/* A lone member fills the row, as one item does everywhere else. A portrait
+   stretched to the row and cropped wide would lose the face, so the card
+   turns sideways: a square photo, the name and instruments beside it.
+   Doubled class: outranks the breakpoints' column counts below. */
+.mg-grid.mg-grid--single { grid-template-columns: 1fr; }
+.mg-grid--single .mg-card { flex-direction: row; }
+.mg-grid--single .mg-photo { flex: 0 0 min(360px, 45%); height: auto; aspect-ratio: 1; }
+.mg-grid--single .mg-body {
+  flex: 1;
+  /* A flex item will not shrink below its longest word without this. */
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 24px 32px;
+  border-top: 0;
+  border-left: var(--border-width-card) solid var(--color-border);
+}
+.mg-grid--single .mg-name { font-size: clamp(30px, 4vw, 48px); overflow-wrap: anywhere; }
 
 .mg-card {
   all: unset;
@@ -382,5 +402,13 @@ onMounted(() => {
   .mg-panel-photo { border-right: none; border-bottom: var(--border-width-emphasis) solid var(--color-border); height: 240px; min-height: 0; }
   .mg-panel-name { font-size: 30px; max-width: 100%; }
   .mg-scrim { padding: 12px; }
+  /* Too narrow to sit side by side: the lone member stacks like any card. */
+  .mg-grid--single .mg-card { flex-direction: column; }
+  .mg-grid--single .mg-photo { flex: none; height: 260px; aspect-ratio: auto; }
+  .mg-grid--single .mg-body {
+    padding: 16px 18px 18px;
+    border-left: 0;
+    border-top: var(--border-width-card) solid var(--color-border);
+  }
 }
 </style>
