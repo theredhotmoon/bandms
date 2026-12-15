@@ -56,7 +56,7 @@ const galleryVideos = toGalleryVideos(videos, { ...siteCopy(siteConfig, lang), v
     ) : (
       <>
         <SectionHead icon="youtube" title={t.heading} />
-        <VideoGallery client:visible videos={galleryVideos} closeLabel={t.close} watchLabel={t.watch} perPage={perPage} showMoreLabel={showMoreLabel} />
+        <VideoGallery client:visible videos={galleryVideos} closeLabel={t.close} watchLabel={t.watch} perPage={perPage} showMoreLabel={showMoreLabel} fillSingle />
       </>
     )}
   </section>

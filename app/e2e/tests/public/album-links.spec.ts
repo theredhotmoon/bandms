@@ -230,6 +230,8 @@ test.describe.serial('Public — albums linked from a post, show, release and me
       expect(card.width).toBeGreaterThan(grid.width - 2)
       // Full page width, yet the cover stays within the screen.
       expect((await section.locator('.ac-cover').boundingBox())!.height).toBeLessThanOrEqual(520)
+      // The cap crops the cover; it must not narrow it inside a wide card.
+      expect((await section.locator('.ac-cover').boundingBox())!.width).toBeGreaterThan(card.width - 8)
       const gap = await section.evaluate(el => parseFloat(getComputedStyle(el).paddingTop))
       expect(gap).toBeGreaterThanOrEqual(48)
     })
@@ -247,6 +249,8 @@ test.describe.serial('Public — albums linked from a post, show, release and me
     const card = (await cards.first().boundingBox())!
     expect(card.width).toBeGreaterThan(grid.width - 2)
     expect((await section.locator('.ac-cover').boundingBox())!.height).toBeLessThanOrEqual(520)
+    // The cap crops the cover; it must not narrow it inside a wide card.
+    expect((await section.locator('.ac-cover').boundingBox())!.width).toBeGreaterThan(card.width - 8)
     // Merch spaces the section from outside (it sits in the page's own box).
     const gap = await section.evaluate(el => parseFloat(getComputedStyle(el.parentElement!).marginTop))
     expect(gap).toBeGreaterThanOrEqual(48)
@@ -316,6 +320,8 @@ test.describe.serial('Public — albums linked from a post, show, release and me
     const one = (await grid.boundingBox())!
     expect((await cards.first().boundingBox())!.width).toBeGreaterThan(one.width - 2)
     expect((await cards.first().locator('.gb-cover').boundingBox())!.height).toBeLessThanOrEqual(520)
+    expect((await cards.first().locator('.gb-cover').boundingBox())!.width)
+      .toBeGreaterThan((await cards.first().boundingBox())!.width - 8)
 
     // On a phone every card is full width already; the lone one keeps the
     // regular 240px cover rather than shrinking to a narrow 16:9.

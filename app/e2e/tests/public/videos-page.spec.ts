@@ -144,6 +144,11 @@ test.describe.serial('Public — videos page (official and fan)', () => {
     await expect(official.getByTestId('video-fan-label')).toHaveCount(0)
     await expect(official.getByTestId('video-credit')).toHaveCount(0)
     await expect(official).toContainText('Music video')
+
+    // Several videos share the row; only a lone one fills it (fillSingle).
+    await expect(page.locator('#video-grid')).not.toHaveClass(/vg--single/)
+    const grid = (await page.locator('#video-grid').boundingBox())!
+    expect((await official.boundingBox())!.width).toBeLessThan(grid.width / 1.5)
   })
 
   test('a fan video opens in the player like any other', async ({ page, request }) => {
