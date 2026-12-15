@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-15 (album page "See also")
+
+### Changed
+- **A single "See also" link fills the album page.** When only one news post, show, release or merch item links a photo album, its "See also" card on the album's page now spans the full width. Two or more links still sit side by side.
+
 ## [Unreleased] — 2026-12-15 (photo albums on merch pages)
 
 ### Changed
