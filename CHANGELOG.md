@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-15 (photo albums on shows and releases)
+
+### Changed
+- **One linked album fills the show or release page too.** Like news posts, a show or release that links just one photo album now shows its card across the full width of the page. Its picture is kept to a sensible height, so it never fills the whole screen. Two or more albums still sit side by side.
+- **More room above "Photos" on shows and releases.** The album section now has clear space above its heading, so it doesn't run into the section before it.
+
 ## [Unreleased] — 2026-12-15 (photo albums in news posts)
 
 ### Changed
