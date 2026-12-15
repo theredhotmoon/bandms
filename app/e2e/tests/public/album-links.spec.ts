@@ -53,6 +53,10 @@ test.describe.serial('Public — albums linked from a post, show, release and me
   let concertsSection: string | null = null
   let releasesSection: string | null = null
   let merchId: number | null = null
+  // A second album only one post links: its "See also" holds a single card.
+  let loneAlbumId: number | null = null
+  let loneAlbumSlug = ''
+  let lonePostId: number | null = null
   let merchSlug = ''
   let merchSection: string | null = null
   const enabledByUs: string[] = []
@@ -135,6 +139,31 @@ test.describe.serial('Public — albums linked from a post, show, release and me
     merchId = (await merch.json()).data.id
     merchSlug = (await merch.json()).data.slug
 
+    const lone = await request.post(`${API}/api/albums/batch`, {
+      headers: adminHeaders(),
+      timeout: 90_000,
+      multipart: {
+        title: `E2E Lone Album ${stamp}`,
+        published_at: new Date(Date.now() - 86_400_000).toISOString().slice(0, 16),
+        'files[]': { name: 'c.png', mimeType: 'image/png', buffer: TEST_PNG },
+        'captions[]': 'only',
+      },
+    })
+    expect(lone.status(), await lone.text()).toBe(201)
+    loneAlbumId = (await lone.json()).data.id
+    loneAlbumSlug = (await lone.json()).data.slug
+    const lonePost = await request.post(`${API}/api/posts`, {
+      headers: adminHeaders(),
+      data: {
+        ...(await postRequiredFields(request, API)),
+        title: { en: `E2E Lone Album Post ${stamp}` },
+        published_at: new Date(Date.now() - 3_600_000).toISOString().slice(0, 16),
+        album_ids: [loneAlbumId],
+      },
+    })
+    expect(lonePost.status(), await lonePost.text()).toBe(201)
+    lonePostId = (await lonePost.json()).data.id
+
     await rebuildAndWait(request, Date.now(), API)
   })
 
@@ -145,6 +174,8 @@ test.describe.serial('Public — albums linked from a post, show, release and me
     if (venueId !== null) await request.delete(`${API}/api/venues/${venueId}`, { headers: adminHeaders() })
     if (releaseId !== null) await request.delete(`${API}/api/releases/${releaseId}`, { headers: adminHeaders() })
     if (merchId !== null) await request.delete(`${API}/api/shop/${merchId}`, { headers: adminHeaders() })
+    if (lonePostId !== null) await request.delete(`${API}/api/posts/${lonePostId}`, { headers: adminHeaders() })
+    if (loneAlbumId !== null) await request.delete(`${API}/api/albums/${loneAlbumId}`, { headers: adminHeaders() })
     if (albumId !== null) await request.delete(`${API}/api/albums/${albumId}`, { headers: adminHeaders() })
     for (const slug of enabledByUs) {
       await request.put(`${API}/api/admin/modules/${slug}`, { headers: adminHeaders(), data: { enabled: false } })
@@ -243,6 +274,22 @@ test.describe.serial('Public — albums linked from a post, show, release and me
     await expect(link).toHaveAttribute('href', `/en/${postsSection}/${postSlug}`)
 
     await expect(page.getByTestId('album-back')).toHaveAttribute('href', `/en/${photosSection}`)
+
+    // Four links (post, show, release, merch) share the row in columns.
+    const cards = also.locator('li')
+    await expect(cards).toHaveCount(4)
+    const list = (await also.locator('ul').boundingBox())!
+    expect((await cards.first().boundingBox())!.width).toBeLessThan(list.width / 2)
+  })
+
+  test('an album only one post links shows that link full width under "See also"', async ({ page }) => {
+    await page.goto(`${WEB}/en/${photosSection}/${loneAlbumSlug}`)
+
+    const also = page.getByTestId('album-see-also')
+    const cards = also.locator('li')
+    await expect(cards).toHaveCount(1)
+    const list = (await also.locator('ul').boundingBox())!
+    expect((await cards.first().boundingBox())!.width).toBeGreaterThan(list.width - 2)
   })
 
   test('the gallery card opens the album page', async ({ page }) => {

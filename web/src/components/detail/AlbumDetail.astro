@@ -101,7 +101,7 @@ const seeAlso = (album.linked ?? [])
   {seeAlso.length > 0 && (
     <section class="ad-also page-content" data-testid="album-see-also">
       <h2 class="ad-also-h">{t.seeAlso}</h2>
-      <ul class="ad-also-list">
+      <ul class:list={['ad-also-list', { 'ad-also-list--single': seeAlso.length === 1 }]}>
         {seeAlso.map(l => (
           <li>
             <a class="ad-also-link" href={l.href}>
@@ -155,6 +155,8 @@ const seeAlso = (album.linked ?? [])
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
     gap: 16px;
   }
+  /* One link fills the row, as one linked album does on the pages it links. */
+  .ad-also-list--single { grid-template-columns: 1fr; }
   .ad-also-link {
     display: flex;
     flex-direction: column;
