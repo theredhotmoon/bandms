@@ -290,7 +290,7 @@ const priceOf = (item: (typeof physical)[number]) => {
           <Icon name="youtube" size={26} color="var(--color-accent)" />
           <h2 class="mu-h2">{t.videos}</h2>
         </div>
-        <VideoGallery client:visible videos={galleryVideos} closeLabel={t.close} watchLabel={t.watch} showMoreLabel={siteCopy(siteConfig, lang).showMore} />
+        <VideoGallery client:visible videos={galleryVideos} closeLabel={t.close} watchLabel={t.watch} showMoreLabel={siteCopy(siteConfig, lang).showMore} fillSingle />
       </section>
     </>
   )}

@@ -172,4 +172,24 @@ test.describe.serial('Public — videos page (official and fan)', () => {
     await expect(cards.filter({ hasText: OFFICIAL })).toHaveCount(1)
     await expect(cards.filter({ hasText: FAN })).toHaveCount(0)
   })
+
+  test('a lone music video fills the Music page', async ({ page, request }) => {
+    const config = await siteConfig(request)
+
+    await page.goto(`${WEB}/en/${config?.module_config?.releases?.slug ?? 'releases'}`)
+    const cards = page.getByTestId('video-card')
+    await expect(cards.filter({ hasText: OFFICIAL })).toHaveCount(1)
+    // This run's music video is the only one on the dev DB; a DB pulled from
+    // prod has the band's own, and then there is no lone card to measure.
+    // Skipped visibly rather than asserting something else. Several videos
+    // in columns are covered on the Videos page above.
+    test.skip((await cards.count()) !== 1, 'Other music videos exist: no lone card on the Music page')
+
+    const grid = (await page.locator('#video-grid').boundingBox())!
+    const card = (await cards.first().boundingBox())!
+    expect(card.width).toBeGreaterThan(grid.width - 2)
+    const thumb = (await cards.first().locator('.vg-thumb').boundingBox())!
+    expect(thumb.height).toBeLessThanOrEqual(520)
+    expect(thumb.width).toBeGreaterThan(card.width - 8)
+  })
 })

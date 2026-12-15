@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-15 (one music video fills the Music page)
+
+### Changed
+- **A lone music video fills the Music page.** When the Music page has just one music video, its card now spans the full width with a larger picture, kept to a sensible height. Two or more still sit side by side.
+
 ## [Unreleased] — 2026-12-15 (one video fills the Videos page)
 
 ### Changed
