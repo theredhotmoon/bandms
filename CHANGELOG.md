@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-15 (one album fills the gallery)
+
+### Changed
+- **A lone album fills the gallery.** When the gallery holds just one album, or a category you pick leaves just one, its card now spans the full width with a larger picture, kept to a sensible height. Two or more albums still sit side by side.
+
 ## [Unreleased] — 2026-12-15 (album page "See also")
 
 ### Changed

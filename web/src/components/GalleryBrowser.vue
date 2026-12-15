@@ -75,7 +75,7 @@ const { heldBack, hasMore, showMore } = useShowMore(() => visible.value, () => p
     <p v-if="visible.length === 0" class="gb-empty">{{ copy.empty }}</p>
 
     <!-- ALBUMS -->
-    <div v-else id="gallery-grid" class="gb-grid">
+    <div v-else id="gallery-grid" :class="['gb-grid', { 'gb-grid--single': visible.length === 1 }]">
       <a
         v-for="(album, i) in visible"
         :data-more-hidden="heldBack(i)"
@@ -147,6 +147,13 @@ const { heldBack, hasMore, showMore } = useShowMore(() => visible.value, () => p
 
 /* ── Album cards ──────────────────────────────────────────────────────────── */
 .gb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+/* One album (or one left by the filter) fills the row, as one linked album
+   does on the pages that link it. Doubled class: outranks the breakpoints'
+   column counts below. The cover grows with the width, capped in height. */
+.gb-grid.gb-grid--single { grid-template-columns: 1fr; }
+/* min-height: never shorter than a regular card's 240px, which a phone's
+   narrow 16:9 would otherwise undercut. */
+.gb-grid--single .gb-cover { height: auto; aspect-ratio: 16 / 9; min-height: 240px; max-height: 520px; }
 
 .gb-card {
   all: unset;
