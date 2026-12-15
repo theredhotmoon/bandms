@@ -143,6 +143,31 @@ test.describe('About page', () => {
 
   // Since the EPK links the rider page (2026-09-21) every press card here is
   // an internal route; the rider and stage-plot cards are gone for good.
+  // A lone member or contact fills the row (verified against a one-member
+  // API stub: shared band data cannot be cut to one here). These pin the
+  // other half — several stay in columns, not stretched by the single rule.
+  test('several current members share the line-up grid in columns', async ({ page }) => {
+    await page.goto(`${WEB}/en/about`)
+    const grid = page.getByTestId('member-grid')
+    const cards = grid.locator('.mg-card')
+    test.skip((await cards.count()) < 2, 'Fewer than two current members on this instance')
+
+    await expect(grid).not.toHaveClass(/mg-grid--single/)
+    const box = (await grid.boundingBox())!
+    expect((await cards.first().boundingBox())!.width).toBeLessThan(box.width / 1.5)
+  })
+
+  test('booking and press contacts sit side by side', async ({ page }) => {
+    await page.goto(`${WEB}/en/about`)
+    const contacts = page.getByTestId('about-contacts')
+    const cards = contacts.locator('.ab-contact')
+    test.skip((await cards.count()) < 2, 'Not both contact emails set on this instance')
+
+    await expect(contacts).not.toHaveClass(/ab-contacts--single/)
+    const box = (await contacts.boundingBox())!
+    expect((await cards.first().boundingBox())!.width).toBeLessThan(box.width / 1.5)
+  })
+
   test('press cards are internal routes, and none is the rider', async ({ page }) => {
     await page.goto(`${WEB}/en/about`)
 

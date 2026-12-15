@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-15 (About page: one member or contact fills the row)
+
+### Changed
+- **A lone band member fills the About page line-up.** With just one current member, their card now spans the full width: the photo sits on the left at a good size, with a larger name and their instruments beside it. On phones it stacks like any other card. Two or more members still sit side by side.
+- **A lone contact fills its row.** If only the booking email or only the press email is set, its box now spans the full width instead of half of it.
+
 ## [Unreleased] — 2026-12-15 (one release fills the home page)
 
 ### Changed

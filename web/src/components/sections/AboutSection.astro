@@ -295,7 +295,7 @@ const contacts = [
         )}
 
         {contacts.length > 0 && (
-          <div class="ab-contacts">
+          <div class:list={['ab-contacts', { 'ab-contacts--single': contacts.length === 1 }]} data-testid="about-contacts">
             {contacts.map(contact => (
               <a class="ab-contact" href={`mailto:${contact.email}`}>
                 <span>
@@ -484,6 +484,8 @@ const contacts = [
   }
 
   .ab-contacts { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 22px; }
+  /* One contact fills the row, as one item does everywhere else. */
+  .ab-contacts--single { grid-template-columns: 1fr; }
   .ab-contact {
     display: flex;
     align-items: center;
