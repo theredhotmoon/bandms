@@ -3,6 +3,46 @@ import { adminHeaders, TEST_PNG } from '../../fixtures/admin-api'
 
 test.use({ storageState: 'e2e/.auth/admin.json' })
 
+/**
+ * The album the action and photo-grid tests work on: their own, seeded per
+ * worker and deleted after. They used to take the list's first row — and
+ * new albums go to the top of the list (the gallery's order), so that was
+ * often an album another spec was creating or deleting at the same moment,
+ * or one of the band's own, whose photo the "remove photo" test deletes.
+ */
+const OWN_ALBUM = `e2e-photos-spec-${Date.now()}${Math.random().toString(36).slice(2, 6)}`
+
+function seedOwnAlbum(): void {
+  let id: number | null = null
+  test.beforeAll(async ({ request }) => {
+    const res = await request.post('/api/albums/batch', {
+      headers: adminHeaders(),
+      timeout: 90_000,
+      multipart: {
+        title: OWN_ALBUM,
+        'files[]': { name: 'e2e.png', mimeType: 'image/png', buffer: TEST_PNG },
+        'captions[]': '',
+      },
+    })
+    if (!res.ok()) throw new Error(`Seeding the album failed: ${res.status()} ${await res.text()}`)
+    id = ((await res.json()) as { data: { id: number } }).data.id
+    // Three photos, so removing one in a test still leaves a grid.
+    for (let i = 0; i < 2; i++) {
+      const more = await request.post(`/api/albums/${id}/photos`, {
+        headers: adminHeaders(),
+        timeout: 90_000,
+        multipart: { 'files[]': { name: 'e2e.png', mimeType: 'image/png', buffer: TEST_PNG }, 'captions[]': '' },
+      })
+      if (!more.ok()) throw new Error(`Adding a photo failed: ${more.status()}`)
+    }
+  })
+  test.afterAll(async ({ request }) => {
+    if (id !== null) await request.delete(`/api/albums/${id}`, { headers: adminHeaders() })
+  })
+}
+
+const ownRows = (page: import('@playwright/test').Page) => page.locator('tbody tr').filter({ hasText: OWN_ALBUM })
+
 // ---------------------------------------------------------------------------
 // Read-only / structural tests
 // ---------------------------------------------------------------------------
@@ -74,13 +114,15 @@ test.describe('Admin Photos — new album modal', () => {
 // ---------------------------------------------------------------------------
 
 test.describe('Admin Photos — album actions', () => {
+  seedOwnAlbum()
+
   test.beforeEach(async ({ page }) => {
     await page.goto('/admin/photos')
     await page.waitForLoadState('networkidle')
   })
 
   test('edit album: modal opens with "Edit album" title', async ({ page }) => {
-    const rows = page.locator('tbody tr')
+    const rows = ownRows(page)
     const count = await rows.count()
     test.skip(count === 0, 'No albums — skipping edit test')
 
@@ -88,23 +130,29 @@ test.describe('Admin Photos — album actions', () => {
 
     await expect(page.locator('.modal-overlay')).toBeVisible()
     await expect(page.locator('.modal-overlay').getByText('Edit album')).toBeVisible()
-    // Title input should be pre-filled
-    const titleInput = page.locator('.modal-overlay .field-input').first()
-    await expect(titleInput).not.toHaveValue('')
+    // The title is one row per language; at least one is filled. Which one
+    // is the band's call (an album may be titled in Polish only), so no row
+    // is picked by position.
+    const filled = await page.locator('.modal-overlay [data-field-key="album.title"] input').evaluateAll(
+      (els) => els.filter((el) => (el as HTMLInputElement).value.trim() !== '').length,
+    )
+    expect(filled).toBeGreaterThan(0)
   })
 
   test('edit album: save shows "Album updated" toast', async ({ page }) => {
-    const rows = page.locator('tbody tr')
+    const rows = ownRows(page)
     const count = await rows.count()
     test.skip(count === 0, 'No albums — skipping edit toast test')
 
     await rows.first().getByRole('button', { name: 'Edit' }).click()
     await expect(page.locator('.modal-overlay')).toBeVisible()
 
-    // Append a space to the title to make a minimal change
-    const titleInput = page.locator('.modal-overlay .field-input').first()
-    const currentTitle = await titleInput.inputValue()
-    await titleInput.fill(currentTitle.trim() + ' ')
+    // Append a space to a filled title row to make a minimal change (the API
+    // trims it, so the album is left as it was).
+    const inputs = await page.locator('.modal-overlay [data-field-key="album.title"] input').all()
+    let target = inputs[0]
+    for (const input of inputs) if ((await input.inputValue()).trim() !== '') { target = input; break }
+    await target.fill((await target.inputValue()).trim() + ' ')
 
     await page.locator('.modal-overlay').getByRole('button', { name: /save/i }).click()
 
@@ -113,7 +161,7 @@ test.describe('Admin Photos — album actions', () => {
   })
 
   test('edit album: cancel keeps modal closed without saving', async ({ page }) => {
-    const rows = page.locator('tbody tr')
+    const rows = ownRows(page)
     const count = await rows.count()
     test.skip(count === 0, 'No albums — skipping cancel test')
 
@@ -125,15 +173,17 @@ test.describe('Admin Photos — album actions', () => {
   })
 
   test('edit album: empty title shows validation error', async ({ page }) => {
-    const rows = page.locator('tbody tr')
+    const rows = ownRows(page)
     const count = await rows.count()
     test.skip(count === 0, 'No albums — skipping validation test')
 
     await rows.first().getByRole('button', { name: 'Edit' }).click()
     await expect(page.locator('.modal-overlay')).toBeVisible()
 
-    const titleInput = page.locator('.modal-overlay .field-input').first()
-    await titleInput.clear()
+    // Every language blank: the band's first language's row becomes required.
+    const titleInputs = page.locator('.modal-overlay [data-field-key="album.title"] input')
+    for (const input of await titleInputs.all()) await input.clear()
+    const titleInput = page.locator('.modal-overlay [data-field-key="album.title"] input[required]')
 
     await page.locator('.modal-overlay').getByRole('button', { name: /save/i }).click()
 
@@ -154,7 +204,7 @@ test.describe('Admin Photos — album actions', () => {
   })
 
   test('delete album: ConfirmDialog appears on Delete click', async ({ page }) => {
-    const rows = page.locator('tbody tr')
+    const rows = ownRows(page)
     const count = await rows.count()
     test.skip(count === 0, 'No albums — skipping delete dialog test')
 
@@ -173,13 +223,15 @@ test.describe('Admin Photos — album actions', () => {
 // ---------------------------------------------------------------------------
 
 test.describe('Admin Photos — photo grid inside album', () => {
+  seedOwnAlbum()
+
   test.beforeEach(async ({ page }) => {
     await page.goto('/admin/photos')
     await page.waitForLoadState('networkidle')
   })
 
   test('clicking photo count button opens photo grid modal', async ({ page }) => {
-    const rows = page.locator('tbody tr')
+    const rows = ownRows(page)
     const count = await rows.count()
     test.skip(count === 0, 'No albums — skipping photo grid test')
 
@@ -194,7 +246,7 @@ test.describe('Admin Photos — photo grid inside album', () => {
   })
 
   test('photo grid shows photos or "No photos in this album." message', async ({ page }) => {
-    const rows = page.locator('tbody tr')
+    const rows = ownRows(page)
     const count = await rows.count()
     test.skip(count === 0, 'No albums — skipping photo grid content test')
 
@@ -215,7 +267,7 @@ test.describe('Admin Photos — photo grid inside album', () => {
   })
 
   test('EPK toggle (★) on a photo shows toast', async ({ page }) => {
-    const rows = page.locator('tbody tr')
+    const rows = ownRows(page)
     const count = await rows.count()
     test.skip(count === 0, 'No albums — skipping EPK toggle test')
 
@@ -239,7 +291,7 @@ test.describe('Admin Photos — photo grid inside album', () => {
   })
 
   test('remove photo (✕) button triggers delete without ConfirmDialog', async ({ page }) => {
-    const rows = page.locator('tbody tr')
+    const rows = ownRows(page)
     const count = await rows.count()
     test.skip(count === 0, 'No albums — skipping photo remove test')
 
@@ -260,7 +312,7 @@ test.describe('Admin Photos — photo grid inside album', () => {
   })
 
   test('reorder hint is shown when photos exist', async ({ page }) => {
-    const rows = page.locator('tbody tr')
+    const rows = ownRows(page)
     const count = await rows.count()
     test.skip(count === 0, 'No albums — skipping reorder hint test')
 
@@ -276,7 +328,7 @@ test.describe('Admin Photos — photo grid inside album', () => {
   })
 
   test('closing photo grid modal hides it', async ({ page }) => {
-    const rows = page.locator('tbody tr')
+    const rows = ownRows(page)
     const count = await rows.count()
     test.skip(count === 0, 'No albums — skipping modal close test')
 

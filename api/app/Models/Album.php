@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasClips;
+use App\Support\Locales;
 use App\Traits\HasTranslatedSlug;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -17,17 +18,42 @@ class Album extends Model
 {
     use HasTranslatedSlug, HasTranslations, HasClips;
 
-    /** Only the slug: an album's title is a plain string. */
-    public array $translatable = ['slug'];
+    public array $translatable = ['title', 'slug'];
 
-    protected $fillable = ['title', 'slug', 'description', 'venue_id', 'concert_id', 'taken_at', 'published_at'];
+    protected $fillable = ['title', 'slug', 'description', 'venue_id', 'concert_id', 'taken_at', 'published_at', 'show_in_gallery', 'sort_order'];
+
+    protected $attributes = [
+        'show_in_gallery' => true,
+        'sort_order'      => 0,
+    ];
 
     protected function casts(): array
     {
         return [
-            'taken_at'     => 'datetime',
-            'published_at' => 'datetime',
+            'taken_at'        => 'datetime',
+            'published_at'    => 'datetime',
+            'show_in_gallery' => 'boolean',
+            'sort_order'      => 'integer',
         ];
+    }
+
+    /**
+     * The title in the request's language, down the declared fallback chain
+     * (Locales::resolve, not Spatie's own fallback config). Never null: a
+     * static build bakes it.
+     */
+    public function resolvedTitle(?string $locale = null): string
+    {
+        return Locales::resolve($this->getTranslations('title'), $locale) ?? '';
+    }
+
+    /** The band's order: the Gallery's order, and the admin list's. */
+    public function scopeInGalleryOrder(Builder $query): Builder
+    {
+        return $query->orderBy('sort_order')
+            ->orderByDesc('taken_at')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
     }
 
     public function venue(): BelongsTo

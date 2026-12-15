@@ -474,6 +474,8 @@ Route::middleware('auth:api')->group(function () {
         Route::delete('/tags/{tag}', [TagController::class, 'destroy'])->name('api.tags.destroy');
 
         Route::post('/albums/batch', [AlbumController::class, 'batchStore'])->name('api.albums.batch');
+        // Before /albums/{album}, or "reorder" binds as an album id.
+        Route::put('/albums/reorder', [AlbumController::class, 'reorder'])->name('api.albums.reorder');
         Route::put('/albums/{album}', [AlbumController::class, 'update'])->name('api.albums.update');
         Route::delete('/albums/{album}', [AlbumController::class, 'destroy'])->name('api.albums.destroy');
         Route::post('/albums/{album}/photos', [AlbumController::class, 'addPhotos'])->name('api.albums.photos.add');

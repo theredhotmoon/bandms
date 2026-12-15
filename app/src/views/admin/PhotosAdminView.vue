@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive, computed, watch, nextTick } from 'vue'
 import { useDirtyGuard } from '@/composables/useDirtyGuard'
 import { toast } from 'vue-sonner'
 import { useI18n } from 'vue-i18n'
@@ -9,6 +9,8 @@ import AdminModal from '@/components/admin/AdminModal.vue'
 import ConfirmDialog from '@/components/admin/ConfirmDialog.vue'
 import BatchPhotoUpload from '@/components/admin/forms/BatchPhotoUpload.vue'
 import TagQuickAdd from '@/components/admin/forms/TagQuickAdd.vue'
+import TranslatedField from '@/components/admin/forms/TranslatedField.vue'
+import { LOCALES, bagFrom, bagHasText, compactBag, emptyBag, type Lang } from '@/locales'
 import { pushUnique } from '@/utils/pushUnique'
 import AlbumAddPhotos from '@/components/admin/forms/AlbumAddPhotos.vue'
 import PhotoMemberTags from '@/components/admin/PhotoMemberTags.vue'
@@ -21,13 +23,12 @@ import { useAuth } from '@/composables/useAuth'
 import { addAlbumPhotos, removeAlbumPhoto } from '@/api/albums'
 import { setPhotoMembers, togglePhotoEpkFeatured } from '@/api/photos'
 import type { UploadProgress } from '@/api/albums'
-import type { Album, AlbumPayload, AlbumPhoto } from '@/types/album'
-import type { Localized } from '@/types/website-module'
+import type { Album, AlbumPayload, AlbumPhoto, BatchAlbumUploadMeta } from '@/types/album'
 import { reportSaveError } from '@/utils/formErrors'
 import { useTagLabel } from '@/composables/useTagLabel'
 
 const tagName = useTagLabel()
-const { query, update, remove, reorderPhotos } = useAlbums()
+const { query, update, remove, reorderPhotos, reorder } = useAlbums()
 const createAlbumWithPhotos = useCreateAlbumWithPhotos()
 const { query: venuesQ } = useVenues()
 const { query: concertsQ } = useConcerts()
@@ -43,16 +44,7 @@ const batchProgress = ref<UploadProgress | null>(null)
 
 async function handleBatchUpload(
   files: { file: File; caption: string }[],
-  meta: {
-    title: string
-    slug: Partial<Localized>
-    description: string | null
-    venue_id: number | null
-    concert_id: number | null
-    taken_at: string | null
-    published_at: string | null
-    tag_ids: number[]
-  },
+  meta: BatchAlbumUploadMeta,
 ) {
   batchUploading.value = true
   batchProgress.value = null
@@ -73,8 +65,10 @@ async function handleBatchUpload(
 // ── Edit album metadata ───────────────────────────────────────
 const showEdit = ref(false)
 const editAlbum = ref<Album | null>(null)
+const titlePlaceholder = (l: Lang): string => t('media.batchUpload.albumTitlePlaceholder', {}, { locale: l })
 const editForm = reactive({
-  title: '',
+  title: emptyBag(),
+  show_in_gallery: true,
   description: '',
   venue_id: '' as string,
   concert_id: '' as string,
@@ -88,7 +82,8 @@ const { isDirty: editDirty } = useDirtyGuard(() => editForm, showEdit)
 
 function openEdit(album: Album) {
   editAlbum.value = album
-  editForm.title        = album.title
+  editForm.title        = bagFrom(album.translations?.title, album.title)
+  editForm.show_in_gallery = album.show_in_gallery ?? true
   editForm.description  = album.description ?? ''
   editForm.venue_id     = album.venue?.id != null ? String(album.venue.id) : ''
   editForm.concert_id   = album.concert?.id != null ? String(album.concert.id) : ''
@@ -109,7 +104,9 @@ async function saveEdit() {
   if (!editAlbum.value) return
   fieldErrors.value = {}
   const payload: AlbumPayload = {
-    title:        editForm.title,
+    // `{}` when blank, so the API's required rule answers with a `title` error.
+    title:        bagHasText(editForm.title) ? compactBag(editForm.title) : {},
+    show_in_gallery: editForm.show_in_gallery,
     description:  editForm.description || null,
     venue_id:     editForm.venue_id ? parseInt(editForm.venue_id) : null,
     concert_id:   editForm.concert_id ? parseInt(editForm.concert_id) : null,
@@ -123,6 +120,77 @@ async function saveEdit() {
     showEdit.value = false
   } catch (e) {
     reportSaveError(e, t('common.state.somethingWentWrong'), fieldErrors)
+  }
+}
+
+// ── Gallery order: drag the album list ────────────────────────
+// The list as the band is arranging it. Follows the server until a drag
+// starts; from then until Save/Discard it is the band's draft.
+const albumRows = ref<Album[]>([])
+const albumOrderDirty = ref(false)
+const draggedAlbumIdx = ref<number | null>(null)
+
+watch(() => query.data.value, (albums) => {
+  if (!albumOrderDirty.value) albumRows.value = [...(albums ?? [])]
+  else {
+    // Keep the draft order, but pick up edits, new albums and deletions.
+    const fresh = new Map((albums ?? []).map((a) => [a.id, a]))
+    const kept = albumRows.value.filter((a) => fresh.has(a.id)).map((a) => fresh.get(a.id)!)
+    const keptIds = new Set(kept.map((a) => a.id))
+    albumRows.value = [...(albums ?? []).filter((a) => !keptIds.has(a.id)), ...kept]
+  }
+}, { immediate: true })
+
+function onAlbumDragStart(idx: number, event: DragEvent) {
+  draggedAlbumIdx.value = idx
+  // Firefox starts no drag unless dragstart sets some data.
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('text/plain', String(idx))
+  }
+}
+
+function onAlbumDragOver(idx: number) {
+  const from = draggedAlbumIdx.value
+  if (from === null || from === idx) return
+  const rows = [...albumRows.value]
+  const [moved] = rows.splice(from, 1)
+  rows.splice(idx, 0, moved)
+  albumRows.value = rows
+  draggedAlbumIdx.value = idx
+  albumOrderDirty.value = rows.map((a) => a.id).join(',') !== (query.data.value ?? []).map((a) => a.id).join(',')
+}
+
+function onAlbumDragEnd() {
+  draggedAlbumIdx.value = null
+}
+
+/** Arrow keys on the handle: the same move without a mouse. */
+async function moveAlbum(idx: number, by: -1 | 1, e: KeyboardEvent) {
+  const to = idx + by
+  if (to < 0 || to >= albumRows.value.length) return
+  draggedAlbumIdx.value = idx
+  onAlbumDragOver(to)
+  draggedAlbumIdx.value = null
+  // The row moved, and the focused button with it: keep focus on it.
+  const handle = e.currentTarget as HTMLElement
+  await nextTick()
+  handle.focus()
+}
+
+function discardAlbumOrder() {
+  albumOrderDirty.value = false
+  albumRows.value = [...(query.data.value ?? [])]
+}
+
+async function saveAlbumOrder() {
+  try {
+    const saved = await reorder.mutateAsync(albumRows.value.map((a) => a.id))
+    albumOrderDirty.value = false
+    albumRows.value = [...saved]
+    toast.success(t('media.photos.albumOrderSaved'))
+  } catch (e) {
+    reportSaveError(e, t('media.photos.orderFailed'))
   }
 }
 
@@ -302,6 +370,7 @@ async function confirmDelete() {
         <table v-else class="w-full">
           <thead>
             <tr style="border-bottom:1px solid var(--c-222222);">
+              <th class="th" style="width:1.5rem;"></th>
               <th class="th" style="width:60px;"></th>
               <th class="th">{{ $t('media.photos.columns.album') }}</th>
               <th class="th">{{ $t('media.photos.columns.concertVenue') }}</th>
@@ -312,7 +381,30 @@ async function confirmDelete() {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="album in query.data.value" :key="album.id" class="table-row">
+            <tr
+              v-for="(album, idx) in albumRows"
+              :key="album.id"
+              class="table-row"
+              :class="{ 'album-dragging': draggedAlbumIdx === idx }"
+              data-testid="album-row"
+              @dragover.prevent="onAlbumDragOver(idx)"
+            >
+              <td class="td handle-cell">
+                <!-- A span, not a <button>: Firefox never starts a drag from a button. -->
+                <span
+                  role="button"
+                  tabindex="0"
+                  class="album-drag-handle"
+                  draggable="true"
+                  data-testid="album-drag-handle"
+                  :aria-label="$t('media.photos.dragAlbumHandle', { title: album.title })"
+                  :title="$t('media.photos.dragAlbumHandle', { title: album.title })"
+                  @dragstart="onAlbumDragStart(idx, $event)"
+                  @dragend="onAlbumDragEnd"
+                  @keydown.up.prevent="moveAlbum(idx, -1, $event)"
+                  @keydown.down.prevent="moveAlbum(idx, 1, $event)"
+                >⠿</span>
+              </td>
               <td class="td">
                 <div class="cover-cell">
                   <img v-if="album.cover_url" :src="album.cover_url" class="cover-thumb" :alt="album.title" />
@@ -341,6 +433,7 @@ async function confirmDelete() {
               </td>
               <td class="td text-xs" :style="album.published_at ? 'color:var(--c-34d399);' : 'color:var(--c-475569);'">
                 {{ album.published_at ? album.published_at.slice(0,10) : $t('media.photos.draft') }}
+                <div v-if="!album.show_in_gallery" class="not-in-gallery" data-testid="album-not-in-gallery">{{ $t('media.photos.notInGallery') }}</div>
               </td>
               <td class="td text-right">
                 <button @click="openEdit(album)" class="btn-edit">{{ $t('common.actions.edit') }}</button>
@@ -350,6 +443,16 @@ async function confirmDelete() {
           </tbody>
         </table>
       </div>
+      <div v-if="albumOrderDirty" class="reorder-bar" data-testid="album-order-bar">
+        <span class="reorder-hint">{{ $t('media.photos.dragAlbumsToReorder') }}</span>
+        <span class="flex gap-2">
+          <button type="button" class="btn-ghost" :disabled="reorder.isPending.value" @click="discardAlbumOrder">{{ $t('media.photos.discardAlbumOrder') }}</button>
+          <button type="button" class="btn-primary" :disabled="reorder.isPending.value" data-testid="album-order-save" @click="saveAlbumOrder">
+            {{ reorder.isPending.value ? $t('common.actions.saving') : $t('media.photos.saveAlbumOrder') }}
+          </button>
+        </span>
+      </div>
+      <div v-else-if="albumRows.length > 1" class="reorder-hint-idle">{{ $t('media.photos.dragAlbumsToReorder') }}</div>
     </div>
 
     <!-- Batch upload / new album modal -->
@@ -370,9 +473,25 @@ async function confirmDelete() {
       <form @submit.prevent="saveEdit" class="flex flex-col gap-4">
         <div>
           <label class="field-label">{{ $t('media.photos.albumTitle') }} <span style="color:var(--c-f87171);">*</span></label>
-          <input v-model="editForm.title" required class="field-input" />
+          <TranslatedField
+            v-model="editForm.title"
+            kind="input"
+            field-key="album.title"
+            :label="$t('media.photos.albumTitle')"
+            :placeholders="Object.fromEntries(LOCALES.map(l => [l, titlePlaceholder(l)]))"
+            :errors="Object.fromEntries(LOCALES.map(l => [l, fieldErrors[`title.${l}`]?.[0]]))"
+            :maxlength="255"
+            required
+          />
           <p v-if="fieldErrors.title" class="field-error">{{ fieldErrors.title[0] }}</p>
         </div>
+        <label class="gallery-toggle">
+          <input v-model="editForm.show_in_gallery" type="checkbox" data-testid="album-show-in-gallery" />
+          <span>
+            <span class="gallery-toggle-text">{{ $t('media.photos.showInGallery') }}</span>
+            <span class="gallery-toggle-hint">{{ $t('media.photos.showInGalleryHint') }}</span>
+          </span>
+        </label>
         <div>
           <label class="field-label">{{ $t('media.photos.description') }}</label>
           <textarea v-model="editForm.description" class="field-input" rows="2" />
@@ -497,6 +616,19 @@ async function confirmDelete() {
 .pill { font-size:var(--fs-2xs); padding:0.1rem 0.4rem; border-radius:9999px; background:var(--c-0f2a1e); color:var(--c-34d399); white-space:nowrap; }
 
 .cover-cell { width:52px; height:40px; }
+.handle-cell { padding-right:0; }
+.album-drag-handle {
+  display:inline-block; background:transparent; border:none; padding:0.15rem 0.2rem; border-radius:0.25rem;
+  font-size:var(--fs-base); color:var(--c-475569); cursor:grab; line-height:1; user-select:none;
+}
+.album-drag-handle:hover { color:var(--c-c0c0c0); }
+.album-drag-handle:active { cursor:grabbing; }
+.album-dragging { opacity:0.4; }
+.not-in-gallery { margin-top:0.2rem; color:var(--c-fbbf24); }
+.gallery-toggle { display:flex; align-items:flex-start; gap:0.5rem; cursor:pointer; }
+.gallery-toggle input { width:0.875rem; height:0.875rem; margin-top:0.2rem; accent-color:var(--c-888888); cursor:pointer; }
+.gallery-toggle-text { display:block; font-size:var(--fs-sm); color:var(--c-94a3b8); }
+.gallery-toggle-hint { display:block; font-size:var(--fs-xs); color:var(--c-64748b); }
 .cover-thumb { width:52px; height:40px; object-fit:cover; border-radius:0.375rem; border:1px solid var(--c-333333); }
 .cover-empty { width:52px; height:40px; display:flex; align-items:center; justify-content:center; font-size:var(--fs-lg); color:var(--c-333333); } /* contrast-ignore: holds an emoji, which ignores color */
 

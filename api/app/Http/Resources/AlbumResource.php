@@ -14,14 +14,19 @@ class AlbumResource extends JsonResource
 
         return [
             'id'           => $this->id,
-            'title'        => $this->title,
+            'title'        => $this->resolvedTitle(),
             'slug'         => $this->slugIn(Locales::default()),
             'translations' => [
+                'title' => Locales::bag($this->getTranslations('title')),
                 'slug' => collect(Locales::codes())->mapWithKeys(fn (string $c) => [$c => $this->slugIn($c)])->all(),
             ],
             'description'  => $this->description,
             'taken_at'     => $this->taken_at,
             'published_at' => $this->published_at,
+            // Off: the album keeps its page and its cards elsewhere, and is
+            // left out of the Gallery listing only.
+            'show_in_gallery' => (bool) $this->show_in_gallery,
+            'sort_order'   => (int) $this->sort_order,
             'venue'        => $this->whenLoaded('venue', fn () => $this->venue
                 ? ['id' => $this->venue->id, 'name' => $this->venue->name]
                 : null),

@@ -44,6 +44,17 @@ export async function reorderAlbumPhotos(token: string, albumId: number, order: 
   return handleResponse<AlbumResponse>(res).then((r) => r.data)
 }
 
+/** The public Gallery's order: every album id, top to bottom. Returns the list in its new order. */
+export async function reorderAlbums(token: string, ids: number[]): Promise<Album[]> {
+  ids.forEach((id) => assertSafeId(id))
+  const res = await fetch(`${API_BASE}/api/albums/reorder`, {
+    method: 'PUT',
+    headers: authHeaders(token),
+    body: JSON.stringify({ ids }),
+  })
+  return handleResponse<AlbumListResponse>(res).then((r) => r.data)
+}
+
 export async function removeAlbumPhoto(token: string, albumId: number, photoId: number): Promise<void> {
   assertSafeId(albumId)
   assertSafeId(photoId)
@@ -67,7 +78,11 @@ export function batchCreateAlbum(
   onProgress: (p: UploadProgress) => void,
 ): Promise<Album> {
   const body = new FormData()
-  body.append('title', meta.title)
+  // Multipart has no nested objects: the bag goes as title[en], title[pl], …
+  // Every locale, a blank one empty — the API reads '' as null.
+  for (const [locale, title] of Object.entries(meta.title)) {
+    body.append(`title[${locale}]`, title ?? '')
+  }
   // Multipart has no nested objects: the bag goes as slug[en], slug[pl], …
   // A null (auto-generated) locale is simply not sent.
   for (const [locale, slug] of Object.entries(meta.slug ?? {})) {
@@ -78,6 +93,7 @@ export function batchCreateAlbum(
   if (meta.concert_id != null) body.append('concert_id', String(meta.concert_id))
   if (meta.taken_at)           body.append('taken_at', meta.taken_at)
   if (meta.published_at)       body.append('published_at', meta.published_at)
+  if (meta.show_in_gallery !== undefined) body.append('show_in_gallery', meta.show_in_gallery ? '1' : '0')
   meta.tag_ids?.forEach((id) => body.append('tag_ids[]', String(id)))
   appendFiles(body, files)
 

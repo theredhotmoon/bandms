@@ -16,6 +16,24 @@ export function isAlbumOnSite(album: Pick<Album, 'published_at' | 'photos'>): bo
 }
 
 /**
+ * The albums the Gallery page lists, in the band's order: built
+ * (isAlbumOnSite) and not switched out of the gallery in the admin. An album
+ * with `show_in_gallery: false` keeps its page — posts and shows still link
+ * to it — it is only left out of this list. Absent (an older API) means shown.
+ *
+ * The API already sends albums in `sort_order`; sorting here as well makes the
+ * order this function's promise rather than an accident of the endpoint. The
+ * sort is stable, so an API without `sort_order` keeps its own order.
+ */
+export function galleryAlbums<T extends Pick<Album, 'published_at' | 'photos' | 'show_in_gallery' | 'sort_order'>>(albums: T[]): T[] {
+  return albums
+    .filter(album => isAlbumOnSite(album) && album.show_in_gallery !== false)
+    .map((album, index) => ({ album, index }))
+    .sort((a, b) => (a.album.sort_order ?? 0) - (b.album.sort_order ?? 0) || a.index - b.index)
+    .map(({ album }) => album)
+}
+
+/**
  * The album page's path, or null when it is not built: the Gallery module is
  * switched off (which unbuilds every album page with it) or the album has no
  * slug. `!== false`, never `=== true` — getSiteConfig fails open to {}, so an

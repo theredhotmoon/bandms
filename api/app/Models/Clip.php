@@ -88,7 +88,7 @@ class Clip extends Model
             $out[] = ['type' => 'shop_item', 'id' => $s->id, 'slug' => $s->slugIn(Locales::default()), 'label' => $s->name];
         }
         foreach ($this->albums as $a) {
-            $out[] = ['type' => 'album', 'id' => $a->id, 'label' => $a->title];
+            $out[] = ['type' => 'album', 'id' => $a->id, 'label' => $a->resolvedTitle()];
         }
         // Loaded only where the caller asked (ClipController does); an owner
         // list built without them must not lazy-load one query per clip.

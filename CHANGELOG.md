@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-15 (photo albums: English titles, gallery switch, gallery order)
+
+### Added
+- **Album titles in English and Polish.** New and edited photo albums have a title box for each language, like releases and news. The English gallery shows the English title, the Polish gallery the Polish one, and an album with only one title shows that one in both. Each language's web address follows its own title. Titles of your existing albums were kept as the Polish title, so add English ones whenever you like.
+- **"Show in public gallery" switch.** Every album has it, on by default. Switch it off to keep an album out of the gallery listing. Its page still exists, and posts and shows that link to it still show it. The album list marks these albums "Not in gallery".
+- **You choose the gallery's order.** On Photo Albums, drag an album by its ⠿ handle (or focus the handle and use the arrow keys), then click "Save gallery order". The public gallery shows albums in that order. New albums go to the top. Your current gallery order (newest first) was kept as the starting point.
+
 ## [Unreleased] — 2026-12-12 (calendars load again)
 
 ### Fixed

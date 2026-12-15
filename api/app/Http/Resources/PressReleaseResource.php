@@ -20,7 +20,7 @@ class PressReleaseResource extends PressReleaseSummaryResource
             ])),
             'albums'   => $this->whenLoaded('albums', fn () => $this->albums->map(fn ($a) => [
                 'id'    => $a->id,
-                'title' => $a->title,
+                'title' => $a->resolvedTitle(),
             ])),
             'releases' => $this->whenLoaded('releases', fn () => $this->releases->map(fn ($r) => [
                 'id'    => $r->id,

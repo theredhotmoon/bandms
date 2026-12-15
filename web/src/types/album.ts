@@ -19,6 +19,13 @@ export interface Album {
   description: string | null
   taken_at: string | null
   published_at: string | null
+  /**
+   * Off: left out of the Gallery listing; the album page and its cards on
+   * other pages stay. Optional because an older API omits it — read as shown.
+   */
+  show_in_gallery?: boolean
+  /** The band's Gallery order, lowest first. Optional for an older API. */
+  sort_order?: number
   tags: Tag[]
   photos: AlbumPhoto[]
   photo_count: number

@@ -12,7 +12,7 @@ import { fmtDateShort, formatGenreKicker } from '@/lib/i18n'
 import { PHOTOS_COPY } from '@bandms/site-copy'
 import { moduleCopy, listPaging } from '@/lib/copy'
 import { getSlugMap } from '@/lib/slugs'
-import { albumHref, isAlbumOnSite } from '@/lib/albums'
+import { albumHref, galleryAlbums as listedInGallery } from '@/lib/albums'
 
 interface Props {
   lang: Locale
@@ -31,8 +31,9 @@ const { perPage, showMoreLabel } = listPaging(siteConfig, 'photos', lang)
 
 // Unpublished albums and empty ones are both invisible: their pages are not
 // built (isAlbumOnSite() is the rule the album route uses too), and a card
-// leading to an empty album is worse than an absent card.
-const visible = albums.filter(isAlbumOnSite)
+// leading to an empty album is worse than an absent card. Albums the band
+// switched out of the gallery are left out too, in the band's order.
+const visible = listedInGallery(albums)
 
 const galleryAlbums = visible.map(album => {
   const shotAt = album.venue?.name ?? ''
