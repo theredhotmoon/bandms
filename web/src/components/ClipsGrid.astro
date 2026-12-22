@@ -11,6 +11,8 @@ import EmbedBlock from '@/components/blocks/EmbedBlock.astro'
  *
  * `heading` is optional: pages built from SectionHead blocks (release, EPK)
  * supply their own and pass none; the show page passes one.
+ *
+ * A lone clip fills the row; two or more sit side by side.
  */
 interface Props {
   clips: RenderableClip[]
@@ -23,7 +25,7 @@ const { clips, heading, copy } = Astro.props
 {clips.length > 0 && (
   <div class="clips-grid" data-testid="clips-grid">
     {heading && <h2 class="clips-title">{heading}</h2>}
-    <ul class="clips-list">
+    <ul class:list={['clips-list', { 'clips-list--single': clips.length === 1 }]}>
       {clips.map(clip => {
         const credit = clipCredit(clip, copy)
         return (
@@ -52,7 +54,10 @@ const { clips, heading, copy } = Astro.props
     text-transform: var(--display-transform); margin: 0 0 18px; color: var(--color-ink);
   }
   .clips-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; grid-template-columns: 1fr; }
-  @media (min-width: 720px) { .clips-list { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 720px) { .clips-list:not(.clips-list--single) { grid-template-columns: 1fr 1fr; } }
+  /* At full page width a 16:9 player outgrows the screen, so a lone one stops at
+     520px tall, like the Videos page's; the player letterboxes the picture. */
+  .clips-list--single :global(.pb-embed--video) { padding-top: min(56.25%, 520px); }
   .clips-item :global(.pb-embed) { margin-bottom: 10px; }
   .clips-caption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; font: 500 14px/1.4 var(--font-body); color: var(--color-body); }
   .clips-cat {

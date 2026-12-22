@@ -3,6 +3,7 @@ import { test, expect, type APIRequestContext } from '@playwright/test'
 import fs from 'node:fs'
 import { failOnPageError } from '../../fixtures/page-errors'
 import { memberRequiredFields } from '../../fixtures/admin-api'
+import { expectLoneClipFillsRow } from '../../fixtures/clips-grid'
 
 /**
  * A member's page shows the clips they appear in. Seeds a member and a clip
@@ -87,5 +88,6 @@ test.describe.serial('Public — member clips', () => {
     await expect(section).toBeVisible()
     await expect(section).toContainText(title)
     await expect(section.locator('iframe, a[href*="vimeo.com"]').first()).toBeVisible()
+    await expectLoneClipFillsRow(section)
   })
 })

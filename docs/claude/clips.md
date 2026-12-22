@@ -71,7 +71,9 @@ Category is free text with five presets (`ClipCategory::PRESETS`,
 `app/src/utils/clipCategories.ts`). Public labels for the presets are copy on
 the `site` module (`clipCategory*`); a custom category prints as typed. The
 concert page heading is `CONCERTS_COPY.clipsTitle`. Rendering is
-`ClipsGrid.astro` → `EmbedBlock.astro`, the same iframe a post embed uses.
+`ClipsGrid.astro` → `EmbedBlock.astro`, the same iframe a post embed uses. A
+lone clip fills the row on every page (video capped at 520px tall); two or
+more sit side by side.
 
 **Audio is a provider, not a kind.** Spotify, SoundCloud and Apple Music are
 entries in `EmbedProvider::HOSTS` like the video hosts; `EmbedProvider::AUDIO`
