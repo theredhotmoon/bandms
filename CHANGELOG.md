@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-22 (one video fills its section)
+
+### Fixed
+- **A lone video fills its row everywhere.** When a news post, show, release, band member, merch item or the press kit has just one video, the player now spans the full width instead of half of it. On wide pages its height is limited so it fits on the screen. Two or more videos still sit side by side.
+
 ## [Unreleased] — 2026-12-15 (one product fills the shop)
 
 ### Changed

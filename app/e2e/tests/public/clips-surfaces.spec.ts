@@ -2,6 +2,7 @@ import { anonymousVisitor } from '../../fixtures/visitor'
 import { test, expect, type APIRequestContext } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { failOnPageError } from '../../fixtures/page-errors'
+import { expectLoneClipFillsRow } from '../../fixtures/clips-grid'
 
 const WEB = process.env.E2E_WEB_URL ?? 'http://localhost:4322'
 const API = process.env.E2E_API_URL ?? 'http://localhost:8081'
@@ -217,6 +218,7 @@ test.describe.serial('Public clips — release, merch, EPK', () => {
     await expect(sec.locator('.clips-title')).toHaveText('Videos')
     const item = sec.locator('.clips-item').filter({ hasText: `${STAMP} other` })
     await expect(item.locator('iframe')).toHaveAttribute('src', /youtube-nocookie\.com\/embed\/jNQXAC9IVRw/)
+    await expectLoneClipFillsRow(sec)
   })
 
   test('the EPK renders only the clip flagged for it, from the published snapshot', async ({ page }) => {
