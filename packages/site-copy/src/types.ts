@@ -45,3 +45,12 @@ export type CopyKeys<F extends readonly CopyField[]> = F[number]['key']
 
 /** What a section reads: every key of the registry, always a string. */
 export type ResolvedCopy<F extends readonly CopyField[]> = Readonly<Record<CopyKeys<F>, string>>
+
+/**
+ * The keys that have a singular sibling, `<key>One`: wording that would read
+ * wrong over a single item ("Videos" above one video, "1 photos"). A count
+ * unit also has `<key>Few`, for Polish's 2–4 form.
+ */
+export type CountedKeys<F extends readonly CopyField[]> = {
+  [K in CopyKeys<F>]: `${K}One` extends CopyKeys<F> ? K : never
+}[CopyKeys<F>]

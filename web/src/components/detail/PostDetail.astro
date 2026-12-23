@@ -13,7 +13,8 @@ import PostConcerts from '@/components/PostConcerts.astro'
 import AlbumCards from '@/components/AlbumCards.astro'
 import ClipsGrid from '@/components/ClipsGrid.astro'
 import { footClips } from '@/lib/postClips'
-import { moduleCopy, postCommentsCopy, siteCopy } from '@/lib/copy'
+import { postConcertsAnchor, splitPlayed } from '@/lib/postConcerts'
+import { moduleCopy, postCommentsCopy, siteCopy, countedCopy } from '@/lib/copy'
 import PostComments from '@/components/PostComments.vue'
 
 const ACCENT = 'var(--color-accent)'
@@ -67,6 +68,8 @@ const more = summaries.filter((_, i) => i !== idx).slice(0, 3)
 // Shares the News page's copy — one place in Website Modules → News edits the
 // list and the article view together.
 const t = moduleCopy(siteConfig, 'posts', POSTS_COPY, lang)
+// Wording that depends on a count: "1 photo", "Video" over a lone video.
+const counted = countedCopy(siteConfig, 'posts', POSTS_COPY, lang)
 const site = siteCopy(siteConfig, lang)
 
 const eventDateStr = formatEventDates(post.event_dates ?? [], post.event_date_display ?? 'range', lang)
@@ -111,6 +114,9 @@ const concertCopy = {
 // One concert: the header's event date opens its dialog. Several: it jumps
 // to the cards, where each opens its own.
 const singleConcertId = linkedConcerts.length === 1 ? linkedConcerts[0].id : null
+// A show still to come sits right under the text; one already played goes to
+// the very end of the article, below the albums and videos (lib/postConcerts).
+const { upcoming: upcomingConcerts, played: playedConcerts } = splitPlayed(linkedConcerts)
 
 // Videos ticked under "Link to…", minus those a block already placed in the text.
 const endClips = footClips(post.clips, post.blocks)
@@ -187,7 +193,7 @@ const endClips = footClips(post.clips, post.blocks)
                   {t.event}: {eventDateStr}
                 </button>
               ) : linkedConcerts.length > 1 ? (
-                <a class="art-meta-date art-meta-event" href="#post-concerts" data-testid="post-event-trigger">
+                <a class="art-meta-date art-meta-event" href={postConcertsAnchor(upcomingConcerts.length)} data-testid="post-event-trigger">
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={ACCENT} stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M12 2v6M8 4l4 4 4-4M4 22h16M4 22V10h16v12"/>
                   </svg>
@@ -238,7 +244,7 @@ const endClips = footClips(post.clips, post.blocks)
         clipCopy={site}
       />
       <PostConcerts
-        concerts={linkedConcerts}
+        concerts={upcomingConcerts}
         bandName={profile.name}
         lang={lang}
         concertsBase={concertsBase}
@@ -251,8 +257,18 @@ const endClips = footClips(post.clips, post.blocks)
       )}
       {endClips.length > 0 && (
         <div class="art-clips" data-testid="post-clips">
-          <ClipsGrid clips={endClips} heading={t.clipsTitle} copy={site} />
+          <ClipsGrid clips={endClips} heading={counted('clipsTitle', endClips.length)} copy={site} />
         </div>
+      )}
+      {linkedConcerts.length > 0 && (
+        <PostConcerts
+          played
+          concerts={playedConcerts}
+          bandName={profile.name}
+          lang={lang}
+          concertsBase={concertsBase}
+          copy={concertCopy}
+        />
       )}
     </article>
 

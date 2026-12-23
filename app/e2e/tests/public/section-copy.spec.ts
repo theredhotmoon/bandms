@@ -131,9 +131,9 @@ test.describe.serial('Public — section copy from Website Modules', () => {
     await rebuildAndWait(request, Date.now())
 
     await page.goto(`${WEB}${await showsPath(request, 'en')}`)
-    await expect(page.locator('.upcoming-sec .sec-title')).toHaveText('Upcoming shows')
+    await expect(page.locator('.upcoming-sec .sec-title')).toHaveText(/^Upcoming shows?$/)
 
     await page.goto(`${WEB}${await showsPath(request, 'pl')}`)
-    await expect(page.locator('.upcoming-sec .sec-title')).toHaveText('Nadchodzące koncerty')
+    await expect(page.locator('.upcoming-sec .sec-title')).toHaveText(/^Nadchodząc(e koncerty|y koncert)$/)
   })
 })

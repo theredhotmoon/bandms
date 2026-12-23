@@ -78,6 +78,16 @@ export const RELEASES_COPY = defineCopy([
     defaults: { en: 'tracks', pl: 'utworów' },
   },
   {
+    key: 'tracksOne', label: '"tracks" count unit: when there is only one', group: 'Discography', maxLength: 30,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'track', pl: 'utwór' },
+  },
+  {
+    key: 'tracksFew', label: '"tracks" count unit: for 2, 3 or 4 (Polish)', group: 'Discography', maxLength: 30,
+    help: 'Polish has its own form for counts ending in 2, 3 or 4: "2 zdjęcia", but "5 zdjęć". English never uses this field.',
+    defaults: { en: 'tracks', pl: 'utwory' },
+  },
+  {
     key: 'detail', label: '"Release page" link', group: 'Discography', maxLength: 40,
     defaults: { en: 'Release page', pl: 'Strona wydawnictwa' },
   },
@@ -104,8 +114,23 @@ export const RELEASES_COPY = defineCopy([
     defaults: { en: 'Music videos', pl: 'Teledyski' },
   },
   {
+    key: 'videosOne', label: 'Heading: when there is only one', group: 'Music videos', maxLength: 60,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'Music video', pl: 'Teledysk' },
+  },
+  {
     key: 'views', label: '"views" count unit', group: 'Music videos', maxLength: 30,
     defaults: { en: 'views', pl: 'wyświetleń' },
+  },
+  {
+    key: 'viewsOne', label: '"views" count unit: when there is only one', group: 'Music videos', maxLength: 30,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'view', pl: 'wyświetlenie' },
+  },
+  {
+    key: 'viewsFew', label: '"views" count unit: for 2, 3 or 4 (Polish)', group: 'Music videos', maxLength: 30,
+    help: 'Polish has its own form for counts ending in 2, 3 or 4: "2 zdjęcia", but "5 zdjęć". English never uses this field.',
+    defaults: { en: 'views', pl: 'wyświetlenia' },
   },
   {
     key: 'watch', label: '"Watch on YouTube" link', group: 'Music videos', maxLength: 40,
@@ -155,8 +180,18 @@ export const RELEASES_COPY = defineCopy([
     defaults: { en: 'Photos', pl: 'Zdjęcia' },
   },
   {
+    key: 'photosOne', label: 'Photos heading: when there is only one', group: 'Release page', maxLength: 60,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'Photo', pl: 'Zdjęcie' },
+  },
+  {
     key: 'clipsTitle', label: 'Clips heading', group: 'Release page', maxLength: 60,
     help: 'Heading of the videos section on a release page. Hidden when the release has no clips.',
     defaults: { en: 'Videos', pl: 'Nagrania' },
+  },
+  {
+    key: 'clipsTitleOne', label: 'Clips heading: when there is only one', group: 'Release page', maxLength: 60,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'Video', pl: 'Nagranie' },
   },
 ])

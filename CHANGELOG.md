@@ -4,10 +4,21 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-23 (one video is a "Video"; played shows move to the end of a post)
+
+### Changed
+- **A played show moves to the end of a news post.** A show still to come keeps its card right under the text, as before. Once the show has been played, the card goes to the very bottom of the article, below the linked albums and videos. It happens by itself the day after the show: you do not need to save or rebuild anything.
+
+### Fixed
+- **One video is no longer headed "Videos".** A heading over a single item is now singular: "Video" above one video in a news post, on a show, release, merch, member and EPK page and on the Videos and Music pages; "Upcoming show" and "Played show" on Shows and the home page; "Photo" and "Gig" on release, member and EPK pages. Polish follows the same rule ("Nagranie", "Nadchodzący koncert", "Zdjęcie").
+- **"1 photos" is now "1 photo".** Numbers are followed by the right word: photos on album cards and album pages, tracks in the discography, songs in a setlist, views under a video, *shows played* and *cities* on Shows, *Shows played* and *Years on stage* on About, and the photo and platform counts in the press kit window. Polish gets all three forms: "1 zdjęcie", "2 zdjęcia", "5 zdjęć".
+- **Your own wording stays yours.** Each of these texts has extra fields in *Website Modules*: "…: when there is only one" and, for the words after a number, "…: for 2, 3 or 4 (Polish)". If you rewrote a text and left those fields empty, your wording is shown for every count.
+
 ## [Unreleased] — 2026-12-23 (Promotion: dates follow the language of the group's version)
 
 ### Changed
 - **Dates are written in the language of each group's version.** When the assistant writes an English version of a Polish announcement, "14 lutego" becomes "14 February" instead of staying in Polish. The day, month and year never change, and names of people, bands, venues and events are left as you wrote them. To keep dates exactly as written, say so in *Rules for the assistant*.
+
 
 ## [Unreleased] — 2026-12-23 (Promotion: a stricter check for links the assistant adds)
 

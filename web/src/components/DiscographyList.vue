@@ -13,12 +13,13 @@ export interface DiscographyRelease {
   coverUrl: string | null
   href: string | null
   tracks: readonly TrackRow[]
+  /** The unit after the track count, already in the right form: "track", "tracks". */
+  tracksLabel: string
   links: readonly { platform: string; label: string; url: string }[]
 }
 
 defineProps<{
   releases: readonly DiscographyRelease[]
-  tracksLabel: string
   lyricsLabel: string
   lyricsEnabled: boolean
   detailLabel: string
@@ -68,7 +69,7 @@ const PLATFORM_PATHS: Record<string, string> = {
               <span class="dg-title">{{ release.title }}</span>
               <span class="dg-plus" aria-hidden="true">{{ open === release.id ? '–' : '+' }}</span>
             </span>
-            <span class="dg-count">{{ release.tracks.length }} {{ tracksLabel }}</span>
+            <span class="dg-count">{{ release.tracks.length }} {{ release.tracksLabel }}</span>
           </span>
         </button>
       </h3>

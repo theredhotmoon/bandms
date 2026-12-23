@@ -292,6 +292,16 @@ export const CONTACT_COPY = defineCopy([
     defaults: { en: '{n} hi-res shots', pl: '{n} zdjęć hi-res' },
   },
   {
+    key: 'epkPhotosMetaOne', label: 'Photos row: caption: when there is only one', group: 'Press kit modal', maxLength: 60,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: '{n} hi-res shot', pl: '{n} zdjęcie hi-res' },
+  },
+  {
+    key: 'epkPhotosMetaFew', label: 'Photos row: caption: for 2, 3 or 4 (Polish)', group: 'Press kit modal', maxLength: 60,
+    help: 'Polish has its own form for counts ending in 2, 3 or 4: "2 zdjęcia", but "5 zdjęć". English never uses this field.',
+    defaults: { en: '{n} hi-res shots', pl: '{n} zdjęcia hi-res' },
+  },
+  {
     key: 'epkLogo', label: 'Logo row: title', group: 'Press kit modal', maxLength: 40,
     defaults: { en: 'Logo', pl: 'Logo' },
   },
@@ -307,6 +317,16 @@ export const CONTACT_COPY = defineCopy([
     key: 'epkStreamingMeta', label: 'Streaming row: caption (platforms)', group: 'Press kit modal', maxLength: 60,
     help: '{n} is filled in with the platform count.',
     defaults: { en: '{n} platforms', pl: '{n} platform' },
+  },
+  {
+    key: 'epkStreamingMetaOne', label: 'Streaming row: caption (platforms): when there is only one', group: 'Press kit modal', maxLength: 60,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: '{n} platform', pl: '{n} platforma' },
+  },
+  {
+    key: 'epkStreamingMetaFew', label: 'Streaming row: caption (platforms): for 2, 3 or 4 (Polish)', group: 'Press kit modal', maxLength: 60,
+    help: 'Polish has its own form for counts ending in 2, 3 or 4: "2 zdjęcia", but "5 zdjęć". English never uses this field.',
+    defaults: { en: '{n} platforms', pl: '{n} platformy' },
   },
   {
     key: 'epkMonthlyMeta', label: 'Streaming row: caption (listeners)', group: 'Press kit modal', maxLength: 60,

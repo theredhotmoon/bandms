@@ -12,7 +12,7 @@ import ClipsGrid from '@/components/ClipsGrid.astro'
 import { getEpk, getBandProfile, getSiteConfig } from '@/lib/cms'
 import { fmtDate, formatNumber } from '@/lib/i18n'
 import { EPK_COPY } from '@bandms/site-copy'
-import { moduleCopy, siteCopy } from '@/lib/copy'
+import { moduleCopy, siteCopy, countedCopy } from '@/lib/copy'
 import { firstBioWithText, hasBioText, stripHtmlText } from '@/lib/bio'
 
 interface Props {
@@ -26,6 +26,8 @@ const [epk, profile, siteConfig] = await Promise.all([getEpk(lang), getBandProfi
 // Every string on this page: registry defaults for this locale, overridden by
 // whatever the band saved in Website Modules → EPK.
 const t = moduleCopy(siteConfig, 'epk', EPK_COPY, lang)
+// Wording that depends on a count: "1 photo", "Video" over a lone video.
+const counted = countedCopy(siteConfig, 'epk', EPK_COPY, lang)
 const site = siteCopy(siteConfig, lang)
 // Snapshots published before the builder emitted clips carry no key at all.
 const clips = epk.clips ?? []
@@ -152,14 +154,14 @@ const contacts = [
 
   {clips.length > 0 && (
     <section class="epk-sec page-content" data-testid="epk-clips">
-      <SectionHead icon="play" title={t.clips} size="sm" />
+      <SectionHead icon="play" title={counted('clips', clips.length)} size="sm" />
       <ClipsGrid clips={clips} copy={site} />
     </section>
   )}
 
   {concerts.length > 0 && (
     <section class="epk-sec page-content">
-      <SectionHead icon="calendar" title={t.shows} size="sm" />
+      <SectionHead icon="calendar" title={counted('shows', concerts.length)} size="sm" />
       <ul class="epk-shows">
         {concerts.map(concert => (
           <li>
@@ -178,7 +180,7 @@ const contacts = [
     <>
       <ThemeSlot name="section-divider" tone="ink" />
       <section class="epk-sec page-content">
-        <SectionHead icon="camera" title={t.photos} size="sm" />
+        <SectionHead icon="camera" title={counted('photos', photos.length)} size="sm" />
         <div class="epk-photos">
           {photos.map(photo => (
             <a class="epk-photo" href={photo.image_url!} target="_blank" rel="noopener">

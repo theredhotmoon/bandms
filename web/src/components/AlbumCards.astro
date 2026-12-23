@@ -12,7 +12,7 @@ import { getSlugMap } from '@/lib/slugs'
 import { albumHref } from '@/lib/albums'
 import { fmtDateShort } from '@/lib/i18n'
 import { PHOTOS_COPY } from '@bandms/site-copy'
-import { moduleCopy } from '@/lib/copy'
+import { moduleCopy, countedCopy } from '@/lib/copy'
 
 interface Props {
   lang: Locale
@@ -34,6 +34,8 @@ const { lang, albums = [], contained = false, fillSingle = false } = Astro.props
 
 const [siteConfig, slugMap] = await Promise.all([getSiteConfig(lang), getSlugMap()])
 const t = moduleCopy(siteConfig, 'photos', PHOTOS_COPY, lang)
+// Wording that depends on a count: "1 photo", "Video" over a lone video.
+const counted = countedCopy(siteConfig, 'photos', PHOTOS_COPY, lang)
 
 const cards = albums
   .map(a => ({ ...a, href: albumHref(a, lang, slugMap, siteConfig.modules) }))
@@ -51,7 +53,7 @@ const cards = albums
               {a.cover_url
                 ? <img src={a.cover_url} alt="" loading="lazy" />
                 : <span class="ac-cover-fallback" aria-hidden="true" />}
-              <span class="ac-count">{a.photo_count} {t.photos}</span>
+              <span class="ac-count">{a.photo_count} {counted('photos', a.photo_count)}</span>
             </span>
             <span class="ac-body">
               {a.taken_at && <span class="ac-meta">{fmtDateShort(a.taken_at, lang)}</span>}

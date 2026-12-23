@@ -15,7 +15,7 @@ import Icon from '@/components/Icon.astro'
 import { getBandProfile, getSocialLinks, getSiteConfig, getEpkOptional } from '@/lib/cms'
 import { getSlugMap } from '@/lib/slugs'
 import { CONTACT_COPY, fillCopy } from '@bandms/site-copy'
-import { moduleCopy, availabilityCopy } from '@/lib/copy'
+import { moduleCopy, availabilityCopy, countedCopy } from '@/lib/copy'
 import { hasBioText } from '@/lib/bio'
 
 interface Props {
@@ -37,6 +37,8 @@ const [profile, socialLinks, siteConfig, slugMap, epk] = await Promise.all([
 // Every string on this page and its three islands: registry defaults for this
 // locale, overridden by whatever the band saved in Website Modules → Contact.
 const t = moduleCopy(siteConfig, 'contact', CONTACT_COPY, lang)
+// Wording that depends on a count: "1 photo", "Video" over a lone video.
+const counted = countedCopy(siteConfig, 'contact', CONTACT_COPY, lang)
 
 
 const formReasons = [
@@ -85,7 +87,7 @@ const epkAssets = [
   {
     icon: 'camera',
     title: t.epkPhotos,
-    meta: fillCopy(t.epkPhotosMeta, { n: n(photoCount) }),
+    meta: fillCopy(counted('epkPhotosMeta', photoCount), { n: n(photoCount) }),
     href: photosHref,
     isFile: false,
     show: photoCount > 0,
@@ -105,7 +107,7 @@ const epkAssets = [
     // fallback when the stat is not filled in.
     meta: monthly > 0
       ? fillCopy(t.epkMonthlyMeta, { n: n(monthly) })
-      : fillCopy(t.epkStreamingMeta, { n: n(platformCount) }),
+      : fillCopy(counted('epkStreamingMeta', platformCount), { n: n(platformCount) }),
     href: epkPageHref,
     isFile: false,
     show: platformCount > 0 || monthly > 0,

@@ -15,7 +15,7 @@ import { buildMemberTimeline } from '@/lib/memberTimeline'
 import { getSlugMap } from '@/lib/slugs'
 import { formatNumber, formatGenreKicker, splitCommaList } from '@/lib/i18n'
 import { ABOUT_COPY } from '@bandms/site-copy'
-import { moduleCopy } from '@/lib/copy'
+import { moduleCopy, countedCopy } from '@/lib/copy'
 import { hasBioText, stripHtmlText } from '@/lib/bio'
 import { hasMemberPage } from '@/lib/memberPages'
 
@@ -47,6 +47,8 @@ const showSection = (key: string) => visibility[key] !== false
 // Every string on this page: registry defaults for this locale, overridden by
 // whatever the band saved in Website Modules → About.
 const t = moduleCopy(siteConfig, 'about', ABOUT_COPY, lang)
+// Wording that depends on a count: "1 photo", "Video" over a lone video.
+const counted = countedCopy(siteConfig, 'about', ABOUT_COPY, lang)
 
 // Which bio length renders here is an admin choice (Band Profile → Bio →
 // "Shown on public About page"), not a fixed design knob. PRIORITY_ORDER is
@@ -102,16 +104,17 @@ const playedCount = concerts.filter(c => c.date && c.date <= todayIso).length
 
 // Only stats the band has actually filled in. An empty grid of zeroes reads as
 // a band with no audience rather than a band that has not entered numbers.
+const yearsOnStage = profile.formation_year ? Math.max(thisYear - profile.formation_year, 1) : null
 const stats = [
   { key: 'monthly', icon: 'spotify', label: t.statMonthly, value: profile.stat_spotify_monthly },
   { key: 'insta', icon: 'instagram', label: t.statInsta, value: profile.stat_instagram_followers },
   { key: 'youtube', icon: 'youtube', label: t.statYoutube, value: profile.stat_youtube_subscribers },
-  { key: 'shows', icon: 'calendar', label: t.statShows, value: playedCount > 0 ? playedCount : null },
+  { key: 'shows', icon: 'calendar', label: counted('statShows', playedCount), value: playedCount > 0 ? playedCount : null },
   {
     key: 'years',
     icon: 'star',
-    label: t.statYears,
-    value: profile.formation_year ? Math.max(thisYear - profile.formation_year, 1) : null,
+    label: counted('statYears', yearsOnStage ?? 0),
+    value: yearsOnStage,
   },
 ].filter((s): s is typeof s & { value: number } => typeof s.value === 'number' && s.value > 0)
 

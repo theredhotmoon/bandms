@@ -20,7 +20,7 @@ import { getSlugMap } from '@/lib/slugs'
 import { PLATFORM_LABELS } from '@/types/release'
 import { fmtDate, formatGenreKicker } from '@/lib/i18n'
 import { RELEASES_COPY } from '@bandms/site-copy'
-import { moduleCopy, siteCopy } from '@/lib/copy'
+import { moduleCopy, siteCopy, countedCopy } from '@/lib/copy'
 
 interface Props {
   lang: Locale
@@ -66,6 +66,8 @@ const year = (r: Release) => (r.release_date ? r.release_date.slice(0, 4) : '')
 // Every string on this page: registry defaults for this locale, overridden by
 // whatever the band saved in Website Modules → Music.
 const t = moduleCopy(siteConfig, 'releases', RELEASES_COPY, lang)
+// Wording that depends on a count: "1 photo", "Video" over a lone video.
+const counted = countedCopy(siteConfig, 'releases', RELEASES_COPY, lang)
 
 // Release-type labels are copy too — they used to come from a hardcoded
 // English map in types/release.ts.
@@ -120,7 +122,7 @@ const songs = releases.flatMap(r =>
 // music-video rows carry this category since they were folded into clips.
 const galleryVideos = toGalleryVideos(
   videos.filter(v => v.category === 'music_video'),
-  { ...siteCopy(siteConfig, lang), views: t.views },
+  { ...siteCopy(siteConfig, lang), views: n => counted('views', n) },
 )
 
 // Physical formats tied to a release. Gated on the merch module: with it off
@@ -259,7 +261,6 @@ const priceOf = (item: (typeof physical)[number]) => {
           <p class="mu-sub">{t.discoSub}</p>
           <DiscographyList
             client:visible
-            tracksLabel={t.tracks}
             lyricsLabel={t.viewLyrics}
             lyricsEnabled={songs.length > 0}
             detailLabel={t.detail}
@@ -273,6 +274,7 @@ const priceOf = (item: (typeof physical)[number]) => {
               coverUrl: r.cover_image,
               href: `${href('releases')}/${r.id}`,
               tracks: trackRows(r),
+              tracksLabel: counted('tracks', r.tracks.length),
               links: platformLinks(r),
             }))}
           />
@@ -288,7 +290,7 @@ const priceOf = (item: (typeof physical)[number]) => {
       <section class="mu-sec page-content">
         <div class="mu-head">
           <Icon name="youtube" size={26} color="var(--color-accent)" />
-          <h2 class="mu-h2">{t.videos}</h2>
+          <h2 class="mu-h2">{counted('videos', galleryVideos.length)}</h2>
         </div>
         <VideoGallery client:visible videos={galleryVideos} closeLabel={t.close} watchLabel={t.watch} showMoreLabel={siteCopy(siteConfig, lang).showMore} fillSingle />
       </section>

@@ -1,5 +1,6 @@
 import {
   resolveCopy,
+  resolveCountedCopy,
   CONTACT_COPY,
   MERCH_COPY,
   NEWSLETTER_COPY,
@@ -8,6 +9,7 @@ import {
   WELCOME_COPY,
   fillCopy,
   type CopyField,
+  type CountedKeys,
   type ResolvedCopy,
 } from '@bandms/site-copy'
 import type { SiteConfig } from './cms'
@@ -28,6 +30,23 @@ export function moduleCopy<F extends readonly CopyField[]>(
 ): ResolvedCopy<F> {
   const cfg = siteConfig.module_config?.[slug]
   return resolveCopy(fields, lang, cfg?.settings, cfg?.settings_fallback)
+}
+
+/**
+ * A module's wording that depends on a count: `counted('clipsTitle',
+ * clips.length)` prints "Video" over one clip and "Videos" over several,
+ * `counted('photos', n)` the unit after a number ("1 photo", "2 zdjęcia",
+ * "5 zdjęć"). The rule, and what the band's overrides do to it, is
+ * `resolveCountedCopy()`.
+ */
+export function countedCopy<F extends readonly CopyField[]>(
+  siteConfig: SiteConfig,
+  slug: string,
+  fields: F,
+  lang: string,
+): (key: CountedKeys<F>, count: number) => string {
+  const cfg = siteConfig.module_config?.[slug]
+  return (key, count) => resolveCountedCopy(fields, lang, key, count, cfg?.settings, cfg?.settings_fallback)
 }
 
 /**

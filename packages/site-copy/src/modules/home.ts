@@ -43,6 +43,11 @@ export const HOME_COPY = defineCopy([
     defaults: { en: 'Upcoming shows', pl: 'Nadchodzące koncerty' },
   },
   {
+    key: 'showsTitleOne', label: 'Heading: when there is only one', group: 'Upcoming shows', maxLength: 60,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'Upcoming show', pl: 'Nadchodzący koncert' },
+  },
+  {
     key: 'showsAll', label: '"All shows" link', group: 'Upcoming shows', maxLength: 40,
     defaults: { en: 'All shows →', pl: 'Wszystkie koncerty →' },
   },

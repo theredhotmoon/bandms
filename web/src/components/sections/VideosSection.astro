@@ -12,7 +12,7 @@ import { getClips, getBandProfile, getSiteConfig } from '@/lib/cms'
 import { formatGenreKicker } from '@/lib/i18n'
 import { toGalleryVideos } from '@/lib/videoGallery'
 import { VIDEOS_COPY } from '@bandms/site-copy'
-import { moduleCopy, listPaging, siteCopy } from '@/lib/copy'
+import { moduleCopy, listPaging, siteCopy, countedCopy } from '@/lib/copy'
 
 interface Props {
   lang: Locale
@@ -30,13 +30,15 @@ const genreKicker = formatGenreKicker(profile.genres)
 // Every string on this page: registry defaults for this locale, overridden by
 // whatever the band saved in Website Modules → Videos.
 const t = moduleCopy(siteConfig, 'videos', VIDEOS_COPY, lang)
+// Wording that depends on a count: "1 photo", "Video" over a lone video.
+const counted = countedCopy(siteConfig, 'videos', VIDEOS_COPY, lang)
 // Website Modules → Items per page — see ShowMore.astro / useShowMore().
 const { perPage, showMoreLabel } = listPaging(siteConfig, 'videos', lang)
 
 // Every video in the library — the band's own and fans' footage in one
 // list, newest first (the API's order), a fan video labelled and credited.
 // Same gallery island as the Music page, so both render a video one way.
-const galleryVideos = toGalleryVideos(videos, { ...siteCopy(siteConfig, lang), views: t.views })
+const galleryVideos = toGalleryVideos(videos, { ...siteCopy(siteConfig, lang), views: n => counted('views', n) })
 ---
 
 <BaseLayout
@@ -55,7 +57,7 @@ const galleryVideos = toGalleryVideos(videos, { ...siteCopy(siteConfig, lang), v
       <p class="vs-empty">{t.empty}</p>
     ) : (
       <>
-        <SectionHead icon="youtube" title={t.heading} />
+        <SectionHead icon="youtube" title={counted('heading', galleryVideos.length)} />
         <VideoGallery client:visible videos={galleryVideos} closeLabel={t.close} watchLabel={t.watch} perPage={perPage} showMoreLabel={showMoreLabel} fillSingle />
       </>
     )}

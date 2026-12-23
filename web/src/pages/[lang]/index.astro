@@ -14,7 +14,7 @@ import { getBandProfile, getConcerts, getReleases, getPosts, getSocialLinks, get
 import { isUpcoming, fmtTime, postSlug, fmtDateParts } from '@/lib/i18n'
 import { ourStageTime } from '@/lib/lineup'
 import { HOME_COPY } from '@bandms/site-copy'
-import { moduleCopy, newsletterFormCopy } from '@/lib/copy'
+import { moduleCopy, newsletterFormCopy, countedCopy } from '@/lib/copy'
 
 export async function getStaticPaths() {
   return LOCALES.map(lang => ({ params: { lang } }))
@@ -50,6 +50,8 @@ const heroImages = resolveHeroImages(siteConfig, 'home')
 // The homepage is a `home` row for copy purposes — fixed route, no slug, but
 // every heading and button on it is editable in Website Modules → Homepage.
 const t = moduleCopy(siteConfig, 'home', HOME_COPY, lang)
+// Wording that depends on a count: "1 photo", "Video" over a lone video.
+const counted = countedCopy(siteConfig, 'home', HOME_COPY, lang)
 const newsletterCopy = newsletterFormCopy(siteConfig, lang)
 
 // Website Modules → Homepage → Section visibility. Absent means shown, as on
@@ -168,7 +170,7 @@ const structuredData = {
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2 2 2 0 0 0 0 4 2 2 0 0 1-2 2H6a2 2 0 0 1-2-2 2 2 0 0 0 0-4z"/>
             </svg>
-            <h2 class="sec-title">{t.showsTitle}</h2>
+            <h2 class="sec-title">{counted('showsTitle', upcoming.length)}</h2>
           </div>
           <a class="see-all" href={`/${lang}/${sectionSlug(slugMap, lang, 'concerts')}`}>{t.showsAll}</a>
         </div>

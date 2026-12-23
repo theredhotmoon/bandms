@@ -56,6 +56,35 @@ in the *other* language, in which case that text shows (see above).
 Whitespace-only overrides count as empty. A locale with no default of its own reads `en`, so a third
 language does not blank 250 strings on day one.
 
+**Wording that depends on a count has siblings: `<key>One`, and for a unit
+`<key>Few`.** "Videos" over one video and "1 photos" both read wrong, so a
+heading over a countable list (`clipsTitle`, `upcomingTitle`, …) is followed in
+the registry by `<key>One`, and a count unit or counter label (`photos`,
+`tracks`, `songs`, `views`, `statPlayed`, `epkPhotosMeta`, …) by `<key>One`
+*and* `<key>Few`. The section reads them through `countedCopy()`
+(`web/src/lib/copy.ts`) with the number, never as `t.<key>`:
+
+```ts
+const counted = countedCopy(siteConfig, 'photos', PHOTOS_COPY, lang)
+counted('photos', n)   // en: "photo" | "photos" — pl: "zdjęcie" | "zdjęcia" | "zdjęć"
+```
+
+`resolveCountedCopy()` picks the form by the locale's own plural category
+(`Intl.PluralRules`): One for 1, Few for Polish counts ending in 2–4, the
+field itself otherwise — so **the field's Polish default is the 5+ form**
+("zdjęć"), and a Few field's English default just repeats the plural, which
+English never selects. A field with no sibling for the category prints as it
+is; headings have no Few. **If the band rewrote the field and left the
+sibling empty, their wording is printed for every count** — the sibling's
+*default* belongs to wording they replaced. `CountedKeys` makes a key without
+a One sibling a type error in `.ts`; `resolve.spec.ts` pins the order
+(field, One, Few). **An island gets the finished word through props**, picked
+per item at build (`photosLabel` on a gallery album, `tracksLabel` on a
+discography release, `views(n)` in `toGalleryVideos`). A number printed
+abbreviated takes the base form (`viewsUnit()`: "12.4K wyświetleń"). Not
+covered: the follower and listener labels, which only ever show big numbers, and
+"Past members", whose text doubles as one member's status.
+
 **Templates stay templates.** `{date}`, `{n}`, `{band}` are substituted by the
 consumer through `fillCopy()`; the band edits the sentence, not the value. The
 `help` text of such a field says which tokens it takes.

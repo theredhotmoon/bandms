@@ -81,6 +81,11 @@ export const MERCH_COPY = defineCopy([
     help: 'Heading of the videos section on an item page. Hidden when the item has no clips.',
     defaults: { en: 'Videos', pl: 'Nagrania' },
   },
+  {
+    key: 'clipsTitleOne', label: 'Clips heading: when there is only one', group: 'Item cards & pages', maxLength: 60,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'Video', pl: 'Nagranie' },
+  },
 
   // ── Cart ────────────────────────────────────────────────────────────
   {
