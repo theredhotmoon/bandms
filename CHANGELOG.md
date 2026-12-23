@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-23 (Promotion: a stricter check for links the assistant adds)
+
+### Fixed
+- **The assistant can no longer slip a link of its own into a group's version.** A version is refused when it holds a link, a web address written without `http` (like `example.com/page`) or an e-mail address that you did not write yourself. Before, such an address got through, and so did a shortened form of one of your own links. Links and addresses from your announcement, your rules for the assistant and the group's notes are still kept, however they are written.
+
 ## [Unreleased] — 2026-12-23 (Promotion: a version of the post for each group, and more)
 
 ### Added

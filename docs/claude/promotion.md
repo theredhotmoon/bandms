@@ -73,6 +73,26 @@ announcement's body, its `ai_rules`, the group's name, notes and countries, and
 the versions other groups already got. Planned rows only; `mayEnhance()` is
 checked on the server; a repost starts without the first attempt's wording.
 
+**An answer with a link the band did not write is refused**
+(`GroupPostPrompt::addedLinks()`); "the band wrote" is the announcement, its
+rules and the group's notes, since a rule may name an address to sign off
+with. Both texts are read by the same `links()` and compared as whole links,
+normalised — never one looked up as a substring of the other, which let
+`band.test/gig` pass on `band.test/gig-tickets`. Each of these was a bug once:
+
+- **A bare `name.tld` counts only for listed endings**, and the endings that
+  are also words (`to`, `co`, `live`, `net`…) only in lower case. Matching
+  every `word.word` refuses "Wpadajcie.To będzie noc" and spends the tokens.
+  The list cannot be complete — an unlisted ending with nothing after it
+  passes; the tag escaping, not this check, is the main defence.
+- **A link ends at the first character an address cannot hold** (a dash, `*`,
+  an emoji), or the announcement's glued link and the model's clean one differ.
+- **Only `http(s)://` is dropped from the key** — `ftp://` to our host is not ours.
+- **The lookbehind allows a full stop in front** ("Zobacz...evil.com").
+- **Labels after a listed ending belong to the host** — `band.pl.zz` is not
+  `band.pl`. And `links()` returns null when PCRE fails (invalid UTF-8), which
+  `addedLinks()` reports as a link: unreadable is not link-free.
+
 **"Copy post" writes first, then copies — and the copy can be refused.**
 Writing takes seconds, and a browser may deny the clipboard to a click that
 old. The version is saved before the copy is tried, so the row says "press
