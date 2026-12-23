@@ -413,7 +413,7 @@ describe('a version per group', function () {
             ->toContain('<group_rules>No promo before Friday</group_rules>')
             ->toContain('<countries>DE, AT</countries>')
             ->not->toContain('<other>')
-            ->and($asked['system'])->toContain('Keep every fact verbatim')->toContain('Add no link');
+            ->and($asked['system'])->toContain('Keep every fact:')->toContain('Add no link');
     });
 
     it('shows the model what the other groups got, so this one reads differently', function () {

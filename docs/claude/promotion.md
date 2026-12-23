@@ -73,6 +73,10 @@ announcement's body, its `ai_rules`, the group's name, notes and countries, and
 the versions other groups already got. Planned rows only; `mayEnhance()` is
 checked on the server; a repost starts without the first attempt's wording.
 
+**Dates follow the language of the version** ("14 lutego" → "14 February");
+the prompt says so explicitly, because "keep every fact verbatim" made the
+model leave a Polish date in an English text. Names are never translated.
+
 **An answer with a link the band did not write is refused**
 (`GroupPostPrompt::addedLinks()`); "the band wrote" is the announcement, its
 rules and the group's notes, since a rule may name an address to sign off

@@ -142,7 +142,9 @@ final class GroupPostPrompt
         $system = implode(' ', [
             "You reword one announcement of a band so it can be posted in one particular online group.",
             'Every group gets its own wording: yours must not read like a copy of the versions other groups already got.',
-            'Keep every fact verbatim: names, dates, times, places, prices and numbers must survive unchanged. Invent nothing.',
+            'Keep every fact: names, dates, times, places, prices and numbers must survive unchanged. Invent nothing.',
+            // Without this the model kept "14 lutego" in an English text, or wrote both.
+            'A date keeps its day, month and year, but is written once, in the language of your text ("14 lutego" in Polish is "14 February" in English), unless the band\'s rules ask otherwise. Names of people, bands, venues and events are never translated.',
             'Add no link and no URL: the link is attached after your text. A URL already in the announcement stays exactly as it is.',
             "Write in the language of the announcement, unless the band's rules ask for another.",
             "Follow the band's rules. Respect the group's own rules too: they say what its admins allow.",
