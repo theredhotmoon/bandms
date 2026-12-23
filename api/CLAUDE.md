@@ -55,6 +55,7 @@ below are in `docs/claude/`.
 |---|---|
 | `docs/claude/admin-assistant.md` | translate/rewrite providers, superadmin flags, crawler, triage, digest |
 | `docs/claude/fans-and-comments.md` | fan sign-in, Google/Facebook, comments |
+| `docs/claude/promotion.md` | the Promotion logbook, placement rules, the counted link `/go/{code}` |
 | `docs/claude/posts.md` | posts, drafts, dates, previews |
 | `docs/claude/i18n.md` | locales registry, content language order, translated slugs |
 | `docs/claude/public-site.md` | rider/EPK versions, hero images, FAQ, welcome screen |

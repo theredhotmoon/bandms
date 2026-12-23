@@ -56,6 +56,12 @@ export default {
     failing: '{n} source(s) failing',
     open: 'Open the inbox',
   },
+  promotion: {
+    title: 'Promotion',
+    pending: '{n} waiting for approval',
+    due: '{n} due a look',
+    open: 'Open the to-check list',
+  },
   career: {
     title: 'Band Career Level',
     updateFailed: 'Failed to update career level',

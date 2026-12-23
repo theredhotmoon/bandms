@@ -35,10 +35,11 @@ export function useTableControls<T extends object>(options: {
         if (av == null && bv == null) return 0
         if (av == null) return 1
         if (bv == null) return -1
-        const cmp = String(av).localeCompare(String(bv), undefined, {
-          numeric: true,
-          sensitivity: 'base',
-        })
+        // Numbers compare as numbers. Numeric collation reads digits only, so
+        // it puts "-10" above "-2" and cannot order decimals.
+        const cmp = typeof av === 'number' && typeof bv === 'number'
+          ? av - bv
+          : String(av).localeCompare(String(bv), undefined, { numeric: true, sensitivity: 'base' })
         return sortDir.value === 'asc' ? cmp : -cmp
       })
     }

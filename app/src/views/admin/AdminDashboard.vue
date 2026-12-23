@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/vue-query'
 import AdminLayout from '@/components/admin/AdminLayout.vue'
 import CareerLevelWidget from '@/components/admin/CareerLevelWidget.vue'
 import AssistantWidget from '@/components/admin/assistant/AssistantWidget.vue'
+import PromotionWidget from '@/components/admin/promotion/PromotionWidget.vue'
 import { useBands } from '@/composables/useBands'
 import { useVenues } from '@/composables/useVenues'
 import { useConcerts } from '@/composables/useConcerts'
@@ -192,6 +193,10 @@ const avgEnhanceScore = computed(() => {
 
       <!-- The assistant's inbox, at a glance -->
       <div class="mt-8"><AssistantWidget /></div>
+
+      <!-- Group posts waiting for a check. The margin sits on the widget, which
+           renders nothing while nothing waits, so no empty gap is left. -->
+      <PromotionWidget class="mt-8" />
 
       <!-- Career level widget -->
       <div class="mt-8" v-if="profileQ.data.value">

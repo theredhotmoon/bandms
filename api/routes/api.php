@@ -35,6 +35,9 @@ use App\Http\Controllers\TechRiderConfirmationController;
 use App\Http\Controllers\TechRiderController;
 use App\Http\Controllers\TechRiderVersionController;
 use App\Http\Controllers\PressReleaseController;
+use App\Http\Controllers\PromotionAnnouncementController;
+use App\Http\Controllers\PromotionGroupController;
+use App\Http\Controllers\PromotionPlacementController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BandController;
 use App\Http\Controllers\BandMemberController;
@@ -528,6 +531,29 @@ Route::middleware('auth:api')->group(function () {
         Route::post('/authors', [AuthorController::class, 'store'])->name('api.authors.store');
         Route::put('/authors/{author}', [AuthorController::class, 'update'])->name('api.authors.update');
         Route::delete('/authors/{author}', [AuthorController::class, 'destroy'])->name('api.authors.destroy');
+
+        // The Promotion logbook: where the band posted what, and how it went.
+        // The counted link itself (/go/{code}) is public and lives in
+        // bootstrap/app.php, outside both route files.
+        Route::prefix('admin/promotion')->name('api.admin.promotion.')->group(function () {
+            Route::get('/summary', [PromotionGroupController::class, 'summary'])->name('summary');
+
+            Route::get('/groups', [PromotionGroupController::class, 'index'])->name('groups.index');
+            Route::post('/groups', [PromotionGroupController::class, 'store'])->name('groups.store');
+            Route::put('/groups/{group}', [PromotionGroupController::class, 'update'])->name('groups.update');
+            Route::delete('/groups/{group}', [PromotionGroupController::class, 'destroy'])->name('groups.destroy');
+
+            Route::get('/announcements', [PromotionAnnouncementController::class, 'index'])->name('announcements.index');
+            Route::post('/announcements', [PromotionAnnouncementController::class, 'store'])->name('announcements.store');
+            Route::put('/announcements/{announcement}', [PromotionAnnouncementController::class, 'update'])->name('announcements.update');
+            Route::delete('/announcements/{announcement}', [PromotionAnnouncementController::class, 'destroy'])->name('announcements.destroy');
+            Route::post('/announcements/{announcement}/placements', [PromotionAnnouncementController::class, 'place'])->name('announcements.place');
+
+            Route::put('/placements/{placement}', [PromotionPlacementController::class, 'update'])->name('placements.update');
+            Route::post('/placements/{placement}/posted', [PromotionPlacementController::class, 'posted'])->name('placements.posted');
+            Route::post('/placements/{placement}/repost', [PromotionPlacementController::class, 'repost'])->name('placements.repost');
+            Route::delete('/placements/{placement}', [PromotionPlacementController::class, 'destroy'])->name('placements.destroy');
+        });
 
         Route::get('/epk-versions', [EpkVersionController::class, 'index'])->name('api.epk-versions.index');
         Route::post('/epk-versions', [EpkVersionController::class, 'store'])->name('api.epk-versions.store');

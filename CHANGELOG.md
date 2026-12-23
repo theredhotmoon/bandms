@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-23 (Promotion: a logbook for group posts)
+
+### Added
+- **Promotion: keep track of what you post in Facebook groups.** A new *Promotion* page (under News & Content) is a logbook for posts in ska groups and similar places. Facebook does not let any app post to a group or read one, so you still post there yourself — the page remembers what went where.
+- **Groups, defined once.** Add each group with its link, whether its admins approve posts first, and its rules ("promo only on Fridays").
+- **One announcement, many groups.** Write the post once, tick the groups, then work down the list: *Copy post*, *Open group*, *Posted*.
+- **Waiting for approval.** In a moderated group a post waits until you mark it *live* or *rejected*. The *To check* tab lists everything still waiting, and the dashboard shows a reminder.
+- **Was it worth it?** A week after a post goes live it comes back to *To check* for a quick verdict: nothing, a few likes, a real conversation, or it led to something. You can add a note.
+- **Counted clicks.** Give the announcement a link (a show, a video, a ticket shop) and each group gets its own short link to it. The page counts how many people came through each one. No cookies, and nothing about the visitor is stored.
+- **A scorecard per group.** The *Groups* tab shows posts, posts never approved, conversations, leads and clicks for every group, sorted by how much it gave back — so you can see where posting again is worth it.
+
 ## [Unreleased] — 2026-12-22 (one video fills its section)
 
 ### Fixed

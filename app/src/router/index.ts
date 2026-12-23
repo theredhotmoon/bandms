@@ -150,6 +150,12 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: adminUrl('promotion'),
+      name: 'admin-promotion',
+      component: () => import('@/views/admin/PromotionView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: adminUrl('authors'),
       name: 'admin-authors',
       component: () => import('@/views/admin/AuthorsAdminView.vue'),

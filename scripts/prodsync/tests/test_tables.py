@@ -17,6 +17,11 @@ class ClassifyTest(unittest.TestCase):
                      "tickets", "newsletter_subscribers", "site_dirty_areas"):
             self.assertIn(name, PROD_ONLY_TABLES)
 
+    def test_the_promotion_logbook_is_prod_only(self):
+        # Clicks are counted on prod; as content every click would block a push.
+        for name in ("promotion_groups", "promotion_announcements", "promotion_placements"):
+            self.assertIn(name, PROD_ONLY_TABLES)
+
     def test_unknown_table_defaults_to_content(self):
         content, _ = classify(["brand_new_table"])
         self.assertEqual(content, ["brand_new_table"])
