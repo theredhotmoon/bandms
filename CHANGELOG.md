@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-23 (Promotion: a version of the post for each group, and more)
+
+### Added
+- **A different text for every group.** *Copy post* now has the assistant write its own version of your text for each group, so no two groups get the same post. Facts stay as you wrote them: names, dates, times, places and prices. The version is kept with the group, shown under its name, and you can edit it in *Details* or ask for a *New version*. If you change the announcement's text or rules, the versions of posts you have not made yet are written again on the next copy. If the assistant is unavailable, your own text is copied as written. Only for accounts that may use the assistant.
+- **Rules for the assistant.** A new field on the announcement says how those versions should be written: language, tone, what to leave out. Each group's own rules and countries are passed along as well.
+- **Paste a link, get the name and the text.** In a new announcement, paste the link first: the page's title goes into the name and its description into the post text. Only empty fields are filled, so nothing you typed is replaced. *Fill from link* does the same on request. Some sites, Facebook above all, may show only a login page to our server, so check the text before you save.
+- **See where a visit came from.** When a post points at a page of your own website, each group's link now tells the site which group and which announcement the visitor came from. Google Analytics shows it as the source and the campaign. Links to other sites are passed on unchanged.
+- **Groups you are waiting to join.** Mark a group as *asked to join, still waiting*. It appears on *To check* and on the dashboard until you press *I'm in*.
+- **A group can be added only once.** Adding a group whose link is already on the list is refused and names the existing entry, however the link was copied (with or without `www`, from the mobile site, with tracking at the end). If that entry is archived, restore it instead.
+- **Countries on groups.** Tag each group with one or more countries, or as *International*. The *Groups* tab and the list of groups in an announcement can then be narrowed to one country. A group you already ticked stays on the list.
+- **Groups you never posted in.** The *Groups* tab marks them *No posts yet* and can show only those, or only the groups you are waiting to join. The list of groups in an announcement shows how many posts each one already has.
+
 ## [Unreleased] — 2026-12-23 (Promotion: a logbook for group posts)
 
 ### Added

@@ -2,9 +2,9 @@ import { computed } from 'vue'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import {
   createPromotionAnnouncement, createPromotionGroup, deletePromotionAnnouncement, deletePromotionGroup,
-  deletePromotionPlacement, fetchPromotionAnnouncements, fetchPromotionGroups, fetchPromotionSummary,
+  deletePromotionPlacement, fetchPromotionAnnouncements, fetchPromotionGroups, fetchPromotionLinkPreview, fetchPromotionSummary,
   markPromotionPlacementPosted, placePromotionAnnouncement, repostPromotionPlacement,
-  updatePromotionAnnouncement, updatePromotionGroup, updatePromotionPlacement,
+  updatePromotionAnnouncement, updatePromotionGroup, updatePromotionPlacement, writePromotionVariant,
 } from '@/api/promotion'
 import type { PromotionAnnouncementPayload, PromotionGroupPayload, PromotionPlacementPayload } from '@/types/promotion'
 import { useAuth } from './useAuth'
@@ -58,9 +58,16 @@ export function usePromotion() {
     updatePlacement: write(({ id, payload }: { id: number; payload: PromotionPlacementPayload }) =>
       updatePromotionPlacement(token.value!, id, payload)),
     markPosted: write((id: number) => markPromotionPlacementPosted(token.value!, id)),
+    writeVariant: write((id: number) => writePromotionVariant(token.value!, id)),
     repost: write((id: number) => repostPromotionPlacement(token.value!, id)),
     removePlacement: write((id: number) => deletePromotionPlacement(token.value!, id)),
   }
+}
+
+/** The announcement form's "Fill from link". Writes nothing — the form decides what to keep. */
+export function usePromotionLinkPreview() {
+  const { token } = useAuth()
+  return useMutation({ mutationFn: (url: string) => fetchPromotionLinkPreview(token.value!, url) })
 }
 
 export type PromotionStore = ReturnType<typeof usePromotion>

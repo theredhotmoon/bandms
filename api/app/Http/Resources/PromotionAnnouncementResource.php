@@ -13,6 +13,7 @@ class PromotionAnnouncementResource extends JsonResource
             'id'         => $this->id,
             'title'      => $this->title,
             'body'       => $this->body,
+            'ai_rules'   => $this->ai_rules,
             'target_url' => $this->target_url,
             'archived'   => $this->archived_at !== null,
             'created_at' => $this->created_at?->toIso8601String(),

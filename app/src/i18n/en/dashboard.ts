@@ -60,6 +60,7 @@ export default {
     title: 'Promotion',
     pending: '{n} waiting for approval',
     due: '{n} due a look',
+    joining: '{n} waiting to join',
     open: 'Open the to-check list',
   },
   career: {
