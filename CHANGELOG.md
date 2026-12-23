@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-23 (Promotion: dates follow the language of the group's version)
+
+### Changed
+- **Dates are written in the language of each group's version.** When the assistant writes an English version of a Polish announcement, "14 lutego" becomes "14 February" instead of staying in Polish. The day, month and year never change, and names of people, bands, venues and events are left as you wrote them. To keep dates exactly as written, say so in *Rules for the assistant*.
+
 ## [Unreleased] — 2026-12-23 (Promotion: a stricter check for links the assistant adds)
 
 ### Fixed

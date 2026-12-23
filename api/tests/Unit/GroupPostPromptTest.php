@@ -76,6 +76,14 @@ it('refuses a text it cannot read instead of calling it free of links', function
         ->and(GroupPostPrompt::addedLinks('Gramy.', "Gramy \xff."))->not->toBe([]);
 });
 
+it('asks for dates in the language of the text, and for names left alone', function () {
+    $system = GroupPostPrompt::build('Gramy 14 lutego.', null, 'Ska Worldwide', 'English only.', ['INT'], [], 500)['system'];
+
+    expect($system)->toContain('written once, in the language of your text')
+        ->toContain('never translated')
+        ->toContain("unless the band's rules ask otherwise");
+});
+
 it('keeps a path-sensitive link apart from its lower-case twin', function () {
     expect(GroupPostPrompt::addedLinks('https://youtu.be/AbC', 'Zobacz https://youtu.be/abc'))->toBe(['https://youtu.be/AbC']);
 });
