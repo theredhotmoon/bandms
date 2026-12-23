@@ -98,7 +98,9 @@ class PromotionPlacementController extends Controller
             return response()->json(['message' => 'The assistant gave an unusable answer — try again.'], 503);
         }
 
-        if (GroupPostPrompt::addedLinks($text, $announcement->body) !== []) {
+        // The rules are the band's own words too: "sign off with booking@…"
+        // must not get every version refused for obeying it.
+        if (GroupPostPrompt::addedLinks($text, implode("\n", [$announcement->body, $announcement->ai_rules, $group->notes])) !== []) {
             Log::warning('promotion.variant.added_link', ['placement' => $placement->id]);
 
             return response()->json(['message' => 'The assistant gave an unusable answer — try again.'], 503);
