@@ -22,6 +22,10 @@ PROD_ONLY_TABLES = frozenset({
     # The crawler's runtime: the band's dismissals and blocked sites, and the
     # ledger its daily caps are counted from — a push must not reset any.
     "assistant_findings", "assistant_runs", "assistant_blocked_sites",
+    # The Promotion logbook is kept on production, and the counted link
+    # changes `clicks` there with every visit: as content, each click would
+    # make a push refuse, and a push would overwrite verdicts with stale ones.
+    "promotion_groups", "promotion_announcements", "promotion_placements",
 })
 
 _IDENTIFIER = re.compile(r"^[A-Za-z0-9_]+$")

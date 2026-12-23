@@ -47,6 +47,7 @@ export default {
     press: 'Prasa',
     pitch: 'Generator ofert',
     newsletter: 'Newsletter',
+    promotion: 'Promocja',
     authors: 'Autorzy i kontakty',
     concerts: 'Koncerty',
     tours: 'Trasy',

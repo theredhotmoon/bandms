@@ -24,7 +24,7 @@ export type NavIcon =
   | 'user' | 'setup' | 'music' | 'people' | 'disc' | 'video' | 'image' | 'calendar'
   | 'doc' | 'comment' | 'save' | 'pen' | 'mail' | 'date' | 'home' | 'pin' | 'qr'
   | 'bag' | 'bands' | 'tag' | 'note' | 'search' | 'clock' | 'grid' | 'help' | 'hero'
-  | 'fans' | 'spark'
+  | 'fans' | 'spark' | 'megaphone'
 
 export interface NavItem {
   /** The adminUrl() segment, e.g. 'posts' → /admin/posts. */
@@ -78,6 +78,9 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { path: 'posts', labelKey: 'shell.nav.posts', icon: 'doc', roles: ['admin', 'publisher'] }, // i18n-ignore: role ids
       { path: 'comments', labelKey: 'shell.nav.comments', icon: 'comment', roles: ADMIN },
       { path: 'newsletter', labelKey: 'shell.nav.newsletter', icon: 'mail', roles: ADMIN, superadminOnly: true, testId: 'nav-newsletter', module: 'newsletter' },
+      // The logbook of what was posted in which Facebook group. Not tied to a
+      // website module: nothing of it is ever shown on the public site.
+      { path: 'promotion', labelKey: 'shell.nav.promotion', icon: 'megaphone', roles: ADMIN, testId: 'nav-promotion' },
       { path: 'shop', labelKey: 'shell.nav.shop', icon: 'bag', roles: ADMIN, module: 'merch' },
       { path: 'authors', labelKey: 'shell.nav.authors', icon: 'people', roles: ADMIN },
     ],

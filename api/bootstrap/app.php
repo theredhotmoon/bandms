@@ -4,6 +4,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -11,6 +12,16 @@ return Application::configure(basePath: dirname(__DIR__))
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        // The Promotion logbook's counted link. Registered here, in neither
+        // route file: api.php would put it under /api, and web.php would run
+        // it through the `web` group, which starts a session — production
+        // keeps those in the database with the visitor's IP and user-agent,
+        // and sets two cookies. A click must leave neither.
+        then: function () {
+            Route::get('/go/{code}', \App\Http\Controllers\PromotionLinkController::class)
+                ->where('code', '[A-Za-z0-9]{1,16}')
+                ->name('promotion.go');
+        },
     )
     // The assistant crawler on the band's clock: crawl 03:00, triage 03:40, digest
     // Monday 08:00. Here and not in routes/console.php: this callback runs only

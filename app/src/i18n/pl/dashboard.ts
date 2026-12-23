@@ -56,6 +56,12 @@ export default {
     failing: 'źródła z błędem: {n}',
     open: 'Otwórz wyniki',
   },
+  promotion: {
+    title: 'Promocja',
+    pending: 'czeka na akceptację: {n}',
+    due: 'do obejrzenia: {n}',
+    open: 'Otwórz listę do sprawdzenia',
+  },
   career: {
     title: 'Poziom kariery zespołu',
     updateFailed: 'Nie udało się zaktualizować poziomu kariery',

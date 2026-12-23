@@ -378,6 +378,10 @@ topic file named after it. **Read that file before changing the area.**
   → `astro-gotchas.md`
 - **Never make the GHCR images public** to dodge an expired token — renew the
   classic PAT (`read:packages`). → `routing-and-deploy.md`
+- **`/go/{code}` (the Promotion logbook's counted link) stays out of both
+  route files and keeps its own Caddy `handle /go/*` block** — the `web`
+  group would store the visitor's IP and set cookies, and without the block
+  every posted link 404s. → `promotion.md`
 - **App unit tests are `*.spec.ts`, web unit tests are `*.test.ts`** — the wrong
   name is silently not collected. → `testing-and-typecheck.md`
 
@@ -403,6 +407,7 @@ topic file named after it. **Read that file before changing the area.**
 | `admin-build-guards.md` | the admin's `pnpm build` guard scripts (strings, keys, colours, contrast, radius, Tailwind sources) |
 | `admin-ui.md` | admin colours/themes, `AdminModal`, discard guards, quick-adds |
 | `fans-and-comments.md` | fan sign-in (magic link, password, claim), Google/Facebook, news comments |
+| `promotion.md` | the admin's Promotion logbook (Facebook group posts), the counted link `/go/{code}`, its Caddy block |
 
 Code comments, specs and older docs cite sections of "CLAUDE.md" by title;
 those titles are unchanged and now live in the files above — sections cited

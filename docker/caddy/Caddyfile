@@ -63,6 +63,15 @@
 		reverse_proxy backend:80
 	}
 
+	# ── Counted links (the admin's Promotion logbook) ────────────────────────
+	# /go/<code> is the short link pasted into a post in a Facebook group:
+	# Laravel counts the visit and redirects to the real page. Without this
+	# block the request falls through to Astro, which has no such page, and
+	# every link the band ever posted 404s.
+	handle /go/* {
+		reverse_proxy backend:80
+	}
+
 	# ── Vue SPA ──────────────────────────────────────────────────────────────
 	# Only the paths the SPA actually owns. Anything listed here that the Astro
 	# site also builds would shadow the public page, and anything NOT listed
