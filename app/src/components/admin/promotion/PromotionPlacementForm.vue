@@ -17,6 +17,7 @@ const emit = defineEmits<{ submit: [PromotionPlacementPayload]; cancel: [] }>()
 
 const form = reactive({
   status: 'planned' as PlacementStatus,
+  body: '',
   post_url: '',
   verdict: '' as PlacementVerdict | '',
   note: '',
@@ -31,6 +32,7 @@ const { cancel } = useModalGuard(isDirty, () => emit('cancel'))
 watch(() => props.row.placement.id, () => {
   const row = props.row
   form.status = row.placement.status
+  form.body = row.placement.body ?? ''
   form.post_url = row.placement.post_url ?? ''
   form.verdict = row.placement.verdict ?? ''
   form.note = row.placement.note ?? ''
@@ -42,6 +44,7 @@ watch(() => props.row.placement.id, () => {
 function submit(): void {
   emit('submit', {
     status: form.status,
+    body: form.body.trim() || null,
     post_url: form.post_url.trim() || null,
     // Only a live post holds a verdict; the API drops it on leaving live.
     ...(form.status === 'live' ? { verdict: form.verdict === '' ? null : form.verdict } : {}),
@@ -52,6 +55,13 @@ function submit(): void {
 
 <template>
   <form class="flex flex-col gap-4" @submit.prevent="submit">
+    <div>
+      <label class="field-label" for="promo-form-body">{{ $t('content.promotion.version.label') }}</label>
+      <textarea id="promo-form-body" v-model="form.body" rows="6" maxlength="10000" class="field-input" data-testid="promo-form-body" :placeholder="row.announcement.body ?? ''" />
+      <p class="field-hint">{{ $t('content.promotion.version.fieldHint') }}</p>
+      <p v-if="errors?.body" class="field-error">{{ errors.body[0] }}</p>
+    </div>
+
     <div>
       <label class="field-label" for="promo-status">{{ $t('content.promotion.details.status') }}</label>
       <select id="promo-status" v-model="form.status" class="field-input" data-testid="promo-form-status">

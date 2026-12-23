@@ -90,6 +90,7 @@ describe('i18n catalogues', () => {
         'content.promotion.clicks',
         'content.promotion.days.ago',
         'content.promotion.announcements.summary',
+        'content.promotion.groups.postCount',
         'rider.rig.signalChain.generates',
         'rider.rig.signalChain.existingRows',
         'rider.rig.inputs.count.channel',

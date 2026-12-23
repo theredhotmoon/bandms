@@ -1,5 +1,5 @@
 import type {
-  PlacementStatus, PlacementVerdict, PromotionAnnouncement, PromotionGroup, PromotionPlacement,
+  PlacementStatus, PlacementVerdict, PromotionAnnouncement, PromotionGroup, PromotionLinkPreview, PromotionPlacement,
 } from '@/types/promotion'
 
 /**
@@ -43,9 +43,9 @@ export function openUrl(row: PlacementRow): string | null {
   return row.placement.post_url ?? row.group?.url ?? null
 }
 
-/** What goes on the clipboard: the text, then this group's counted link. */
+/** What goes on the clipboard: this group's wording (or the announcement's), then its counted link. */
 export function copyText(row: PlacementRow): string {
-  return [row.announcement.body?.trim(), row.placement.go_url].filter(Boolean).join('\n\n')
+  return [(row.placement.body ?? row.announcement.body)?.trim(), row.placement.go_url].filter(Boolean).join('\n\n')
 }
 
 /** Whole days between an ISO instant and now; null when there is no instant. */
@@ -79,4 +79,79 @@ export function announcementTotals(announcement: PromotionAnnouncement): { group
     posted: announcement.placements.filter(p => p.status !== 'planned').length,
     clicks: announcement.placements.reduce((sum, p) => sum + p.clicks, 0),
   }
+}
+
+/** Something worth asking the API about: a complete http(s) address. */
+export function isWebUrl(text: string): boolean {
+  try {
+    const url = new URL(text.trim())
+    return (url.protocol === 'http:' || url.protocol === 'https:') && url.hostname.includes('.')
+  } catch {
+    return false
+  }
+}
+
+export type PreviewField = 'title' | 'body'
+
+/**
+ * What a link's preview does to the announcement form: the page's title
+ * becomes the name, its description the post text. Blanks only — what the
+ * admin typed wins over the page, as it does for a clip's Retrieve.
+ * `filled` names what changed, so the form can say what happened.
+ */
+export function fillFromPreview(
+  form: { title: string; body: string },
+  preview: PromotionLinkPreview,
+): { title: string; body: string; filled: PreviewField[] } {
+  const filled: PreviewField[] = []
+  const pick = (field: PreviewField, offered: string | null): string => {
+    const value = offered?.trim()
+    if (!value || form[field].trim()) return form[field]
+    filled.push(field)
+    return value
+  }
+  return { title: pick('title', preview.title), body: pick('body', preview.description), filled }
+}
+
+/** The tag for a group about no one country. Mirrors PromotionGroup::INTERNATIONAL in the API. */
+export const INTERNATIONAL = 'INT' // i18n-ignore: a stored tag, not copy — its name comes from the catalogue
+
+export function usedCountries(groups: readonly Pick<PromotionGroup, 'countries'>[]): Set<string> {
+  return new Set(groups.flatMap(g => g.countries))
+}
+
+/**
+ * The groups tagged with `code`; every group for '' or for a code none of
+ * them has, so a filter whose last group was retagged cannot hide the list.
+ */
+export function groupsInCountry<T extends Pick<PromotionGroup, 'countries'>>(groups: readonly T[], code: string): T[] {
+  const matching = groups.filter(g => g.countries.includes(code))
+  return matching.length ? matching : [...groups]
+}
+
+/**
+ * Whether "Copy post" should first have this group's own wording written:
+ * the assistant is available, there is a text to reword, and this planned
+ * post has none of its own yet. A version already there is never replaced
+ * by a copy — that would spend tokens and throw away an edit.
+ */
+export function needsVersion(row: PlacementRow, canWrite: boolean): boolean {
+  return canWrite && row.placement.status === 'planned' && !row.placement.body && !!row.announcement.body?.trim()
+}
+
+export const GROUP_VIEWS = ['all', 'unposted', 'joining'] as const
+export type GroupView = typeof GROUP_VIEWS[number]
+
+/** The Groups table's view: everything, never posted in, or still waiting to be let in. */
+export function groupsInView<T extends Pick<PromotionGroup, 'posts' | 'membership'>>(groups: readonly T[], view: GroupView): T[] {
+  if (view === 'unposted') return groups.filter(g => g.posts === 0)
+  if (view === 'joining') return groups.filter(g => g.membership === 'requested')
+  return [...groups]
+}
+
+/** Groups the band asked to join and is not in yet, longest wait first. */
+export function joiningGroups<T extends Pick<PromotionGroup, 'membership' | 'archived' | 'join_requested_at'>>(groups: readonly T[]): T[] {
+  return groups
+    .filter(g => g.membership === 'requested' && !g.archived)
+    .sort((a, b) => (a.join_requested_at ?? '').localeCompare(b.join_requested_at ?? ''))
 }

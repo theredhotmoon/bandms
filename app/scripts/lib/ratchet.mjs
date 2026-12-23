@@ -40,6 +40,8 @@ export const MIGRATED = [
   'components/admin/promotion',
   'views/admin/PromotionView.vue',
   'composables/usePromotionContext.ts',
+  'composables/usePromotionCountries.ts',
+  'utils/promotion.ts',
   'views/admin/AssistantInboxView.vue',
   'views/admin/AssistantSettingsView.vue',
   'App.vue',

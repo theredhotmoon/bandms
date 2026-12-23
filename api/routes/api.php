@@ -547,10 +547,14 @@ Route::middleware('auth:api')->group(function () {
             Route::post('/announcements', [PromotionAnnouncementController::class, 'store'])->name('announcements.store');
             Route::put('/announcements/{announcement}', [PromotionAnnouncementController::class, 'update'])->name('announcements.update');
             Route::delete('/announcements/{announcement}', [PromotionAnnouncementController::class, 'destroy'])->name('announcements.destroy');
+            Route::post('/link-preview', [PromotionAnnouncementController::class, 'preview'])->name('link-preview');
             Route::post('/announcements/{announcement}/placements', [PromotionAnnouncementController::class, 'place'])->name('announcements.place');
 
             Route::put('/placements/{placement}', [PromotionPlacementController::class, 'update'])->name('placements.update');
             Route::post('/placements/{placement}/posted', [PromotionPlacementController::class, 'posted'])->name('placements.posted');
+            Route::post('/placements/{placement}/variant', [PromotionPlacementController::class, 'variant'])
+                ->middleware('throttle:30,1,promotion-variant')
+                ->name('placements.variant');
             Route::post('/placements/{placement}/repost', [PromotionPlacementController::class, 'repost'])->name('placements.repost');
             Route::delete('/placements/{placement}', [PromotionPlacementController::class, 'destroy'])->name('placements.destroy');
         });

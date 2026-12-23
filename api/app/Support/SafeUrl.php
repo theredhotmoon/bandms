@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use GuzzleHttp\Psr7\Response as PsrResponse;
 use Illuminate\Http\Client\Response;
 use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
@@ -102,6 +103,12 @@ final class SafeUrl
             }
             $tripped = new \ArrayObject();
             if ($maxBytes !== null) {
+                // The guard below counts bytes on the wire. Left to curl, a
+                // few KB of gzip would be unpacked into gigabytes before
+                // anyone looked, so the body arrives packed and unpack()
+                // opens it under the same cap.
+                $options['decode_content'] = false;
+                $headers += ['Accept-Encoding' => 'gzip'];
                 $guard = self::sizeGuard($maxBytes, $tripped);
                 $options['on_headers'] = $guard['on_headers'];
                 $options['curl'] += $guard['curl'];
@@ -121,7 +128,7 @@ final class SafeUrl
             }
 
             if (! $response->redirect()) {
-                return $response;
+                return $maxBytes === null ? $response : self::unpack($response, $maxBytes, $target['host']);
             }
 
             $location = $response->header('Location');
@@ -132,6 +139,37 @@ final class SafeUrl
         }
 
         return null;
+    }
+
+    /**
+     * A size-capped response with its body unpacked, held to the same cap:
+     * zlib stops at $maxBytes instead of inflating whatever it was sent.
+     * An encoding it cannot open (br, zstd — never asked for) is refused
+     * rather than handed on as bytes a parser would misread.
+     */
+    private static function unpack(Response $response, int $maxBytes, string $host): Response
+    {
+        $encoding = strtolower(trim($response->header('Content-Encoding')));
+        if ($encoding === '' || $encoding === 'identity') {
+            return $response;
+        }
+
+        $body = in_array($encoding, ['gzip', 'x-gzip', 'deflate'], true)
+            ? @zlib_decode($response->body(), $maxBytes)
+            : false;
+        if ($body === false) {
+            throw new RuntimeException(
+                "The response from {$host} could not be unpacked, or is larger than " . number_format($maxBytes / 1_000_000, 1) . ' MB once unpacked.',
+            );
+        }
+
+        $headers = array_filter(
+            $response->headers(),
+            fn (string $name) => ! in_array(strtolower($name), ['content-encoding', 'content-length'], true),
+            ARRAY_FILTER_USE_KEY,
+        );
+
+        return new Response(new PsrResponse($response->status(), $headers, $body));
     }
 
     /**

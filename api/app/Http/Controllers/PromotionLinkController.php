@@ -30,8 +30,8 @@ class PromotionLinkController extends Controller
 
     public function __invoke(Request $request, string $code): RedirectResponse
     {
-        $placement = PromotionPlacement::with('announcement')->where('code', $code)->first();
-        $target    = $placement?->announcement->target_url;
+        $placement = PromotionPlacement::with(['announcement', 'group'])->where('code', $code)->first();
+        $target    = $placement?->landingUrl();
 
         if ($target && $this->isAPerson($request) && $this->withinLimit($request)) {
             // Query builder on purpose: a click is not an edit, so it must not

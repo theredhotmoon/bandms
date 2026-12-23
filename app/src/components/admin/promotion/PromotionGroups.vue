@@ -6,6 +6,8 @@ import AdminModal from '@/components/admin/AdminModal.vue'
 import ConfirmDialog from '@/components/admin/ConfirmDialog.vue'
 import SortHeader from '@/components/admin/SortHeader.vue'
 import TableToolbar from '@/components/admin/TableToolbar.vue'
+import PromotionCountryFilter from './PromotionCountryFilter.vue'
+import PromotionCountryTags from './PromotionCountryTags.vue'
 import PromotionGroupForm from './PromotionGroupForm.vue'
 import PromotionPlacementRow from './PromotionPlacementRow.vue'
 import { usePromotionContext } from '@/composables/usePromotionContext'
@@ -13,7 +15,7 @@ import { useTableControls } from '@/composables/useTableControls'
 import { useUiLang } from '@/composables/useUiLang'
 import { formatShortDate } from '@/utils/formatDate'
 import { reportSaveError } from '@/utils/formErrors'
-import { groupScore, type PlacementRow } from '@/utils/promotion'
+import { GROUP_VIEWS, groupScore, groupsInCountry, groupsInView, type GroupView, type PlacementRow } from '@/utils/promotion'
 import type { PromotionGroup, PromotionGroupPayload } from '@/types/promotion'
 
 /** The directory and the scorecard in one table: "post here again?". */
@@ -27,8 +29,10 @@ type ScoredGroup = PromotionGroup & { score: number }
 
 const showArchived = ref(false)
 const hasArchived = computed(() => props.groups.some(g => g.archived))
-const scored = computed<ScoredGroup[]>(() => props.groups
-  .filter(g => showArchived.value || !g.archived)
+const visible = computed(() => props.groups.filter(g => showArchived.value || !g.archived))
+const country = ref('')
+const view = ref<GroupView>('all') // i18n-ignore: view id, not copy
+const scored = computed<ScoredGroup[]>(() => groupsInView(groupsInCountry(visible.value, country.value), view.value)
   .map(g => ({ ...g, score: groupScore(g) })))
 
 const tc = useTableControls<ScoredGroup>({
@@ -80,6 +84,15 @@ async function setArchived(group: PromotionGroup, archived: boolean): Promise<vo
   }
 }
 
+async function markJoined(group: PromotionGroup): Promise<void> {
+  try {
+    await store.updateGroup.mutateAsync({ id: group.id, payload: { membership: 'member' } })
+    toast.success(t('content.promotion.joining.done', { group: group.name }))
+  } catch (e) {
+    reportSaveError(e, t('content.promotion.actions.failed'))
+  }
+}
+
 async function remove(): Promise<void> {
   if (!confirmDelete.value) return
   try {
@@ -104,7 +117,14 @@ async function remove(): Promise<void> {
     </div>
 
     <div class="table-card">
-      <TableToolbar v-model:search="tc.search.value" :total="tc.rawTotal.value" :showing="tc.total.value" />
+      <TableToolbar v-model:search="tc.search.value" :total="tc.rawTotal.value" :showing="tc.total.value">
+        <template #filters>
+          <select v-model="view" class="filter-select" data-testid="promo-group-view" :aria-label="$t('content.promotion.groups.view.label')">
+            <option v-for="v in GROUP_VIEWS" :key="v" :value="v">{{ $t(`content.promotion.groups.view.${v}`) }}</option>
+          </select>
+          <PromotionCountryFilter v-model="country" :groups="visible" />
+        </template>
+      </TableToolbar>
 
       <div v-if="!tc.paginated.value.length" class="empty-state">
         {{ tc.rawTotal.value ? $t('content.promotion.groups.noMatch') : $t('content.promotion.groups.empty') }}
@@ -135,8 +155,11 @@ async function remove(): Promise<void> {
                     :aria-label="$t('content.promotion.groups.showHistory', { group: group.name })"
                     @click="expanded = expanded === group.id ? null : group.id"
                   >{{ group.name }}</button>
+                  <span v-if="group.membership === 'requested'" class="pg-tag pg-tag--waiting" data-testid="promo-group-joining">{{ $t('content.promotion.joining.badge') }}</span>
+                  <span v-if="!group.posts" class="pg-tag" data-testid="promo-group-unposted">{{ $t('content.promotion.groups.noPosts') }}</span>
                   <span v-if="group.is_moderated" class="pg-tag">{{ $t('content.promotion.groups.moderatedBadge') }}</span>
                   <span v-if="group.archived" class="pg-tag pg-tag--archived">{{ $t('content.promotion.groups.archivedBadge') }}</span>
+                  <div v-if="group.countries.length" class="pg-countries"><PromotionCountryTags :countries="group.countries" /></div>
                   <p v-if="group.notes" class="pg-notes">{{ group.notes }}</p>
                   <a class="pg-link" :href="group.url" target="_blank" rel="noopener noreferrer">{{ $t('content.promotion.actions.openGroup') }} ↗</a>
                 </td>
@@ -148,6 +171,7 @@ async function remove(): Promise<void> {
                 <td class="td pg-num" data-col="clicks">{{ group.clicks }}</td>
                 <td class="td pg-date">{{ formatShortDate(group.last_posted_at, uiLang, 'instant') }}</td>
                 <td class="td text-right pg-actions">
+                  <button v-if="group.membership === 'requested'" type="button" class="btn-edit" data-testid="promo-group-joined" @click="markJoined(group)">{{ $t('content.promotion.joining.joined') }}</button>
                   <button type="button" class="btn-edit" data-testid="promo-group-edit" @click="open(group)">{{ $t('common.actions.edit') }}</button>
                   <button v-if="group.posts || rows.some(r => r.placement.group_id === group.id)" type="button" class="btn-edit" data-testid="promo-group-archive" @click="setArchived(group, !group.archived)">
                     {{ group.archived ? $t('content.promotion.groups.restore') : $t('content.promotion.groups.archive') }}
@@ -188,7 +212,8 @@ async function remove(): Promise<void> {
 .pg-head { border-bottom: 1px solid var(--c-222222); }
 .pg-name { font-weight: 600; color: var(--c-e2e8f0); text-align: left; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 .pg-tag { margin-left: 0.5rem; font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: 0.05em; color: var(--c-94a3b8); }
-.pg-tag--archived { color: var(--c-fbbf24); }
+.pg-tag--archived, .pg-tag--waiting { color: var(--c-fbbf24); }
+.pg-countries { margin-top: 0.3rem; }
 .pg-notes { margin-top: 0.2rem; font-size: var(--fs-xs); color: var(--c-94a3b8); max-width: 28rem; }
 .pg-num { text-align: right; font-variant-numeric: tabular-nums; color: var(--c-cbd5e1); }
 .pg-score { font-weight: 700; color: var(--c-e2e8f0); }

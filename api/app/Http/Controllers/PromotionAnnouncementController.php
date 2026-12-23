@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Http\Resources\PromotionAnnouncementResource;
 use App\Models\PromotionAnnouncement;
+use App\Models\PromotionPlacement;
+use App\Support\LinkPreview;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +15,9 @@ use Illuminate\Validation\ValidationException;
 /** Admin: what was posted, each with the groups it went to. */
 class PromotionAnnouncementController extends Controller
 {
+    private const TITLE_MAX = 160;
+    public const BODY_MAX   = 10000;
+
     public function index(): JsonResponse
     {
         $announcements = PromotionAnnouncement::with('placements.announcement')->orderByDesc('id')->get();
@@ -36,9 +41,42 @@ class PromotionAnnouncementController extends Controller
 
     public function update(Request $request, PromotionAnnouncement $announcement): JsonResponse
     {
-        $announcement->update($this->attributes($request->validate($this->rules(creating: false))));
+        $data = $this->attributes($request->validate($this->rules(creating: false)));
+
+        DB::transaction(function () use ($announcement, $data) {
+            $announcement->fill($data);
+            // A version was written from the text and the rules as they were.
+            // Once either changes, a planned post's version may state an old
+            // door time: drop it, so "Copy post" writes it again. One by one,
+            // through the model, so the activity log sees each.
+            if ($announcement->isDirty(['body', 'ai_rules'])) {
+                $announcement->placements()->where('status', PromotionPlacement::PLANNED)->whereNotNull('body')
+                    ->get()->each->update(['body' => null]);
+            }
+            $announcement->save();
+        });
 
         return response()->json(['data' => $this->resource($announcement)]);
+    }
+
+    /**
+     * What the linked page calls itself, for the form to offer as the name
+     * and the post text. Writes nothing: the form decides what to keep.
+     * Cut to the two fields' own limits, so what comes back always saves.
+     */
+    public function preview(Request $request): JsonResponse
+    {
+        $data = $request->validate(['url' => ['required', 'string', 'max:2048', 'url:http,https']]);
+
+        $meta = LinkPreview::fetch($data['url']);
+        if ($meta === null) {
+            throw ValidationException::withMessages(['url' => ['This page could not be read.']]);
+        }
+
+        return response()->json(['data' => [
+            'title'       => $meta['title'] === null ? null : mb_substr($meta['title'], 0, self::TITLE_MAX),
+            'description' => $meta['description'] === null ? null : mb_substr($meta['description'], 0, self::BODY_MAX),
+        ]]);
     }
 
     /** Tick more groups for an announcement that already exists. */
@@ -76,8 +114,9 @@ class PromotionAnnouncementController extends Controller
     private function rules(bool $creating): array
     {
         return [
-            'title'      => [$creating ? 'required' : 'sometimes', 'string', 'max:160'],
-            'body'       => ['sometimes', 'nullable', 'string', 'max:10000'],
+            'title'      => [$creating ? 'required' : 'sometimes', 'string', 'max:' . self::TITLE_MAX],
+            'body'       => ['sometimes', 'nullable', 'string', 'max:' . self::BODY_MAX],
+            'ai_rules'   => ['sometimes', 'nullable', 'string', 'max:2000'],
             'target_url' => ['sometimes', 'nullable', 'string', 'max:2048', 'url:http,https'],
             'archived'   => ['sometimes', 'boolean'],
         ];

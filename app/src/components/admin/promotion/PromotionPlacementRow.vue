@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
 import PromotionStatusBadge from './PromotionStatusBadge.vue'
+import { useAssistantCapabilities } from '@/composables/useAssistant'
 import { usePromotionContext } from '@/composables/usePromotionContext'
 import { reportSaveError } from '@/utils/formErrors'
-import { PLACEMENT_VERDICTS, copyText, daysSince, openUrl, type PlacementRow } from '@/utils/promotion'
+import { PLACEMENT_VERDICTS, copyText, daysSince, needsVersion, openUrl, type PlacementRow } from '@/utils/promotion'
 import type { PlacementVerdict } from '@/types/promotion'
 
 /**
@@ -38,13 +39,45 @@ async function run(work: Promise<unknown>): Promise<void> {
   }
 }
 
-async function copy(): Promise<void> {
+const { capabilities } = useAssistantCapabilities()
+const canWrite = computed(() => capabilities.value.rewrite)
+const writing = ref(false)
+
+/** Have this group's own wording written; null (and a toast) when that failed. */
+async function writeVersion(): Promise<PlacementRow | null> {
+  writing.value = true
   try {
-    await navigator.clipboard.writeText(copyText(props.row))
-    toast.success(t('content.promotion.actions.copied'))
-  } catch {
-    toast.error(t('content.promotion.actions.copyFailed'))
+    return { ...props.row, placement: await store.writeVariant.mutateAsync(placement.value.id) }
+  } catch (e) {
+    reportSaveError(e, t('content.promotion.version.failed'))
+    return null
+  } finally {
+    writing.value = false
   }
+}
+
+async function copy(): Promise<void> {
+  if (writing.value) return
+  const wanted = needsVersion(props.row, canWrite.value)
+  const written = wanted ? await writeVersion() : null
+  try {
+    await navigator.clipboard.writeText(copyText(written ?? props.row))
+    if (written) toast.success(t('content.promotion.version.copied'))
+    // The assistant being down must not stop the band posting: the text as
+    // written is copied, and the toast says that is what happened.
+    else if (wanted) toast.warning(t('content.promotion.version.copiedOriginal'))
+    else toast.success(t('content.promotion.actions.copied'))
+  } catch {
+    // Writing takes a few seconds, and a browser may by then refuse the
+    // clipboard to a click that old. A written version is saved: a second
+    // click copies it at once.
+    if (written) toast.info(t('content.promotion.version.ready'))
+    else toast.error(t('content.promotion.actions.copyFailed'))
+  }
+}
+
+async function rewrite(): Promise<void> {
+  if (!writing.value && await writeVersion()) toast.success(t('content.promotion.version.written'))
 }
 
 function setVerdict(event: Event): void {
@@ -62,6 +95,7 @@ function setVerdict(event: Event): void {
       <span class="pr-name">{{ heading === 'announcement' ? row.announcement.title : groupName }}</span>
       <span v-if="heading === 'both'" class="pr-sub">{{ row.announcement.title }}</span>
       <span v-if="heading !== 'announcement' && row.group?.notes && placement.status === 'planned'" class="pr-sub">{{ row.group.notes }}</span>
+      <p v-if="placement.body" class="pr-text" data-testid="promo-version" :title="$t('content.promotion.version.label')">{{ placement.body }}</p>
     </div>
 
     <div class="pr-meta">
@@ -73,7 +107,8 @@ function setVerdict(event: Event): void {
 
     <div class="pr-actions">
       <template v-if="placement.status === 'planned'">
-        <button type="button" class="btn-edit" data-testid="promo-copy" :title="$t('content.promotion.actions.copyHint')" @click="copy">{{ $t('content.promotion.actions.copy') }}</button>
+        <button type="button" class="btn-edit" data-testid="promo-copy" :disabled="writing" :title="needsVersion(row, canWrite) ? $t('content.promotion.version.copyHint') : $t('content.promotion.actions.copyHint')" @click="copy">{{ writing ? $t('content.promotion.version.writing') : $t('content.promotion.actions.copy') }}</button>
+        <button v-if="canWrite && placement.body" type="button" class="btn-edit" data-testid="promo-rewrite" :disabled="writing" @click="rewrite">{{ $t('content.promotion.version.again') }}</button>
         <a v-if="row.group" class="btn-edit" :href="row.group.url" target="_blank" rel="noopener noreferrer">{{ $t('content.promotion.actions.openGroup') }}</a>
         <button type="button" class="btn-edit pr-step" data-testid="promo-posted" @click="run(store.markPosted.mutateAsync(placement.id))">{{ $t('content.promotion.actions.posted') }}</button>
         <button type="button" class="btn-delete" data-testid="promo-remove" @click="run(store.removePlacement.mutateAsync(placement.id))">{{ $t('content.promotion.actions.remove') }}</button>
@@ -122,6 +157,7 @@ function setVerdict(event: Event): void {
 .pr-sub { font-size: var(--fs-xs); color: var(--c-94a3b8); overflow-wrap: anywhere; }
 .pr-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; flex: 1 1 14rem; font-size: var(--fs-xs); color: var(--c-94a3b8); }
 .pr-note { font-style: italic; overflow-wrap: anywhere; }
+.pr-text { margin-top: 0.25rem; padding-left: 0.6rem; border-left: 2px solid var(--c-333333); font-size: var(--fs-xs); line-height: 1.5; color: var(--c-cbd5e1); white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .pr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
 .pr-actions .btn-edit { margin-right: 0; text-decoration: none; }
 .pr-step { border-color: var(--c-4ade80); color: var(--c-4ade80); }

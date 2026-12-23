@@ -10,7 +10,7 @@ import PromotionToCheck from './PromotionToCheck.vue'
 import { usePromotion } from '@/composables/usePromotion'
 import { providePromotion } from '@/composables/usePromotionContext'
 import { reportSaveError } from '@/utils/formErrors'
-import { placementRows, toCheck, type PlacementRow } from '@/utils/promotion'
+import { joiningGroups, placementRows, toCheck, type PlacementRow } from '@/utils/promotion'
 import type { PlacementStatus, PromotionPlacementPayload } from '@/types/promotion'
 
 /**
@@ -29,7 +29,7 @@ const announcements = computed(() => store.announcements.data.value ?? [])
 const rows = computed(() => placementRows(announcements.value, groups.value))
 const waiting = computed(() => {
   const lists = toCheck(rows.value)
-  return lists.pending.length + lists.due.length
+  return lists.pending.length + lists.due.length + joiningGroups(groups.value).length
 })
 
 const loading = computed(() => store.groups.isPending.value || store.announcements.isPending.value)
@@ -88,7 +88,7 @@ async function saveDetails(payload: PromotionPlacementPayload): Promise<void> {
     <p v-if="loading" class="pb-state">{{ $t('common.state.loading') }}</p>
     <p v-else-if="failed" class="pb-state pb-state--error">{{ $t('content.promotion.loadFailed') }}</p>
     <template v-else>
-      <PromotionToCheck v-if="tab === 'check'" :rows="rows" />
+      <PromotionToCheck v-if="tab === 'check'" :rows="rows" :groups="groups" />
       <PromotionAnnouncements v-else-if="tab === 'announcements'" :announcements="announcements" :groups="groups" />
       <PromotionGroups v-else :groups="groups" :rows="rows" />
     </template>

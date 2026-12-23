@@ -7,7 +7,7 @@ import { adminUrl } from '@/config/admin'
 const summary = usePromotionSummary()
 const waiting = computed(() => {
   const data = summary.data.value
-  return data && (data.pending || data.due) ? data : null
+  return data && (data.pending || data.due || data.joining) ? data : null
 })
 </script>
 
@@ -17,6 +17,7 @@ const waiting = computed(() => {
     <p class="pw-counts">
       <span data-testid="promotion-widget-pending">{{ $t('dashboard.promotion.pending', { n: waiting.pending }) }}</span>
       · <span data-testid="promotion-widget-due">{{ $t('dashboard.promotion.due', { n: waiting.due }) }}</span>
+      <template v-if="waiting.joining">· <span data-testid="promotion-widget-joining">{{ $t('dashboard.promotion.joining', { n: waiting.joining }) }}</span></template>
     </p>
     <RouterLink :to="adminUrl('promotion')" class="pw-link">{{ $t('dashboard.promotion.open') }}</RouterLink>
   </section>

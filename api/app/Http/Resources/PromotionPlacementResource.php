@@ -14,6 +14,8 @@ class PromotionPlacementResource extends JsonResource
             'announcement_id' => $this->promotion_announcement_id,
             'group_id'        => $this->promotion_group_id,
             'status'          => $this->status,
+            // This group's own wording; null when the announcement's text is used.
+            'body'            => $this->body,
             'post_url'        => $this->post_url,
             // Null when the announcement has no target to count visits to.
             'go_url'          => $this->goUrl(),

@@ -60,6 +60,7 @@ export default {
     title: 'Promocja',
     pending: 'czeka na akceptację: {n}',
     due: 'do obejrzenia: {n}',
+    joining: 'czekamy na przyjęcie do grup: {n}',
     open: 'Otwórz listę do sprawdzenia',
   },
   career: {

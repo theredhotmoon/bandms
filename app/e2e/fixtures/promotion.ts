@@ -4,7 +4,7 @@ import { adminHeaders } from './admin-api'
 const BASE = '/api/admin/promotion'
 
 interface Placement { id: number; status: string; clicks: number; go_url: string | null }
-interface Announcement { id: number; title: string; placements: Placement[] }
+interface Announcement { id: number; title: string; ai_rules: string | null; placements: Placement[] }
 interface Group { id: number; name: string; posts: number; leads: number; clicks: number }
 
 export async function promotionAnnouncements(request: APIRequestContext): Promise<Announcement[]> {
@@ -19,10 +19,13 @@ export async function promotionGroups(request: APIRequestContext): Promise<Group
   return (await res.json()).data
 }
 
-export async function createPromotionGroup(request: APIRequestContext, name: string, moderated = false): Promise<Group> {
+export async function createPromotionGroup(request: APIRequestContext, name: string, moderated = false, countries: string[] = [],
+  membership: 'member' | 'requested' = 'member',
+): Promise<Group> {
   const res = await request.post(`${BASE}/groups`, {
     headers: adminHeaders(),
-    data: { name, url: 'https://www.facebook.com/groups/e2e-ska', is_moderated: moderated },
+    // A group can be registered only once, by its link: one link per name.
+    data: { name, url: `https://www.facebook.com/groups/${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, is_moderated: moderated, countries, membership },
   })
   expect(res.ok(), `POST group → ${res.status()}`).toBe(true)
   return (await res.json()).data

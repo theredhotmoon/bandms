@@ -1,6 +1,6 @@
 import type {
   PromotionAnnouncement, PromotionAnnouncementPayload, PromotionGroup, PromotionGroupPayload,
-  PromotionPlacement, PromotionPlacementPayload, PromotionSummary,
+  PromotionLinkPreview, PromotionPlacement, PromotionPlacementPayload, PromotionSummary,
 } from '@/types/promotion'
 import { API_BASE, assertSafeId, authHeaders, handleResponse } from './client'
 
@@ -81,4 +81,15 @@ export function repostPromotionPlacement(token: string, id: number): Promise<Pro
 export function deletePromotionPlacement(token: string, id: number): Promise<void> {
   assertSafeId(id)
   return call(token, `/placements/${id}`, 'DELETE')
+}
+
+/** The title and description of the page a link points to. Writes nothing. */
+export function fetchPromotionLinkPreview(token: string, url: string): Promise<PromotionLinkPreview> {
+  return call(token, '/link-preview', 'POST', { url })
+}
+
+/** Have the text model write this group's own wording. Answers the placement, with it in `body`. */
+export function writePromotionVariant(token: string, id: number): Promise<PromotionPlacement> {
+  assertSafeId(id)
+  return call(token, `/placements/${id}/variant`, 'POST')
 }

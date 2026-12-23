@@ -55,6 +55,72 @@ the admin never re-derives it.
 - **The count is a query-builder update on purpose**, so a click reaches
   neither the activity log nor `updated_at`.
 
+## Fill from link
+
+`POST admin/promotion/link-preview` answers a page's title and description
+through `App\Support\LinkPreview` — the one Open Graph reader, shared with the
+press-release form. It writes nothing; `fillFromPreview()` fills blanks only.
+Facebook may answer the server with its login page and a 200, so "Log in" can
+come back as a title: that is why the form asks for a check before saving.
+
+## A version per group
+
+`promotion_placements.body` is that group's own wording; null means the
+announcement's text is posted as written (`PromotionPlacement::text()`,
+`copyText()` in the admin). `POST placements/{id}/variant` has the text model
+write it — `GroupPostPrompt`, through `TextModel::structured()` — from the
+announcement's body, its `ai_rules`, the group's name, notes and countries, and
+the versions other groups already got. Planned rows only; `mayEnhance()` is
+checked on the server; a repost starts without the first attempt's wording.
+
+**"Copy post" writes first, then copies — and the copy can be refused.**
+Writing takes seconds, and a browser may deny the clipboard to a click that
+old. The version is saved before the copy is tried, so the row says "press
+Copy post once more" and the second click copies at once. A copy never
+replaces a version that is already there (`needsVersion()`): that would spend
+tokens and discard an edit. When the model cannot write (503, throttle), the
+announcement's text is copied as written and the toast says so — the
+assistant being down must not stop the band posting.
+
+**Editing the announcement's text or rules clears the versions of its planned
+posts** (`PromotionAnnouncementController::update`), so a version can never
+state a door time the announcement no longer does. Posts already made keep
+what went out. The rules field and the buttons render only for `capabilities.rewrite`.
+
+## Referral on the counted link
+
+`PromotionPlacement::landingUrl()` is what `/go/{code}` redirects to. For a
+target on the band's own host (`newsletter.frontend_url`, `www.` ignored) it
+adds `utm_source` (the group's name as a slug plus its id — two groups can
+share a name), `utm_medium=group` and `utm_campaign` (the announcement's title
+as a slug plus its id). A tag already in the target wins. **Any other host
+gets its address untouched** — an unknown parameter can break a ticket shop's
+signed link.
+
+## Waiting to join
+
+`promotion_groups.membership` is `member` or `requested`; `join_requested_at`
+starts when the band asked and an edit that leaves it waiting must not restart
+it (`PromotionGroupController::attributes()`). `scopeJoining()` leaves archived
+groups out, and so does `joiningGroups()` in the admin.
+
+## One group, one row
+
+A group's identity is its link, not its name: `PromotionGroup::urlKey()` drops
+the scheme, `www.`/`m.`, case, a trailing slash, the query and the fragment,
+and `registeredAs()` refuses a second row with the same key, archived rows
+included (the message says to restore that one). Two groups may share a name.
+**Validation only, no unique index:** a migration adding one would fail the
+deploy if production already held a duplicate, and one admin types these.
+
+## Countries
+
+`promotion_groups.countries` is a JSON list of `ContactCodes::COUNTRIES` codes
+and/or `INT` (`PromotionGroup::INTERNATIONAL`, mirrored in
+`app/src/utils/promotion.ts`). The filter matches the tag exactly: *Poland*
+does not include international groups. In the announcement form a ticked group
+stays listed whatever the filter, because it will be planned on save.
+
 ## Prod-only tables
 
 All three are in `PROD_ONLY_TABLES` (`scripts/prodsync/tables.py`). As content,

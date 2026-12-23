@@ -17,9 +17,11 @@ const BROWSER = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (K
 
 test.describe('Promotion: the counted link', () => {
   let goPath = ''
+  let ownGoPath = ''
+  let ownTarget = ''
 
   const clicks = async (request: Parameters<typeof promotionAnnouncements>[0]): Promise<number | undefined> =>
-    (await promotionAnnouncements(request)).find(a => a.title.includes(STAMP))?.placements[0]?.clicks
+    (await promotionAnnouncements(request)).find(a => a.title === `${STAMP} gig`)?.placements[0]?.clicks
 
   test.beforeAll(async ({ request }) => {
     const group = await createPromotionGroup(request, `${STAMP} group`)
@@ -27,6 +29,12 @@ test.describe('Promotion: the counted link', () => {
     await markPromotionPosted(request, announcement.placements[0].id)
     goPath = new URL(announcement.placements[0].go_url ?? '').pathname
     expect(goPath).toMatch(/^\/go\/[a-z0-9]+$/)
+
+    // A second announcement pointing at the band's own site — whichever
+    // address the API takes for it, read off the counted link it issued.
+    ownTarget = `${new URL(announcement.placements[0].go_url ?? '').origin}/news?e2e=golink`
+    const own = await createPromotionAnnouncement(request, `${STAMP} news`, ownTarget, [group.id])
+    ownGoPath = new URL(own.placements[0].go_url ?? '').pathname
   })
 
   test.afterAll(async ({ request }) => {
@@ -40,6 +48,18 @@ test.describe('Promotion: the counted link', () => {
     expect(res.headers()['location']).toBe(TARGET)
     expect(res.headers()['set-cookie']).toBeUndefined()
     await expect.poll(() => clicks(request)).toBe(1)
+  })
+
+  test('a link to our own site says which group and which announcement it came from', async ({ request }) => {
+    const res = await request.get(`${SITE}${ownGoPath}`, { maxRedirects: 0, headers: { 'User-Agent': BROWSER } })
+
+    expect(res.status()).toBe(302)
+    const landing = new URL(res.headers()['location'])
+    expect(`${landing.origin}${landing.pathname}`).toBe(ownTarget.split('?')[0])
+    expect(landing.searchParams.get('e2e')).toBe('golink')
+    expect(landing.searchParams.get('utm_source')).toMatch(new RegExp(`^${STAMP}-group-\\d+$`))
+    expect(landing.searchParams.get('utm_medium')).toBe('group')
+    expect(landing.searchParams.get('utm_campaign')).toMatch(new RegExp(`^${STAMP}-news-\\d+$`))
   })
 
   test('Facebook\'s own preview fetch is redirected but not counted', async ({ request }) => {
