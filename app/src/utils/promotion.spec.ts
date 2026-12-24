@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PromotionAnnouncement, PromotionGroup, PromotionPlacement } from '@/types/promotion'
 import {
-  announcementTotals, copyText, daysSince, fillFromPreview, groupScore, groupsInCountry, groupsInView, INTERNATIONAL, isWebUrl,
+  announcementTotals, clearedByEdit, copyText, daysSince, fillFromPreview, groupScore, groupsInCountry, groupsInView, INTERNATIONAL, isWebUrl,
   joiningGroups, needsVersion, openUrl, placementRows, toCheck, usedCountries,
 } from './promotion'
 
@@ -163,6 +163,23 @@ describe('a version per group', () => {
     expect(needsVersion(row({ body: 'Own words' }), true)).toBe(false)
     expect(needsVersion(row({ status: 'live' }), true)).toBe(false)
     expect(needsVersion(row({}, { body: '  ' }), true)).toBe(false)
+  })
+})
+
+describe('clearedByEdit', () => {
+  const written = placement({ id: 1, body: 'Own words' })
+  const blank = placement({ id: 2 })
+  const posted = placement({ id: 3, status: 'live', body: 'What went out' })
+  const saved = announcement([written, blank, posted], { body: 'Doors 19:00.' })
+
+  it('names the planned posts with a text of their own once the text or the rules change', () => {
+    expect(clearedByEdit(saved, { body: 'Doors 20:00.', ai_rules: null })).toEqual([written])
+    expect(clearedByEdit(saved, { body: 'Doors 19:00.', ai_rules: 'No emoji.' })).toEqual([written])
+    expect(clearedByEdit(saved, { body: null, ai_rules: null })).toEqual([written])
+  })
+
+  it('names none when both are as they were', () => {
+    expect(clearedByEdit(saved, { body: 'Doors 19:00.', ai_rules: null })).toEqual([])
   })
 })
 

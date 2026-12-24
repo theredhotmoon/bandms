@@ -349,6 +349,9 @@ export default {
       edit: 'Edytuj tekst',
       editHint: 'Popraw ręcznie tekst dla tej grupy, zanim go skopiujesz',
       written: 'Nowa wersja napisana',
+      clearTitle: 'Wyczyścić teksty grup?',
+      clearMessage: 'Treść posta lub zasady się zmieniły, więc teksty napisane już dla tych zaplanowanych postów zostaną usunięte, razem z twoimi poprawkami: {groups}. Wysłane posty zachowają swoje.',
+      clearConfirm: 'Zapisz i wyczyść',
       failed: 'Asystent nie zdołał napisać wersji. Spróbuj ponownie.',
     },
     countries: {

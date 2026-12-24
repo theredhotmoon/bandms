@@ -114,7 +114,9 @@ always took `body`.
 **Editing the announcement's text or rules clears the versions of its planned
 posts** (`PromotionAnnouncementController::update`), so a version can never
 state a door time the announcement no longer does. Posts already made keep
-what went out. The rules field and the buttons render only for `capabilities.rewrite`.
+what went out. **The admin asks first**, naming the groups (`clearedByEdit()`,
+which mirrors the API's condition — change both together): a hand edit is lost
+with the rest. The rules field and the buttons render only for `capabilities.rewrite`.
 
 ## Referral on the counted link
 

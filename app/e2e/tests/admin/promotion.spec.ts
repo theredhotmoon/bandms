@@ -245,6 +245,37 @@ test.describe('Promotion logbook', () => {
     await expect(page.getByTestId('promo-form-body')).toHaveValue('Edited by hand before posting.')
   })
 
+  test('changing the post text warns before it clears a planned text, and Cancel loses nothing', async ({ page }) => {
+    await openTab(page, 'announcements')
+    const row = announcement(page).getByTestId('promo-row')
+    const question = page.getByRole('dialog').filter({ has: page.locator('.btn-danger') })
+    await expect(row.getByTestId('promo-version')).toHaveText('Edited by hand before posting.')
+
+    // A new link clears nothing, so nothing is asked.
+    await announcement(page).getByTestId('promo-ann-edit').click()
+    await page.getByTestId('promo-ann-target').fill('https://example.com/shows/e2e-2')
+    await page.getByTestId('promo-ann-save').click()
+    await expect(page.getByTestId('promo-ann-body')).toHaveCount(0)
+    await expect(row.getByTestId('promo-version')).toHaveText('Edited by hand before posting.')
+
+    await announcement(page).getByTestId('promo-ann-edit').click()
+    await page.getByTestId('promo-ann-body').fill('Come dance with us at eight!')
+    await page.getByTestId('promo-ann-save').click()
+    await expect(question).toContainText(GROUP)
+    await question.locator('.btn-ghost').click()
+
+    // Back in the form, the edit still there and nothing saved.
+    await expect(question).toHaveCount(0)
+    await expect(page.getByTestId('promo-ann-body')).toHaveValue('Come dance with us at eight!')
+    await expect(row.getByTestId('promo-version')).toHaveText('Edited by hand before posting.')
+
+    await page.getByTestId('promo-ann-save').click()
+    await question.locator('.btn-danger').click()
+    await expect(page.getByTestId('promo-ann-body')).toHaveCount(0)
+    await expect(row.getByTestId('promo-version')).toHaveCount(0)
+    await expect(row).toHaveAttribute('data-status', 'planned')
+  })
+
   test('"posted" in a moderated group waits for approval, on the to-check list and the dashboard', async ({ page }) => {
     await openTab(page, 'announcements')
     await announcement(page).getByTestId('promo-posted').click()

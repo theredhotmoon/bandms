@@ -349,6 +349,9 @@ export default {
       edit: 'Edit text',
       editHint: 'Change the text for this group by hand before you copy it',
       written: 'New version written',
+      clearTitle: 'Clear the group texts?',
+      clearMessage: 'You changed the post text or the rules, so the texts already written for these planned posts will be deleted, your own edits included: {groups}. Posts already made keep theirs.',
+      clearConfirm: 'Save and clear',
       failed: 'The assistant could not write a version. Try again.',
     },
     countries: {
