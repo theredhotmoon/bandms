@@ -16,7 +16,7 @@ import { getSlugMap } from '@/lib/slugs'
 import { formatNumber, formatGenreKicker, splitCommaList } from '@/lib/i18n'
 import { ABOUT_COPY } from '@bandms/site-copy'
 import { moduleCopy, countedCopy } from '@/lib/copy'
-import { hasBioText, stripHtmlText } from '@/lib/bio'
+import { pickBioVariant, stripHtmlText } from '@/lib/bio'
 import { hasMemberPage } from '@/lib/memberPages'
 
 interface Props {
@@ -72,11 +72,22 @@ const PRIORITY_ORDER: BioVariant[] = [
   profile.about_bio_variant,
   ...(['medium', 'long', 'short', 'full'] as BioVariant[]).filter(v => v !== profile.about_bio_variant),
 ]
-// hasBioText, not a truthy check: RichEditor saves `<p></p>` for a blank
-// editor, which is a non-empty string and used to win the chain with an
-// empty column — exactly what the chain exists to prevent.
-const winningVariant = PRIORITY_ORDER.find(v => hasBioText(bioByVariant[v]))
-const bio = winningVariant ? bioByVariant[winningVariant]! : ''
+// Another length in this page's language beats the chosen length in the other
+// one — see pickBioVariant, which also treats a blank editor's `<p></p>` as
+// empty.
+const winningVariant = pickBioVariant(
+  PRIORITY_ORDER,
+  {
+    short: profile.translations?.bio_short?.[lang],
+    medium: profile.translations?.bio_medium?.[lang],
+    long: profile.translations?.bio_long?.[lang],
+    full: profile.translations?.bio_full?.[lang],
+  },
+  bioByVariant,
+)
+// `|| ''`: should the API ever judge a value blank that hasBioText does not,
+// this page loses its bio instead of failing the whole build.
+const bio = (winningVariant && bioByVariant[winningVariant]) || ''
 const bioIsHtml = winningVariant ? HTML_VARIANTS.has(winningVariant) : false
 const bioParagraphs = bioIsHtml
   ? []

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Locales;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -33,6 +34,65 @@ class BandProfile extends Model
         'facebook_likes_synced_at' => 'datetime',
         'shop_currencies'          => 'array',
     ];
+
+    /**
+     * A bio (or the artistic statement) in the request's language, down the
+     * declared fallback chain. Null when no language holds text.
+     *
+     * Not Locales::resolve(): the long bios come from RichEditor, and an
+     * editor left blank saves `<p></p>` — filled, so it would stop the chain
+     * on an empty English bio and hide the Polish one.
+     */
+    public function resolvedText(string $field, ?string $locale = null): ?string
+    {
+        foreach (Locales::chain($locale ?? app()->getLocale()) as $code) {
+            if ($text = $this->ownText($field, $code)) {
+                return $text;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The press kit's three bio lengths, all from ONE language: the first in
+     * the chain that has any of them. The kit prints the longest it is given,
+     * so filling gaps one by one would put a Polish long bio over the English
+     * medium one the band wrote for that page.
+     *
+     * @return array{bio_short: ?string, bio_medium: ?string, bio_long: ?string}
+     */
+    public function pressKitBios(?string $locale = null): array
+    {
+        $bios = ['bio_short' => null, 'bio_medium' => null, 'bio_long' => null];
+
+        foreach (Locales::chain($locale ?? app()->getLocale()) as $code) {
+            foreach (array_keys($bios) as $field) {
+                $bios[$field] = $this->ownText($field, $code);
+            }
+            if (array_filter($bios) !== []) {
+                break;
+            }
+        }
+
+        return $bios;
+    }
+
+    /**
+     * One language's text, or null when it holds none once markup is gone.
+     *
+     * The same test as the site's hasBioText(): only complete tags go.
+     * strip_tags() also drops everything after a lone "<", so the plain-text
+     * bio "<3 ska" read as blank here and as text there.
+     */
+    private function ownText(string $field, string $code): ?string
+    {
+        $value   = (string) $this->getTranslation($field, $code, false);
+        $visible = preg_replace('/<!--.*?-->|<[^>]*>/s', '', $value) ?? $value;
+        $visible = html_entity_decode($visible, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return preg_match('/[^\s\p{Z}]/u', $visible) === 1 ? $value : null;
+    }
 
     public function logos(): HasMany
     {

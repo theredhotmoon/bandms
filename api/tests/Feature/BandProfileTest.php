@@ -459,6 +459,70 @@ it('clears one language of a bio sent as null and keeps the other', function () 
         ->and($fresh->getTranslation('bio_short', 'pl', false))->toBe('Polski opis');
 });
 
+describe('bios per language', function () {
+    it('serves a Polish-only bio on the English site by fallback', function () {
+        $pl = fn (string $text) => json_encode(['pl' => $text]);
+        $this->createProfile([
+            'bio_short'          => $pl('Krótko'),
+            'bio_medium'         => $pl('Średnio'),
+            'bio_long'           => $pl('<p>Długo</p>'),
+            'bio_full'           => $pl('<p>W całości</p>'),
+            'artistic_statement' => $pl('Manifest'),
+        ]);
+
+        $this->getJson('/api/band-profile?lang=en')
+            ->assertJsonPath('data.bio_short', 'Krótko')
+            ->assertJsonPath('data.bio_medium', 'Średnio')
+            ->assertJsonPath('data.bio_long', '<p>Długo</p>')
+            ->assertJsonPath('data.bio_full', '<p>W całości</p>')
+            ->assertJsonPath('data.artistic_statement', 'Manifest')
+            // What the admin form edits: the fallback must not leak in here.
+            ->assertJsonMissingPath('data.translations.bio_short.en');
+    });
+
+    it('serves each language its own bio', function () {
+        $this->createProfile(['bio_short' => json_encode(['en' => 'Short', 'pl' => 'Krótko'])]);
+
+        $this->getJson('/api/band-profile?lang=en')->assertJsonPath('data.bio_short', 'Short');
+        $this->getJson('/api/band-profile?lang=pl')->assertJsonPath('data.bio_short', 'Krótko');
+    });
+
+    it('does not let a blank editor stop the fallback', function (string $blank) {
+        $this->createProfile(['bio_long' => json_encode(['en' => $blank, 'pl' => '<p>Długo</p>'])]);
+
+        $this->getJson('/api/band-profile?lang=en')->assertJsonPath('data.bio_long', '<p>Długo</p>');
+    })->with(['<p></p>', '<p>&nbsp;</p>', '<p><br></p>', '']);
+
+    it('keeps a plain-text bio that starts with a "<"', function () {
+        $this->createProfile(['bio_short' => json_encode(['en' => '<3 ska from Gdańsk', 'pl' => 'Krótko'])]);
+
+        $this->getJson('/api/band-profile?lang=en')->assertJsonPath('data.bio_short', '<3 ska from Gdańsk');
+    });
+
+    it('sends null when no language holds text', function () {
+        $this->createProfile(['bio_long' => json_encode(['en' => '<p></p>', 'pl' => null])]);
+
+        $this->getJson('/api/band-profile?lang=en')->assertJsonPath('data.bio_long', null);
+    });
+
+    it('gives the press kit its bios in one language', function () {
+        app()->setLocale('en');
+        $profile = $this->createProfile([
+            'bio_medium' => json_encode(['en' => 'Medium', 'pl' => 'Średnio']),
+            'bio_long'   => json_encode(['en' => '<p></p>', 'pl' => '<p>Długo</p>']),
+        ]);
+
+        // English has a medium bio, so the Polish long one stays out: the kit
+        // prints the longest it is given.
+        $kit = \App\Services\EpkSnapshotBuilder::build();
+        expect($kit['bio_medium'])->toBe('Medium')->and($kit['bio_long'])->toBeNull();
+
+        $profile->fresh()->replaceTranslations('bio_medium', ['pl' => 'Średnio'])->save();
+        $kit = \App\Services\EpkSnapshotBuilder::build();
+        expect($kit['bio_medium'])->toBe('Średnio')->and($kit['bio_long'])->toBe('<p>Długo</p>');
+    });
+});
+
 // Clearing the LAST language: the admin sends an all-null bag. It used to send
 // a bare null, which Spatie applies to the request's current locale only, so a
 // Polish-only bio cleared from an English browser survived.

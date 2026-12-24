@@ -51,6 +51,22 @@ export function bioParagraphs(value: string | null | undefined): string[] {
     .filter(Boolean)
 }
 
+/**
+ * Which bio length a page prints: the first in `order` written in the page's
+ * own language, and only when there is none, the first that holds any text.
+ *
+ * `resolved` is what the API sends, already filled from the other language
+ * where this one is empty. Picking from it alone would print a Polish long bio
+ * on the English page over the English medium one the band did write.
+ */
+export function pickBioVariant<V extends string>(
+  order: readonly V[],
+  own: Partial<Record<V, string | null | undefined>>,
+  resolved: Record<V, string | null | undefined>,
+): V | undefined {
+  return order.find(v => hasBioText(own[v])) ?? order.find(v => hasBioText(resolved[v]))
+}
+
 /** The first candidate, in order, that holds text — or null when none does. */
 export function firstBioWithText(candidates: readonly (string | null | undefined)[]): string | null {
   return candidates.find(hasBioText) ?? null

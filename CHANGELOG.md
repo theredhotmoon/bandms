@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-24 (a bio written in one language shows on both sites)
+
+### Fixed
+- **A band bio written only in Polish now shows on the English site too.** The short bio on the home page, the bio on About and the one in the press kit were missing there. If you wrote at least one length in English, About still uses that one: a different length in the right language comes before the chosen length in the other. The press kit keeps its bio in one language, as before: the content language you were working in when you created the version, or the other one if that has no bio at all. A press kit you have already published stays as it was; create a new version to pick this up.
+
 ## [Unreleased] — 2026-12-24 (news written in one language shows on both sites)
 
 ### Fixed

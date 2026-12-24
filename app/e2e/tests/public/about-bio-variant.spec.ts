@@ -63,11 +63,12 @@ async function pageIsUp(request: APIRequestContext, path: string) {
 test.describe.serial('Public — About page bio variant', () => {
   failOnPageError()
 
+  type Bag = Record<string, string | null>
   let original: {
-    bio_short: string | null
-    bio_medium: string | null
-    bio_long: string | null
-    bio_full: string | null
+    bio_short: Bag
+    bio_medium: Bag
+    bio_long: Bag
+    bio_full: Bag
     about_bio_variant: string
   } | null = null
 
@@ -75,11 +76,13 @@ test.describe.serial('Public — About page bio variant', () => {
     test.setTimeout(30_000)
     const res = await api(request, 'get', '/api/band-profile')
     const data = (await res.json()).data
+    // The per-language bags, not the resolved fields: those fall back to the
+    // other language, so writing them back would save Polish text as English.
     original = {
-      bio_short: data.bio_short,
-      bio_medium: data.bio_medium,
-      bio_long: data.bio_long,
-      bio_full: data.bio_full,
+      bio_short: data.translations.bio_short,
+      bio_medium: data.translations.bio_medium,
+      bio_long: data.translations.bio_long,
+      bio_full: data.translations.bio_full,
       about_bio_variant: data.about_bio_variant,
     }
   })

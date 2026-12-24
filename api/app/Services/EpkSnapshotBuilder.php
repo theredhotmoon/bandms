@@ -50,9 +50,7 @@ class EpkSnapshotBuilder
 
         return [
             'name'                     => $profile->name,
-            'bio_short'                => $profile->bio_short,
-            'bio_medium'               => $profile->bio_medium,
-            'bio_long'                 => $profile->bio_long,
+            ...$profile->pressKitBios(),
             'formation_year'           => $profile->formation_year,
             'hometown'                 => $profile->hometown,
             'genres'                   => $profile->genres,
