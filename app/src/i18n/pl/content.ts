@@ -346,6 +346,8 @@ export default {
       copiedOriginal: 'Asystent nie zdołał napisać wersji, więc skopiowano twój tekst bez zmian',
       ready: 'Wersja dla tej grupy jest gotowa. Kliknij „Kopiuj post” jeszcze raz, żeby ją skopiować.',
       again: 'Nowa wersja',
+      edit: 'Edytuj tekst',
+      editHint: 'Popraw ręcznie tekst dla tej grupy, zanim go skopiujesz',
       written: 'Nowa wersja napisana',
       failed: 'Asystent nie zdołał napisać wersji. Spróbuj ponownie.',
     },

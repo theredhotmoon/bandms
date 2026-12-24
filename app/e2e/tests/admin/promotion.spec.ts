@@ -211,6 +211,40 @@ test.describe('Promotion logbook', () => {
     expect(asked).toBe(2)
   })
 
+  test('the version is edited by hand before posting, and "copy post" copies the edit as it is', async ({ page, context }) => {
+    await page.route('**/api/admin/assistant/capabilities', route =>
+      route.fulfill({ json: { data: { translate: false, rewrite: true } } }))
+    // A copy must never replace a hand edit with a freshly written version.
+    let asked = 0
+    await page.route('**/api/admin/promotion/placements/*/variant', (route) => {
+      asked++
+      return route.fulfill({ status: 503, json: { message: 'Not in this test.' } })
+    })
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+
+    await openTab(page, 'announcements')
+    const row = announcement(page).getByTestId('promo-row')
+    // The version the last test "wrote" was served by the route, never saved.
+    await expect(row.getByTestId('promo-version')).toHaveCount(0)
+
+    await row.getByTestId('promo-edit-text').click()
+    await expect(page.getByTestId('promo-form-body')).toHaveValue('')
+    await page.getByTestId('promo-form-body').fill('Edited by hand before posting.')
+    await page.getByTestId('promo-form-save').click()
+
+    await expect(page.getByTestId('promo-form-body')).toHaveCount(0)
+    await expect(row.getByTestId('promo-version')).toHaveText('Edited by hand before posting.')
+    await expect(row).toHaveAttribute('data-status', 'planned')
+
+    await row.getByTestId('promo-copy').click()
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('Edited by hand before posting.')
+    expect(asked).toBe(0)
+
+    // The saved text is what the form opens with the next time.
+    await row.getByTestId('promo-edit-text').click()
+    await expect(page.getByTestId('promo-form-body')).toHaveValue('Edited by hand before posting.')
+  })
+
   test('"posted" in a moderated group waits for approval, on the to-check list and the dashboard', async ({ page }) => {
     await openTab(page, 'announcements')
     await announcement(page).getByTestId('promo-posted').click()

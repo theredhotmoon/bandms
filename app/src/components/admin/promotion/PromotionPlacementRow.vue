@@ -109,6 +109,7 @@ function setVerdict(event: Event): void {
       <template v-if="placement.status === 'planned'">
         <button type="button" class="btn-edit" data-testid="promo-copy" :disabled="writing" :title="needsVersion(row, canWrite) ? $t('content.promotion.version.copyHint') : $t('content.promotion.actions.copyHint')" @click="copy">{{ writing ? $t('content.promotion.version.writing') : $t('content.promotion.actions.copy') }}</button>
         <button v-if="canWrite && placement.body" type="button" class="btn-edit" data-testid="promo-rewrite" :disabled="writing" @click="rewrite">{{ $t('content.promotion.version.again') }}</button>
+        <button type="button" class="btn-edit" data-testid="promo-edit-text" :disabled="writing" :title="$t('content.promotion.version.editHint')" @click="openDetails(row)">{{ $t('content.promotion.version.edit') }}</button>
         <a v-if="row.group" class="btn-edit" :href="row.group.url" target="_blank" rel="noopener noreferrer">{{ $t('content.promotion.actions.openGroup') }}</a>
         <button type="button" class="btn-edit pr-step" data-testid="promo-posted" @click="run(store.markPosted.mutateAsync(placement.id))">{{ $t('content.promotion.actions.posted') }}</button>
         <button type="button" class="btn-delete" data-testid="promo-remove" @click="run(store.removePlacement.mutateAsync(placement.id))">{{ $t('content.promotion.actions.remove') }}</button>
