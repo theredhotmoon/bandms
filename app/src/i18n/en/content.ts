@@ -346,6 +346,8 @@ export default {
       copiedOriginal: 'The assistant could not write a version, so your own text was copied as written',
       ready: 'The version for this group is ready. Press “Copy post” once more to copy it.',
       again: 'New version',
+      edit: 'Edit text',
+      editHint: 'Change the text for this group by hand before you copy it',
       written: 'New version written',
       failed: 'The assistant could not write a version. Try again.',
     },

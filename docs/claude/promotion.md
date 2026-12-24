@@ -106,6 +106,11 @@ tokens and discard an edit. When the model cannot write (503, throttle), the
 announcement's text is copied as written and the toast says so — the
 assistant being down must not stop the band posting.
 
+**A planned row has "Edit text"**, which opens the same details form a posted
+row gets: the version can be corrected, or written by hand with no assistant
+at all, before it is copied. Nothing new on the server — `PUT placements/{id}`
+always took `body`.
+
 **Editing the announcement's text or rules clears the versions of its planned
 posts** (`PromotionAnnouncementController::update`), so a version can never
 state a door time the announcement no longer does. Posts already made keep

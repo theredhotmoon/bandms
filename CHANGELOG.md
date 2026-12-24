@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-24 (Promotion: edit a group's text before posting)
+
+### Added
+- **You can edit a group's text before you post it.** Every planned post in *Promotion* now has an *Edit text* button. It opens the same window as *Details*, where you can correct the version the assistant wrote, or type your own text for that group from scratch. *Copy post* then copies exactly what you saved, with the counted link. Before, the text could be changed by hand only after the post was marked as posted.
+- **Good to know:** *New version* replaces your edit with a fresh text from the assistant, and changing the announcement's own text or its rules clears the texts of posts that are still planned.
+
 ## [Unreleased] — 2026-12-23 (one video is a "Video"; played shows move to the end of a post)
 
 ### Changed
