@@ -23,7 +23,7 @@ import { isUpcoming, formatGenreKicker, fmtDateParts } from '@/lib/i18n'
 import type { Concert } from '@/types/concert'
 import FaqSection from '@/components/sections/FaqSection.astro'
 import { CONCERTS_COPY } from '@bandms/site-copy'
-import { moduleCopy, newsletterFormCopy, listPaging } from '@/lib/copy'
+import { moduleCopy, newsletterFormCopy, listPaging, countedCopy } from '@/lib/copy'
 import { pagedAttrs } from '@/lib/showMore'
 import ShowMore from '@/components/ShowMore.astro'
 
@@ -33,6 +33,8 @@ const [concerts, profile, siteConfig] = await Promise.all([getConcerts(lang), ge
 // Every string on this page and its islands: registry defaults for this
 // locale, overridden by whatever the band saved in Website Modules → Shows.
 const t = moduleCopy(siteConfig, 'concerts', CONCERTS_COPY, lang)
+// Wording that depends on a count: "1 photo", "Video" over a lone video.
+const counted = countedCopy(siteConfig, 'concerts', CONCERTS_COPY, lang)
 // Website Modules → Items per page — see ShowMore.astro / useShowMore().
 const { perPage, showMoreLabel } = listPaging(siteConfig, 'concerts', lang)
 const newsletterCopy = newsletterFormCopy(siteConfig, lang)
@@ -92,15 +94,15 @@ function getTypeLabel(concert: Concert) {
         <div class="stats">
           <div class="stat stat-accent">
             <span class="stat-n">{upcoming.length}</span>
-            <span class="stat-l">{t.statUpcoming}</span>
+            <span class="stat-l">{counted('statUpcoming', upcoming.length)}</span>
           </div>
           <div class="stat">
             <span class="stat-n">{past.length}</span>
-            <span class="stat-l">{t.statPlayed}</span>
+            <span class="stat-l">{counted('statPlayed', past.length)}</span>
           </div>
           <div class="stat">
             <span class="stat-n">{cities}</span>
-            <span class="stat-l">{t.statCities}</span>
+            <span class="stat-l">{counted('statCities', cities)}</span>
           </div>
         </div>
       </Fragment>
@@ -113,7 +115,7 @@ function getTypeLabel(concert: Concert) {
           <rect x="3" y="4.5" width="18" height="16.5" rx="2.2"/>
           <path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>
         </svg>
-        <h2 class="sec-title">{t.upcomingTitle}</h2>
+        <h2 class="sec-title">{counted('upcomingTitle', upcoming.length)}</h2>
       </div>
       <p class="sec-sub">{t.upcomingSub}</p>
 
@@ -243,7 +245,7 @@ function getTypeLabel(concert: Concert) {
             }
           })}
           accent={ACCENT}
-          copy={{ title: t.archiveTitle, sub: t.archiveSub, all: t.archiveAll, showOnMap: t.showOnMap, empty: t.archiveEmpty }}
+          copy={{ title: counted('archiveTitle', past.length), sub: t.archiveSub, all: t.archiveAll, showOnMap: t.showOnMap, empty: t.archiveEmpty }}
           perPage={perPage}
           showMoreLabel={showMoreLabel}
           client:visible

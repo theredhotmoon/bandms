@@ -1,8 +1,13 @@
 ---
 /**
- * The concerts a news post is linked to: a large card per concert at the end
- * of the article, and a <dialog> with the concert's details that the card —
- * and the event date in the article header — open.
+ * The concerts a news post is linked to: a large card per concert, and a
+ * <dialog> with the concert's details that the card — and the event date in
+ * the article header — open.
+ *
+ * The article mounts it twice (lib/postConcerts): shows still to come right
+ * under the text, played ones (`played`) at the very end. The played section
+ * is rendered even when empty, hidden, so a show played after the build has
+ * somewhere to go — movePlayedConcerts() moves it in the browser.
  *
  * Native <dialog> rather than a Vue island: everything shown is known at build
  * time, and showModal() gives Esc, focus handling and the backdrop for free.
@@ -16,6 +21,7 @@ import { fmtDateParts, fmtTime } from '@/lib/i18n'
 import { richTextHtml } from '@/lib/richText'
 import { ticketLink, ticketsOnSale } from '@/lib/tickets'
 import { dateLocale } from '@/lib/locales'
+import { CONCERT_DAY_ATTR, POST_CONCERTS_ID, POST_CONCERTS_PLAYED_ID } from '@/lib/postConcerts'
 
 interface Copy {
   kicker: string; open: string; openPage: string; close: string
@@ -30,9 +36,13 @@ interface Props {
   /** `/{lang}/{section}` of the concerts module, or null when it is switched off. */
   concertsBase: string | null
   copy: Copy
+  /** The section at the end of the article, for shows already played. */
+  played?: boolean
 }
 
-const { concerts, bandName, lang, concertsBase, copy } = Astro.props
+const { concerts, bandName, lang, concertsBase, copy, played = false } = Astro.props
+const sectionId = played ? POST_CONCERTS_PLAYED_ID : POST_CONCERTS_ID
+const day = (date: string) => ({ [CONCERT_DAY_ATTR]: date.slice(0, 10) })
 
 const rows = concerts.map(c => {
   const { day, mo, yr } = fmtDateParts(c.date, lang)
@@ -54,10 +64,10 @@ const rows = concerts.map(c => {
   }
 })
 ---
-{rows.length > 0 && (
-  <section class="pc" id="post-concerts" data-testid="post-concerts">
+{(rows.length > 0 || played) && (
+  <section class="pc" id={sectionId} data-testid={sectionId} hidden={rows.length === 0}>
     {rows.map(r => (
-      <button type="button" class="pc-card" data-open-concert={r.c.id} data-testid="post-concert-card">
+      <button type="button" class="pc-card" data-open-concert={r.c.id} data-testid="post-concert-card" {...day(r.c.date)}>
         <span class="pc-date" aria-hidden="true">
           <span class="pc-day">{r.day}</span>
           <span class="pc-mo">{`${r.mo} ${r.yr}`}</span>
@@ -78,7 +88,7 @@ const rows = concerts.map(c => {
     ))}
 
     {rows.map(r => (
-      <dialog class="pc-dialog" id={`concert-dialog-${r.c.id}`} aria-labelledby={`concert-dialog-title-${r.c.id}`} data-testid="post-concert-dialog">
+      <dialog class="pc-dialog" id={`concert-dialog-${r.c.id}`} aria-labelledby={`concert-dialog-title-${r.c.id}`} data-testid="post-concert-dialog" {...day(r.c.date)}>
         <div class="pc-dlg-head">
           <div>
             <p class="pc-kicker">{`${r.weekday}, ${r.day} ${r.mo} ${r.yr}`}</p>
@@ -134,6 +144,11 @@ const rows = concerts.map(c => {
 )}
 
 <script>
+  import { movePlayedConcerts } from '@/lib/postConcerts'
+
+  // A show played since the page was built joins the played ones at the end.
+  movePlayedConcerts(document)
+
   // One listener for every trigger: the cards here and the header's event date.
   document.addEventListener('click', (e) => {
     const trigger = (e.target as Element | null)?.closest<HTMLElement>('[data-open-concert]')
@@ -150,6 +165,8 @@ const rows = concerts.map(c => {
 
 <style>
   .pc { display: flex; flex-direction: column; gap: 16px; margin-top: 48px; }
+  /* display:flex above would otherwise beat the UA's [hidden] rule. */
+  .pc[hidden] { display: none; }
 
   .pc-card {
     display: grid;

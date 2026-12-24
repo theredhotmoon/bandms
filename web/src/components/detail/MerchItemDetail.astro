@@ -10,7 +10,7 @@ import ClipsGrid from '@/components/ClipsGrid.astro'
 import AlbumCards from '@/components/AlbumCards.astro'
 import { getBandProfile, getSiteConfig } from '@/lib/cms'
 import { MERCH_COPY } from '@bandms/site-copy'
-import { moduleCopy, addToCartCopy, siteCopy } from '@/lib/copy'
+import { moduleCopy, addToCartCopy, siteCopy, countedCopy } from '@/lib/copy'
 
 interface Props {
   lang: Locale
@@ -29,6 +29,8 @@ const [profile, siteConfig] = await Promise.all([
 ])
 // Shares the Merch page's copy — Website Modules → Merch → "Item cards & pages".
 const t = moduleCopy(siteConfig, 'merch', MERCH_COPY, lang)
+// Wording that depends on a count: "1 photo", "Video" over a lone video.
+const counted = countedCopy(siteConfig, 'merch', MERCH_COPY, lang)
 const site = siteCopy(siteConfig, lang)
 const clips = item.clips ?? []
 
@@ -110,7 +112,7 @@ const mainImage = images[0]?.url ?? item.cover_photo
     <!-- Clips: below the gallery/details grid, with the grid's own heading. -->
     {clips.length > 0 && (
       <section class="mt-16" data-testid="merch-clips">
-        <ClipsGrid clips={clips} heading={t.clipsTitle} copy={site} />
+        <ClipsGrid clips={clips} heading={counted('clipsTitle', clips.length)} copy={site} />
       </section>
     )}
 

@@ -204,7 +204,8 @@ test.describe.serial('Public clips — release, merch, EPK', () => {
 
     const sec = page.getByTestId('release-clips')
     await expect(sec).toBeVisible()
-    await expect(sec.locator('.sh-title')).toHaveText('Videos')
+    // "Video" when ours is the release's only clip, "Videos" beside others.
+    await expect(sec.locator('.sh-title')).toHaveText(/^Videos?$/)
     const item = sec.locator('.clips-item').filter({ hasText: `${STAMP} studio` })
     await expect(item.locator('iframe')).toHaveAttribute('src', /player\.vimeo\.com\/video\/148751763/)
     await expect(item.locator('.clips-cat')).toHaveText('Studio')
@@ -215,7 +216,8 @@ test.describe.serial('Public clips — release, merch, EPK', () => {
 
     const sec = page.getByTestId('merch-clips')
     await expect(sec).toBeVisible()
-    await expect(sec.locator('.clips-title')).toHaveText('Videos')
+    // One clip, so the heading is singular.
+    await expect(sec.locator('.clips-title')).toHaveText('Video')
     const item = sec.locator('.clips-item').filter({ hasText: `${STAMP} other` })
     await expect(item.locator('iframe')).toHaveAttribute('src', /youtube-nocookie\.com\/embed\/jNQXAC9IVRw/)
     await expectLoneClipFillsRow(sec)
@@ -226,7 +228,7 @@ test.describe.serial('Public clips — release, merch, EPK', () => {
 
     const sec = page.getByTestId('epk-clips')
     await expect(sec).toBeVisible()
-    await expect(sec.locator('.sh-title')).toHaveText('Videos')
+    await expect(sec.locator('.sh-title')).toHaveText(/^Videos?$/)
     const mine = sec.locator('.clips-item').filter({ hasText: STAMP })
     await expect(mine).toHaveCount(1)
     await expect(mine.locator('.pb-embed--audio iframe')).toHaveAttribute('src', /open\.spotify\.com\/embed\/track\/3n3Ppam7vgaVa1iaRUc9Lp/)
@@ -240,7 +242,7 @@ test.describe.serial('Public clips — release, merch, EPK', () => {
 
     await page.goto(`${WEB}${new URL(pl!).pathname}`)
     const sec = page.getByTestId('merch-clips')
-    await expect(sec.locator('.clips-title')).toHaveText('Nagrania')
+    await expect(sec.locator('.clips-title')).toHaveText('Nagranie')
     await expect(sec.locator('.clips-item').filter({ hasText: `${STAMP} other` }).locator('.clips-cat')).toHaveText('Inne')
   })
 })

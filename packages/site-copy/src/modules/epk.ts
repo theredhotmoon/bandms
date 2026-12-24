@@ -59,12 +59,27 @@ export const EPK_COPY = defineCopy([
     defaults: { en: 'Videos', pl: 'Nagrania' },
   },
   {
+    key: 'clipsOne', label: 'Clips heading: when there is only one', group: 'Sections', maxLength: 60,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'Video', pl: 'Nagranie' },
+  },
+  {
     key: 'shows', label: 'Upcoming shows heading', group: 'Sections', maxLength: 60,
     defaults: { en: 'Upcoming shows', pl: 'Nadchodzące koncerty' },
   },
   {
+    key: 'showsOne', label: 'Upcoming shows heading: when there is only one', group: 'Sections', maxLength: 60,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'Upcoming show', pl: 'Nadchodzący koncert' },
+  },
+  {
     key: 'photos', label: 'Press photos heading', group: 'Sections', maxLength: 60,
     defaults: { en: 'Press photos', pl: 'Zdjęcia prasowe' },
+  },
+  {
+    key: 'photosOne', label: 'Press photos heading: when there is only one', group: 'Sections', maxLength: 60,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'Press photo', pl: 'Zdjęcie prasowe' },
   },
   {
     key: 'download', label: '"Download" button', group: 'Sections', maxLength: 30,

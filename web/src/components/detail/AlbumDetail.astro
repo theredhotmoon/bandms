@@ -12,7 +12,7 @@ import { getSlugMap } from '@/lib/slugs'
 import { linkedHref } from '@/lib/albums'
 import { fmtDateShort } from '@/lib/i18n'
 import { PHOTOS_COPY } from '@bandms/site-copy'
-import { moduleCopy, siteCopy } from '@/lib/copy'
+import { moduleCopy, siteCopy, countedCopy } from '@/lib/copy'
 
 interface Props {
   lang: Locale
@@ -27,6 +27,8 @@ const [siteConfig, slugMap] = await Promise.all([getSiteConfig(lang), getSlugMap
 
 // The Gallery page's copy: one place in Website Modules → Gallery.
 const t = moduleCopy(siteConfig, 'photos', PHOTOS_COPY, lang)
+// Wording that depends on a count: "1 photo", "Video" over a lone video.
+const counted = countedCopy(siteConfig, 'photos', PHOTOS_COPY, lang)
 const site = siteCopy(siteConfig, lang)
 const galleryHref = `/${lang}/${slugMap[lang]?.photos ?? 'photos'}`
 
@@ -81,7 +83,7 @@ const seeAlso = (album.linked ?? [])
     <nav class="ad-crumb" aria-label={site.breadcrumbLabel}>
       <a href={galleryHref} data-testid="album-back">← {t.backToAlbums}</a>
       {shotAt && <span class="ad-shot">{shotAt}</span>}
-      <span class="ad-count">{photos.length} {t.photos}</span>
+      <span class="ad-count">{photos.length} {counted('photos', photos.length)}</span>
     </nav>
 
     <AlbumPhotoGrid

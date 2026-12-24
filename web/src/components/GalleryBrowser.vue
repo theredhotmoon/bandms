@@ -16,13 +16,14 @@ export interface GalleryAlbum {
   shotAt: string
   coverUrl: string | null
   photoCount: number
+  /** The unit after the count, already in the right form: "photo", "photos". */
+  photosLabel: string
   /** Any photo marked press-ready — the card's badge. */
   hasPressReady: boolean
 }
 
 export interface GalleryCopy {
   all: string
-  photos: string
   pressReady: string
   shotAt: string
   empty: string
@@ -96,7 +97,7 @@ const { heldBack, hasMore, showMore } = useShowMore(() => visible.value, () => p
             </svg>
           </span>
 
-          <span class="gb-count">{{ album.photoCount }} {{ copy.photos }}</span>
+          <span class="gb-count">{{ album.photoCount }} {{ album.photosLabel }}</span>
 
           <span v-if="album.hasPressReady" class="gb-epk">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="var(--color-on-accent)" aria-hidden="true">

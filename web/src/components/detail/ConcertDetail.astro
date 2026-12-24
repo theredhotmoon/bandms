@@ -13,7 +13,7 @@ import { ticketMode as resolveTicketMode, ticketsOnSale } from '@/lib/tickets'
 import { concertLineup, isHighlighted, lineupCaption, ourStageTime, runningOrderNumber, showsLineupRoles } from '@/lib/lineup'
 import { CONCERTS_COPY, fillCopy } from '@bandms/site-copy'
 import PosterModal from '@/components/PosterModal.vue'
-import { moduleCopy, siteCopy } from '@/lib/copy'
+import { moduleCopy, siteCopy, countedCopy } from '@/lib/copy'
 import { fmtDateShort, fmtTime, isUpcoming } from '@/lib/i18n'
 import { pickMoreShows } from '@/lib/moreShows'
 import { dateLocale } from '@/lib/locales'
@@ -54,6 +54,8 @@ const [setlist, profile, siteConfig] = await Promise.all([
 // Shares the Shows page's copy — Website Modules → Shows → "Show page" and
 // "Ticket checkout" hold this page's strings.
 const t = moduleCopy(siteConfig, 'concerts', CONCERTS_COPY, lang)
+// Wording that depends on a count: "1 photo", "Video" over a lone video.
+const counted = countedCopy(siteConfig, 'concerts', CONCERTS_COPY, lang)
 const site = siteCopy(siteConfig, lang)
 
 // The ticket list and checkout modal are driven by a client script that
@@ -122,8 +124,10 @@ const navMeta = (c: typeof summaries[number]) =>
 // Up to 3; the grid gives each card an equal share of the row.
 const more = pickMoreShows(summaries, itemId, isUpcoming)
 const moreConcerts = more.shows
-const moreTitle = more.kind === 'past' ? t.morePast
-  : upcoming ? t.moreUpcoming : t.upcomingShows
+const moreTitle = counted(
+  more.kind === 'past' ? 'morePast' : upcoming ? 'moreUpcoming' : 'upcomingShows',
+  moreConcerts.length,
+)
 
 // Google Calendar link
 function gcalLink() {
@@ -469,7 +473,7 @@ const concertsSection = slugMap[lang].concerts ?? 'concerts'
           </div>
           {setTotal && (
             <span class="setlist-meta">
-              {setlist.items.length} {t.songs}{setTotal ? ` · ${setTotal}` : ''}
+              {setlist.items.length} {counted('songs', setlist.items.length)}{setTotal ? ` · ${setTotal}` : ''}
             </span>
           )}
         </div>
@@ -498,7 +502,7 @@ const concertsSection = slugMap[lang].concerts ?? 'concerts'
     <!-- ── CLIPS ───────────────────────────────────────────── -->
     {(concert.clips ?? []).length > 0 && (
       <section class="sec clips-sec page-content">
-        <ClipsGrid clips={concert.clips ?? []} heading={t.clipsTitle} copy={site} />
+        <ClipsGrid clips={concert.clips ?? []} heading={counted('clipsTitle', (concert.clips ?? []).length)} copy={site} />
       </section>
     )}
 

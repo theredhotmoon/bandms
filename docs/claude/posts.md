@@ -93,3 +93,18 @@ goes only to `admin`/`publisher` (the roles that may read drafts), never
 to a member-role session. `post-preview` is in
 `WebsiteModuleController::RESERVED_SLUGS`, because the static route would
 otherwise shadow a module given that slug.
+
+## A linked concert: under the text while upcoming, at the very end once played
+
+`PostDetail` mounts `PostConcerts` twice (`web/src/lib/postConcerts.ts`):
+shows still to come right after the blocks, played ones (`played`) after the
+albums and videos. "Played" is the site's one rule, `concertDayOver()`.
+
+**The build's split is not enough, because nothing rebuilds on the day after a
+show.** A post that announced a gig would keep the card on top for as long as
+nobody saved anything. So every card and dialog carries `data-concert-day`,
+the played section is rendered even when empty (`hidden`), and
+`movePlayedConcerts()` moves what has been played since, in the browser — the
+`data-tickets-until` pattern. A card's `<dialog>` moves with it: left inside
+the hidden top section it could not open. The header's event link is
+retargeted when the top section empties.

@@ -102,6 +102,11 @@ export const POSTS_COPY = defineCopy([
     defaults: { en: 'Videos', pl: 'Wideo' },
   },
   {
+    key: 'clipsTitleOne', label: 'Videos heading: when there is only one', group: 'Article page', maxLength: 60,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'Video', pl: 'Wideo' },
+  },
+  {
     key: 'concertKicker', label: 'Linked concert: card label', group: 'Article page', maxLength: 40,
     help: 'Above the concert card at the end of a post linked to a show.',
     defaults: { en: 'The show', pl: 'Koncert' },

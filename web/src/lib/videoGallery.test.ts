@@ -5,7 +5,7 @@ import type { RenderableClip } from '@/types/clip'
 const copy = {
   clipCategoryMusicVideo: 'Music video', clipCategoryLive: 'Live', clipCategoryStudio: 'Studio',
   clipCategoryBackstage: 'Backstage', clipCategoryInterview: 'Interview', clipCategoryOther: 'Other',
-  clipFan: 'Fan video', clipFilmedBy: 'Filmed by {name}', views: 'views',
+  clipFan: 'Fan video', clipFilmedBy: 'Filmed by {name}', views: (n: number) => (n === 1 ? 'view' : 'views'),
 }
 
 function clip(over: Partial<RenderableClip>): RenderableClip {
@@ -51,6 +51,19 @@ describe('toGalleryVideos', () => {
   it('leaves audio players and plain links out of a video gallery', () => {
     expect(toGalleryVideos([clip({ provider: 'spotify', embed_id: 'track/x' })], copy)).toEqual([])
     expect(toGalleryVideos([clip({ provider: 'link', url: 'https://band.bandcamp.com/album/x', embed_id: null })], copy)).toEqual([])
+  })
+
+  it('counts a single view in the singular', () => {
+    expect(toGalleryVideos([clip({ view_count: 1, recorded_on: null })], copy)[0].meta).toBe('1 view')
+  })
+
+  it('reads an abbreviated count as a round number, whatever its last digit', () => {
+    // Polish: 3 → few, 12403 → still the 5+ form once it prints as "12.4K".
+    const pl = { ...copy, views: (n: number) => new Intl.PluralRules('pl').select(n) }
+    const meta = (view_count: number) => toGalleryVideos([clip({ view_count, recorded_on: null })], pl)[0].meta
+    expect(meta(3)).toBe('3 few')
+    expect(meta(12403)).toBe('12.4K many')
+    expect(meta(1002)).toBe('1.0K many')
   })
 
   it('prints views and year, and falls back to the channel for an untitled video', () => {

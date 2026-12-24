@@ -60,8 +60,28 @@ export const ABOUT_COPY = defineCopy([
     defaults: { en: 'Shows played', pl: 'Zagranych koncertów' },
   },
   {
+    key: 'statShowsOne', label: 'Shows played label: when there is only one', group: 'Band in numbers', maxLength: 40,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'Show played', pl: 'Zagrany koncert' },
+  },
+  {
+    key: 'statShowsFew', label: 'Shows played label: for 2, 3 or 4 (Polish)', group: 'Band in numbers', maxLength: 40,
+    help: 'Polish has its own form for counts ending in 2, 3 or 4: "2 zdjęcia", but "5 zdjęć". English never uses this field.',
+    defaults: { en: 'Shows played', pl: 'Zagrane koncerty' },
+  },
+  {
     key: 'statYears', label: 'Years on stage label', group: 'Band in numbers', maxLength: 40,
     defaults: { en: 'Years on stage', pl: 'Lat na scenie' },
+  },
+  {
+    key: 'statYearsOne', label: 'Years on stage label: when there is only one', group: 'Band in numbers', maxLength: 40,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'Year on stage', pl: 'Rok na scenie' },
+  },
+  {
+    key: 'statYearsFew', label: 'Years on stage label: for 2, 3 or 4 (Polish)', group: 'Band in numbers', maxLength: 40,
+    help: 'Polish has its own form for counts ending in 2, 3 or 4: "2 zdjęcia", but "5 zdjęć". English never uses this field.',
+    defaults: { en: 'Years on stage', pl: 'Lata na scenie' },
   },
 
   // ── Members ─────────────────────────────────────────────────────────
@@ -161,6 +181,11 @@ export const ABOUT_COPY = defineCopy([
     defaults: { en: 'Photos', pl: 'Zdjęcia' },
   },
   {
+    key: 'memberPhotosOne', label: 'Photos heading: when there is only one', group: 'Member page', maxLength: 40,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'Photo', pl: 'Zdjęcie' },
+  },
+  {
     key: 'memberPhotoPrev', label: 'Photo viewer: "previous" label', group: 'Member page', maxLength: 40,
     defaults: { en: 'Previous photo', pl: 'Poprzednie zdjęcie' },
   },
@@ -179,9 +204,19 @@ export const ABOUT_COPY = defineCopy([
     defaults: { en: 'Gigs', pl: 'Koncerty' },
   },
   {
+    key: 'memberGigsOne', label: 'Gigs heading: when there is only one', group: 'Member page', maxLength: 40,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'Gig', pl: 'Koncert' },
+  },
+  {
     key: 'memberClips', label: 'Videos heading', group: 'Member page', maxLength: 40,
     help: 'Above the videos the member appears in. Hidden when there are none.',
     defaults: { en: 'Videos', pl: 'Wideo' },
+  },
+  {
+    key: 'memberClipsOne', label: 'Videos heading: when there is only one', group: 'Member page', maxLength: 40,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'Video', pl: 'Wideo' },
   },
   {
     key: 'memberReleases', label: 'Releases heading', group: 'Member page', maxLength: 40,

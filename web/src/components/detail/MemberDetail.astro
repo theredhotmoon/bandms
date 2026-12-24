@@ -12,7 +12,7 @@ import { fmtDate, postSlug } from '@/lib/i18n'
 import { getSlugMap } from '@/lib/slugs'
 import { ABOUT_COPY, fillCopy } from '@bandms/site-copy'
 import { gearTypeLabels, memberInstrumentNames } from '@bandms/rider-core'
-import { moduleCopy, siteCopy } from '@/lib/copy'
+import { moduleCopy, siteCopy, countedCopy } from '@/lib/copy'
 
 /**
  * A band member's own page — their "postcard". Shareable on its own and
@@ -43,6 +43,8 @@ const [members, profile, siteConfig, slugMap, allPosts, allConcerts, allClips, a
 
 const member = members.find((m) => m.id === itemId)!
 const t = moduleCopy(siteConfig, 'about', ABOUT_COPY, lang)
+// Wording that depends on a count: "1 photo", "Video" over a lone video.
+const counted = countedCopy(siteConfig, 'about', ABOUT_COPY, lang)
 const site = siteCopy(siteConfig, lang)
 const aboutHref = `/${lang}/${slugMap[lang]?.about ?? 'about'}`
 
@@ -235,7 +237,7 @@ const structuredData = {
 
   {(member.photos?.length ?? 0) > 0 && (
     <section class="md-sec page-content" data-testid="member-photos">
-      <h2 class="md-h2">{t.memberPhotos}</h2>
+      <h2 class="md-h2">{counted('memberPhotos', member.photos!.length)}</h2>
       <MemberPhotoGrid
         client:visible
         photos={member.photos!}
@@ -263,7 +265,7 @@ const structuredData = {
 
   {gigs.length > 0 && (
     <section class="md-sec page-content" data-testid="member-gigs">
-      <h2 class="md-h2">{t.memberGigs}</h2>
+      <h2 class="md-h2">{counted('memberGigs', gigs.length)}</h2>
       <ul class="md-news">
         {gigs.map((g) => (
           <li>
@@ -279,7 +281,7 @@ const structuredData = {
 
   {memberClips.length > 0 && (
     <section class="md-sec page-content" data-testid="member-clips">
-      <ClipsGrid clips={memberClips} heading={t.memberClips} copy={site} />
+      <ClipsGrid clips={memberClips} heading={counted('memberClips', memberClips.length)} copy={site} />
     </section>
   )}
 

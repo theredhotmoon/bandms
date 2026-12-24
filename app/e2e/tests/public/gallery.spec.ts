@@ -74,6 +74,9 @@ test.describe('Gallery page', () => {
     for (let i = 0; i < (await counts.count()); i++) {
       // "3 photos" — a zero here would mean a card leading to an empty album.
       await expect(counts.nth(i)).toHaveText(/[1-9]\d*\s+\S+/)
+      // The unit agrees with the number: "1 photo", never "1 photos".
+      const [n, unit] = ((await counts.nth(i).textContent()) ?? '').trim().split(/\s+/)
+      expect(unit, `${n} ${unit}`).toBe(n === '1' ? 'photo' : 'photos')
     }
   })
 

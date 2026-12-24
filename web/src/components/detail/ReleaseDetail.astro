@@ -16,7 +16,7 @@ import { getSlugMap } from '@/lib/slugs'
 import { PLATFORM_LABELS } from '@/types/release'
 import { fmtDate } from '@/lib/i18n'
 import { RELEASES_COPY } from '@bandms/site-copy'
-import { moduleCopy, siteCopy } from '@/lib/copy'
+import { moduleCopy, siteCopy, countedCopy } from '@/lib/copy'
 
 interface Props {
   lang: Locale
@@ -39,6 +39,8 @@ const href = (slug: string) => `/${lang}/${slugMap[lang]?.[slug] ?? slug}`
 // Shares the Music page's copy: the crumb, tracklist, lyrics and buy labels
 // are the same strings, edited once in Website Modules → Music.
 const t = moduleCopy(siteConfig, 'releases', RELEASES_COPY, lang)
+// Wording that depends on a count: "1 photo", "Video" over a lone video.
+const counted = countedCopy(siteConfig, 'releases', RELEASES_COPY, lang)
 const site = siteCopy(siteConfig, lang)
 const typeLabels: Record<string, string> = { LP: t.typeAlbum, EP: t.typeEp, single: t.typeSingle, compilation: t.typeCompilation }
 
@@ -199,7 +201,7 @@ const structuredData = {
     <>
       <ThemeSlot name="section-divider" tone="ink" />
       <section class="rd-sec page-content">
-        <SectionHead icon="camera" title={t.photos} size="sm" />
+        <SectionHead icon="camera" title={counted('photos', photos.length)} size="sm" />
         <div class="rd-photos">
           {photos.map(photo => (
             <a class="rd-photo" href={photo.image_url!} target="_blank" rel="noopener">
@@ -216,7 +218,7 @@ const structuredData = {
     <>
       <ThemeSlot name="section-divider" tone="ink" />
       <section class="rd-sec page-content" data-testid="release-clips">
-        <SectionHead icon="play" title={t.clipsTitle} size="sm" />
+        <SectionHead icon="play" title={counted('clipsTitle', (release.clips ?? []).length)} size="sm" />
         <ClipsGrid clips={release.clips ?? []} copy={site} />
       </section>
     </>

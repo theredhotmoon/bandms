@@ -25,12 +25,42 @@ export const CONCERTS_COPY = defineCopy([
     defaults: { en: 'upcoming', pl: 'nadchodzących' },
   },
   {
+    key: 'statUpcomingOne', label: '"Upcoming" counter label: when there is only one', group: 'Page header', maxLength: 40,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'upcoming', pl: 'nadchodzący' },
+  },
+  {
+    key: 'statUpcomingFew', label: '"Upcoming" counter label: for 2, 3 or 4 (Polish)', group: 'Page header', maxLength: 40,
+    help: 'Polish has its own form for counts ending in 2, 3 or 4: "2 zdjęcia", but "5 zdjęć". English never uses this field.',
+    defaults: { en: 'upcoming', pl: 'nadchodzące' },
+  },
+  {
     key: 'statPlayed', label: '"Shows played" counter label', group: 'Page header', maxLength: 40,
     defaults: { en: 'shows played', pl: 'zagranych' },
   },
   {
+    key: 'statPlayedOne', label: '"Shows played" counter label: when there is only one', group: 'Page header', maxLength: 40,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'show played', pl: 'zagrany' },
+  },
+  {
+    key: 'statPlayedFew', label: '"Shows played" counter label: for 2, 3 or 4 (Polish)', group: 'Page header', maxLength: 40,
+    help: 'Polish has its own form for counts ending in 2, 3 or 4: "2 zdjęcia", but "5 zdjęć". English never uses this field.',
+    defaults: { en: 'shows played', pl: 'zagrane' },
+  },
+  {
     key: 'statCities', label: '"Cities" counter label', group: 'Page header', maxLength: 40,
     defaults: { en: 'cities', pl: 'miast' },
+  },
+  {
+    key: 'statCitiesOne', label: '"Cities" counter label: when there is only one', group: 'Page header', maxLength: 40,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'city', pl: 'miasto' },
+  },
+  {
+    key: 'statCitiesFew', label: '"Cities" counter label: for 2, 3 or 4 (Polish)', group: 'Page header', maxLength: 40,
+    help: 'Polish has its own form for counts ending in 2, 3 or 4: "2 zdjęcia", but "5 zdjęć". English never uses this field.',
+    defaults: { en: 'cities', pl: 'miasta' },
   },
 
   // ── Map ─────────────────────────────────────────────────────────────
@@ -68,6 +98,11 @@ export const CONCERTS_COPY = defineCopy([
   {
     key: 'upcomingTitle', label: 'Heading', group: 'Upcoming shows', maxLength: 80,
     defaults: { en: 'Upcoming shows', pl: 'Nadchodzące koncerty' },
+  },
+  {
+    key: 'upcomingTitleOne', label: 'Heading: when there is only one', group: 'Upcoming shows', maxLength: 80,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'Upcoming show', pl: 'Nadchodzący koncert' },
   },
   {
     key: 'upcomingSub', label: 'Subtitle', group: 'Upcoming shows', maxLength: 200,
@@ -113,6 +148,11 @@ export const CONCERTS_COPY = defineCopy([
   {
     key: 'archiveTitle', label: 'Heading', group: 'Played shows', maxLength: 80,
     defaults: { en: 'Played shows', pl: 'Zagrane koncerty' },
+  },
+  {
+    key: 'archiveTitleOne', label: 'Heading: when there is only one', group: 'Played shows', maxLength: 80,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'Played show', pl: 'Zagrany koncert' },
   },
   {
     key: 'archiveSub', label: 'Subtitle', group: 'Played shows', maxLength: 200,
@@ -274,9 +314,24 @@ export const CONCERTS_COPY = defineCopy([
     defaults: { en: 'Videos from this show', pl: 'Nagrania z koncertu' },
   },
   {
+    key: 'clipsTitleOne', label: 'Clips heading: when there is only one', group: 'Show page', maxLength: 60,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'Video from this show', pl: 'Nagranie z koncertu' },
+  },
+  {
     key: 'songs', label: '"songs" count unit', group: 'Show page', maxLength: 30,
     help: 'After the number of songs in the setlist header.',
     defaults: { en: 'songs', pl: 'utworów' },
+  },
+  {
+    key: 'songsOne', label: '"songs" count unit: when there is only one', group: 'Show page', maxLength: 30,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'song', pl: 'utwór' },
+  },
+  {
+    key: 'songsFew', label: '"songs" count unit: for 2, 3 or 4 (Polish)', group: 'Show page', maxLength: 30,
+    help: 'Polish has its own form for counts ending in 2, 3 or 4: "2 zdjęcia", but "5 zdjęć". English never uses this field.',
+    defaults: { en: 'songs', pl: 'utwory' },
   },
   {
     key: 'encore', label: 'Encore label', group: 'Show page', maxLength: 30,
@@ -307,12 +362,27 @@ export const CONCERTS_COPY = defineCopy([
     defaults: { en: 'More upcoming shows', pl: 'Więcej nadchodzących koncertów' },
   },
   {
+    key: 'moreUpcomingOne', label: '"More upcoming shows" heading: when there is only one', group: 'Show page', maxLength: 80,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'Another upcoming show', pl: 'Kolejny nadchodzący koncert' },
+  },
+  {
     key: 'morePast', label: '"More past shows" heading', group: 'Show page', maxLength: 80,
     defaults: { en: 'More past shows', pl: 'Więcej zagranych koncertów' },
   },
   {
+    key: 'morePastOne', label: '"More past shows" heading: when there is only one', group: 'Show page', maxLength: 80,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'Another past show', pl: 'Kolejny zagrany koncert' },
+  },
+  {
     key: 'upcomingShows', label: '"Upcoming shows" heading (past show)', group: 'Show page', maxLength: 80,
     defaults: { en: 'Upcoming shows', pl: 'Nadchodzące koncerty' },
+  },
+  {
+    key: 'upcomingShowsOne', label: '"Upcoming shows" heading (past show): when there is only one', group: 'Show page', maxLength: 80,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'Upcoming show', pl: 'Nadchodzący koncert' },
   },
   {
     key: 'previous', label: '"Previous" nav', group: 'Show page', maxLength: 30,

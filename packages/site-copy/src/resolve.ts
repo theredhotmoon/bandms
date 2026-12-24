@@ -1,4 +1,4 @@
-import type { CopyField, CopyKeys, ResolvedCopy } from './types'
+import type { CopyField, CopyKeys, CountedKeys, ResolvedCopy } from './types'
 
 /**
  * Identity helper that keeps the field list's literal `key` types, so
@@ -51,6 +51,48 @@ export function resolveCopy<F extends readonly CopyField[]>(
   }
 
   return out as Record<CopyKeys<F>, string>
+}
+
+/**
+ * Wording that depends on how many items it stands over or counts: a heading
+ * ("Videos" → "Video" over one) or a unit ("12 photos" → "1 photo").
+ *
+ * The form is the locale's own plural category for `count`, so Polish gets
+ * its three: `<key>One` for 1 ("1 zdjęcie"), `<key>Few` for counts ending in
+ * 2–4 ("2 zdjęcia", "23 zdjęcia"), and the field itself for the rest
+ * ("5 zdjęć", "12 zdjęć"). English only ever picks One or the field. A field
+ * with no sibling for the category prints as it is — headings have no Few.
+ *
+ * The band's own wording always wins. If they rewrote the field and left the
+ * sibling alone, their text is printed for every count: we cannot inflect
+ * "Watch us live", and the sibling's *default* belongs to wording they
+ * replaced.
+ */
+export function resolveCountedCopy<F extends readonly CopyField[]>(
+  fields: F,
+  lang: string,
+  key: CountedKeys<F>,
+  count: number,
+  settings?: Readonly<Record<string, unknown>> | null,
+  fallback?: Readonly<Record<string, unknown>> | null,
+): string {
+  const copy: Readonly<Record<string, string>> = resolveCopy(fields, lang, settings, fallback)
+  const form = pluralForm(lang, count)
+  const sibling = form ? `${key}${form}` : null
+  if (!sibling || !(sibling in copy)) return copy[key]
+  return filled(settings?.[key]) && !filled(settings?.[sibling]) ? copy[key] : copy[sibling]
+}
+
+/** The sibling suffix for a count, or null for the field itself. */
+function pluralForm(lang: string, count: number): 'One' | 'Few' | null {
+  let category: string
+  try {
+    category = new Intl.PluralRules(lang).select(count)
+  } catch {
+    // Not a locale tag Intl knows: the rule every language here shares.
+    category = count === 1 ? 'one' : 'other'
+  }
+  return category === 'one' ? 'One' : category === 'few' ? 'Few' : null
 }
 
 /**

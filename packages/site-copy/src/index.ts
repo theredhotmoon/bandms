@@ -30,8 +30,8 @@ import { TECH_RIDER_COPY } from './modules/techRider'
 import { VIDEOS_COPY } from './modules/videos'
 import { WELCOME_COPY } from './modules/welcome'
 
-export type { CopyField, CopyKeys, ResolvedCopy } from './types'
-export { defineCopy, resolveCopy, defaultFor, fillCopy } from './resolve'
+export type { CopyField, CopyKeys, CountedKeys, ResolvedCopy } from './types'
+export { defineCopy, resolveCopy, resolveCountedCopy, defaultFor, fillCopy } from './resolve'
 
 export {
   ABOUT_COPY,

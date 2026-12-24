@@ -12,6 +12,8 @@ import {
   fillCopy,
   MODULE_COPY,
   resolveCopy,
+  resolveCountedCopy,
+  POSTS_COPY,
   SITE_COPY,
   WELCOME_COPY,
 } from './index'
@@ -105,6 +107,99 @@ describe('defaultFor', () => {
   it('reads the locale default, falling back to en', () => {
     expect(defaultFor(FIELDS[0], 'pl')).toBe('Koncerty')
     expect(defaultFor(FIELDS[1], 'pl')).toBe('English only')
+  })
+})
+
+describe('resolveCountedCopy', () => {
+  const HEADS = defineCopy([
+    { key: 'clips', label: 'Videos', group: 'Page', defaults: { en: 'Videos', pl: 'Nagrania' } },
+    { key: 'clipsOne', label: 'Videos: one', group: 'Page', defaults: { en: 'Video', pl: 'Nagranie' } },
+  ])
+
+  it('is singular over exactly one item and plural over any other count', () => {
+    expect(resolveCountedCopy(HEADS, 'en', 'clips', 1)).toBe('Video')
+    expect(resolveCountedCopy(HEADS, 'pl', 'clips', 1)).toBe('Nagranie')
+    for (const n of [0, 2, 5]) expect(resolveCountedCopy(HEADS, 'en', 'clips', n)).toBe('Videos')
+  })
+
+  it('prints the band\'s singular over one item', () => {
+    expect(resolveCountedCopy(HEADS, 'en', 'clips', 1, { clips: 'Watch', clipsOne: 'One to watch' })).toBe('One to watch')
+    expect(resolveCountedCopy(HEADS, 'en', 'clips', 1, { clipsOne: 'One to watch' })).toBe('One to watch')
+  })
+
+  it('keeps the band\'s own heading over one item when they wrote no singular', () => {
+    // Their wording replaced the plural; the singular *default* is not theirs.
+    expect(resolveCountedCopy(HEADS, 'en', 'clips', 1, { clips: 'Watch us live' })).toBe('Watch us live')
+    expect(resolveCountedCopy(HEADS, 'en', 'clips', 1, { clips: 'Watch us live', clipsOne: '  ' })).toBe('Watch us live')
+  })
+
+  it('ignores the other language\'s override, as resolveCopy does', () => {
+    expect(resolveCountedCopy(HEADS, 'en', 'clips', 1, {}, { clips: 'Nagrania zespołu' })).toBe('Video')
+  })
+
+  const UNITS = defineCopy([
+    { key: 'photos', label: 'photos', group: 'Page', defaults: { en: 'photos', pl: 'zdjęć' } },
+    { key: 'photosOne', label: 'photos: one', group: 'Page', defaults: { en: 'photo', pl: 'zdjęcie' } },
+    { key: 'photosFew', label: 'photos: few', group: 'Page', defaults: { en: 'photos', pl: 'zdjęcia' } },
+  ])
+
+  it('gives Polish its three forms, by the last digits and not the size', () => {
+    const pl = (n: number) => resolveCountedCopy(UNITS, 'pl', 'photos', n)
+    expect(pl(1)).toBe('zdjęcie')
+    for (const n of [2, 3, 4, 22, 23, 24, 102]) expect(pl(n), String(n)).toBe('zdjęcia')
+    for (const n of [0, 5, 11, 12, 13, 14, 21, 25, 100, 112]) expect(pl(n), String(n)).toBe('zdjęć')
+  })
+
+  it('never picks the Few form in English', () => {
+    const en = (n: number) => resolveCountedCopy(UNITS, 'en', 'photos', n)
+    expect(en(1)).toBe('photo')
+    for (const n of [0, 2, 3, 4, 5, 22]) expect(en(n), String(n)).toBe('photos')
+  })
+
+  it('a heading with no Few sibling stays plural for 2–4 in Polish', () => {
+    for (const n of [2, 3, 4]) expect(resolveCountedCopy(HEADS, 'pl', 'clips', n)).toBe('Nagrania')
+  })
+
+  it('keeps the band\'s own unit for every count when they wrote no sibling', () => {
+    expect(resolveCountedCopy(UNITS, 'pl', 'photos', 3, { photos: 'fot.' })).toBe('fot.')
+    expect(resolveCountedCopy(UNITS, 'pl', 'photos', 3, { photos: 'fot.', photosFew: 'fotki' })).toBe('fotki')
+  })
+
+  it('falls back to "exactly one" for a locale tag Intl does not know', () => {
+    expect(resolveCountedCopy(UNITS, 'not a tag', 'photos', 1)).toBe('photo')
+    expect(resolveCountedCopy(UNITS, 'not a tag', 'photos', 3)).toBe('photos')
+  })
+
+  it('reads the real registry: a post\'s lone video', () => {
+    expect(resolveCountedCopy(POSTS_COPY, 'en', 'clipsTitle', 1)).toBe('Video')
+    expect(resolveCountedCopy(POSTS_COPY, 'en', 'clipsTitle', 2)).toBe('Videos')
+  })
+})
+
+describe('the singular fields', () => {
+  it.each(Object.keys(MODULE_COPY))('%s: every <key>One sits right after its plural, in the same group', slug => {
+    const fields = copyFieldsFor(slug)
+    fields.forEach((field, i) => {
+      if (!field.key.endsWith('One')) return
+      const plural = fields[i - 1]
+      expect(plural?.key, field.key).toBe(field.key.slice(0, -3))
+      expect(field.group, field.key).toBe(plural.group)
+      // Singular in at least one language ("upcoming" has one English form).
+      expect([field.defaults.en, field.defaults.pl], field.key).not.toEqual([plural.defaults.en, plural.defaults.pl])
+    })
+  })
+
+  it.each(Object.keys(MODULE_COPY))('%s: every <key>Few follows its <key>One, differs in Polish, and repeats the English plural', slug => {
+    const fields = copyFieldsFor(slug)
+    fields.forEach((field, i) => {
+      if (!field.key.endsWith('Few')) return
+      const base = field.key.slice(0, -3)
+      expect(fields[i - 1]?.key, field.key).toBe(`${base}One`)
+      expect(fields[i - 2]?.key, field.key).toBe(base)
+      expect(field.defaults.en, field.key).toBe(fields[i - 2].defaults.en)
+      expect(field.defaults.pl, field.key).not.toBe(fields[i - 2].defaults.pl)
+      expect(field.defaults.pl, field.key).not.toBe(fields[i - 1].defaults.pl)
+    })
   })
 })
 

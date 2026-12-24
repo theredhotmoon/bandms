@@ -24,8 +24,17 @@ export interface GalleryVideo {
 }
 
 export interface GalleryCopy extends ClipCategoryCopy {
-  /** "views" unit after a YouTube count. */
-  views: string
+  /** The "views" unit after a YouTube count, in the form that count takes ("1 view"). */
+  views: (count: number) => string
+}
+
+/**
+ * The unit after a view count. formatNumber() abbreviates from 1000 up, and an
+ * abbreviated number is read as a round one: "12.4K wyświetleń", never
+ * "12.4K wyświetlenia" because the exact count happens to end in 3.
+ */
+function viewsUnit(count: number, copy: GalleryCopy): string {
+  return copy.views(count >= 1000 ? 1000 : count)
 }
 
 /**
@@ -51,7 +60,7 @@ export function toGalleryVideos(clips: readonly RenderableClip[], copy: GalleryC
         thumb: c.thumbnail_url ?? (c.provider === 'youtube' && c.embed_id ? `https://img.youtube.com/vi/${c.embed_id}/hqdefault.jpg` : null),
         duration: c.duration ?? null,
         meta: [
-          c.view_count ? `${formatNumber(c.view_count)} ${copy.views}` : null,
+          c.view_count ? `${formatNumber(c.view_count)} ${viewsUnit(c.view_count, copy)}` : null,
           c.recorded_on ? c.recorded_on.slice(0, 4) : null,
         ].filter(Boolean).join(' · '),
       }

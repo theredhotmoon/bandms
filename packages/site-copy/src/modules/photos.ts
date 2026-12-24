@@ -28,6 +28,16 @@ export const PHOTOS_COPY = defineCopy([
     defaults: { en: 'photos', pl: 'zdjęć' },
   },
   {
+    key: 'photosOne', label: '"photos" count unit: when there is only one', group: 'Albums', maxLength: 30,
+    help: 'Shown in place of the field above when it stands over exactly one item.',
+    defaults: { en: 'photo', pl: 'zdjęcie' },
+  },
+  {
+    key: 'photosFew', label: '"photos" count unit: for 2, 3 or 4 (Polish)', group: 'Albums', maxLength: 30,
+    help: 'Polish has its own form for counts ending in 2, 3 or 4: "2 zdjęcia", but "5 zdjęć". English never uses this field.',
+    defaults: { en: 'photos', pl: 'zdjęcia' },
+  },
+  {
     key: 'pressReady', label: '"Press-ready" badge', group: 'Albums', maxLength: 30,
     defaults: { en: 'Press-ready', pl: 'Do prasy' },
   },
