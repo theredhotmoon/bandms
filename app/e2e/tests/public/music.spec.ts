@@ -42,6 +42,7 @@ test.describe.serial('Music page', () => {
   })
 
   test('the other releases are discography rows, newest first', async ({ page }) => {
+    // The last one has a Polish title only, and is listed by it here too.
     const titles = await page.locator('.dg-title').allTextContents()
     expect(titles.slice(0, 2)).toEqual([music.older.title, music.oldest.title])
     expect(titles).not.toContain(music.newest.title)

@@ -46,6 +46,14 @@ test.describe.serial('Release detail page', () => {
     await expect(page.locator('.rd-artist')).toHaveText(/\S/)
   })
 
+  test('a release titled in Polish only shows that title on its English page', async ({ page }) => {
+    await page.goto(`${WEB}${music.path}/${music.oldest.id}`)
+
+    await expect(page.locator('h1.rd-h1')).toHaveText(music.oldest.title)
+    await expect(page.locator('.rd-crumb-cur')).toHaveText(music.oldest.title)
+    await expect(page).toHaveTitle(new RegExp(music.oldest.title))
+  })
+
   test('the breadcrumb goes back to the Music page', async ({ page }) => {
     await page.locator('.rd-crumb a').click()
 
