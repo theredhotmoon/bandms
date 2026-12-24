@@ -472,3 +472,71 @@ describe('PUT /api/releases/{release}/photos/reorder', function () {
         $this->putJson('/api/releases/9999/photos/reorder', ['order' => []])->assertNotFound();
     });
 });
+
+// ── Titles and descriptions per language ──────────────────────────────────────
+
+describe('release text per language', function () {
+    beforeEach(function () {
+        $this->polishOnly = Release::create([
+            'profile_id'  => 1,
+            'title'       => ['pl' => 'Tylko po polsku'],
+            'description' => ['pl' => 'Opis płyty'],
+            'type'        => 'LP',
+        ]);
+    });
+
+    it('serves a Polish-only release on the English site by fallback', function () {
+        $this->getJson('/api/releases?lang=en')
+            ->assertJsonPath('data.0.title', 'Tylko po polsku');
+
+        $this->getJson("/api/releases/{$this->polishOnly->id}?lang=en")
+            ->assertJsonPath('data.title', 'Tylko po polsku')
+            ->assertJsonPath('data.description', 'Opis płyty')
+            // What the admin form edits: the fallback must not leak in here.
+            ->assertJsonMissingPath('data.translations.title.en');
+    });
+
+    it('serves each language its own title', function () {
+        $release = Release::create([
+            'profile_id' => 1, 'type' => 'EP',
+            'title'      => ['en' => 'Summer', 'pl' => 'Lato'],
+        ]);
+
+        $this->getJson("/api/releases/{$release->id}?lang=en")->assertJsonPath('data.title', 'Summer');
+        $this->getJson("/api/releases/{$release->id}?lang=pl")->assertJsonPath('data.title', 'Lato');
+    });
+
+    it('sends no description when no language has one', function () {
+        $release = Release::create(['profile_id' => 1, 'type' => 'EP', 'title' => ['en' => 'Bare']]);
+
+        $this->getJson("/api/releases/{$release->id}?lang=en")->assertJsonPath('data.description', null);
+    });
+
+    it('names it by fallback in the clip library, where the admin picks clips', function () {
+        $clip = \App\Models\Clip::factory()->create();
+        $this->polishOnly->clips()->attach($clip->id, ['position' => 0]);
+        app()->setLocale('en');
+
+        $owners = $clip->fresh()->load(['concerts', 'releases', 'shopItems', 'albums'])->ownersList();
+        expect(collect($owners)->firstWhere('type', 'release')['label'])->toBe('Tylko po polsku');
+    });
+
+    it('names it by fallback on a press article, in a post block and in the press kit', function () {
+        app()->setLocale('en');
+
+        $press = \App\Models\PressRelease::factory()->create();
+        $press->releases()->attach($this->polishOnly->id);
+        $this->getJson("/api/press-releases/{$press->id}?lang=en")
+            ->assertJsonPath('data.releases.0.title', 'Tylko po polsku');
+
+        $post  = \App\Models\Post::factory()->create();
+        $block = \App\Models\PostBlock::factory()->for($post)->ref('release', $this->polishOnly->id)->create();
+        $refs  = \App\Support\PostBlockResolver::resolve(collect([$block]));
+        expect(json_encode($refs, JSON_UNESCAPED_UNICODE))->toContain('Tylko po polsku');
+
+        \App\Models\BandProfile::findOrFail(1)->update(['epk_release_id' => $this->polishOnly->id]);
+        $kit = \App\Services\EpkSnapshotBuilder::build();
+        expect($kit['featured_release']['title'])->toBe('Tylko po polsku')
+            ->and($kit['featured_release']['description'])->toBe('Opis płyty');
+    });
+});

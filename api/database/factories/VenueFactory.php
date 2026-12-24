@@ -9,7 +9,7 @@ class VenueFactory extends Factory
     public function definition(): array
     {
         return [
-            'name'          => fake()->company() . ' Club',
+            'name'          => fake()->unique()->company() . ' Club',
             'street'        => fake()->streetName(),
             'street_number' => (string) fake()->buildingNumber(),
             'city'          => fake()->city(),

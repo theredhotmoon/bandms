@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\HasAlbums;
 use App\Models\Concerns\HasClips;
 use App\Models\Concerns\HasMembers;
+use App\Support\Locales;
 use App\Traits\HasTranslatedSlug;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -24,6 +25,22 @@ class Release extends Model
         'release_date' => 'date:Y-m-d',
         'is_upcoming'  => 'boolean',
     ];
+
+    /**
+     * The title in the request's language, down the declared fallback chain
+     * (Locales::resolve, not Spatie's own fallback config) — as on Album.
+     * Never null: a static build bakes it.
+     */
+    public function resolvedTitle(?string $locale = null): string
+    {
+        return Locales::resolve($this->getTranslations('title'), $locale) ?? '';
+    }
+
+    /** The description by the same chain; null when no language has one. */
+    public function resolvedDescription(?string $locale = null): ?string
+    {
+        return Locales::resolve($this->getTranslations('description'), $locale);
+    }
 
     public function profile(): BelongsTo
     {

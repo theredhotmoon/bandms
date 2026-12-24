@@ -73,7 +73,7 @@ final class PostBlockResolver
                 ])->all(),
 
             'release' => Release::whereIn('id', $ids)->get()
-                ->keyBy('id')->map(fn ($r) => ['id' => $r->id, 'title' => $r->title, 'type' => $r->type])->all(),
+                ->keyBy('id')->map(fn ($r) => ['id' => $r->id, 'title' => $r->resolvedTitle(), 'type' => $r->type])->all(),
 
             // `slug` builds the album page's URL; `on_site` says whether that
             // page is built at all (published, with photos), so a block on a

@@ -13,13 +13,13 @@ class ReleaseResource extends JsonResource
         return [
             'id'           => $this->id,
             'profile_id'   => $this->profile_id,
-            'title'        => $this->title,
+            'title'        => $this->resolvedTitle(),
             // Releases are routed by id; the slug is the default locale's.
             'slug'         => $this->slugIn(Locales::default()),
             'type'         => $this->type,
             'release_date' => $this->release_date?->format('Y-m-d'),
             'cover_image'  => $this->cover_image ? '/storage/' . $this->cover_image : null,
-            'description'  => $this->description,
+            'description'  => $this->resolvedDescription(),
             'is_upcoming'  => (bool) $this->is_upcoming,
             'presave_url'  => $this->presave_url,
             'label_name'   => $this->label_name,

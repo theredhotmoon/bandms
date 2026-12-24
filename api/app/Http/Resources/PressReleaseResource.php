@@ -24,7 +24,7 @@ class PressReleaseResource extends PressReleaseSummaryResource
             ])),
             'releases' => $this->whenLoaded('releases', fn () => $this->releases->map(fn ($r) => [
                 'id'    => $r->id,
-                'title' => $r->title,
+                'title' => $r->resolvedTitle(),
                 'type'  => $r->type,
             ])),
             'tours'    => $this->whenLoaded('tours', fn () => $this->tours->map(fn ($t) => [
