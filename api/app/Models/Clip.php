@@ -94,7 +94,7 @@ class Clip extends Model
         // list built without them must not lazy-load one query per clip.
         if ($this->relationLoaded('posts')) {
             foreach ($this->posts as $p) {
-                $out[] = ['type' => 'post', 'id' => $p->id, 'label' => $p->getTranslation('title', Locales::default(), true)];
+                $out[] = ['type' => 'post', 'id' => $p->id, 'label' => $p->resolvedTitle()];
             }
         }
 

@@ -12,7 +12,7 @@ class PostResource extends JsonResource
     {
         return [
             'id'           => $this->id,
-            'title'        => $this->title,
+            'title'        => $this->resolvedTitle(),
             // The default locale's slug. A post's URL is per language — the
             // public site resolves translations.slug down the locale chain.
             'slug'         => $this->slugIn(Locales::default()),
@@ -24,7 +24,7 @@ class PostResource extends JsonResource
                     || $request->routeIs('api.internal.post-previews'),
                 fn () => $this->preview_token,
             ),
-            'intro'        => $this->intro,
+            'intro'        => $this->resolvedIntro(),
             'image'        => $this->image ? '/storage/' . $this->image : null,
             'published_at' => $this->published_at,
             // Null until a published post's text or pictures change.

@@ -15,7 +15,7 @@ class PressReleaseResource extends PressReleaseSummaryResource
             ])),
             'posts'    => $this->whenLoaded('posts', fn () => $this->posts->map(fn ($p) => [
                 'id'    => $p->id,
-                'title' => $p->title,
+                'title' => $p->resolvedTitle(),
                 'slug'  => $p->slug,
             ])),
             'albums'   => $this->whenLoaded('albums', fn () => $this->albums->map(fn ($a) => [

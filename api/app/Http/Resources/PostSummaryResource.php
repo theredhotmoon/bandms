@@ -25,15 +25,15 @@ class PostSummaryResource extends JsonResource
             ? (Locales::resolve($firstText->payload['body'] ?? [], app()->getLocale()) ?? '')
             : '';
 
-        $excerpt = Str::limit(strip_tags($body) ?: (string) $this->intro, 280);
+        $excerpt = Str::limit(strip_tags($body) ?: (string) $this->resolvedIntro(), 280);
 
         return [
             'id'           => $this->id,
-            'title'        => $this->title,
+            'title'        => $this->resolvedTitle(),
             // The default locale's slug. A post's URL is per language — the
             // public site resolves translations.slug down the locale chain.
             'slug'         => $this->slugIn(Locales::default()),
-            'intro'        => $this->intro,
+            'intro'        => $this->resolvedIntro(),
             // Present on the public list, absent on the admin list — see
             // PostController::listQuery(). A loaded null is still emitted.
             'image'        => $this->when(
