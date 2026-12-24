@@ -15,10 +15,10 @@ class BandProfileResource extends JsonResource
         return [
             'id'                      => $this->id,
             'name'                    => $this->name,
-            'bio_short'               => $this->bio_short !== '' ? $this->bio_short : null,
-            'bio_medium'              => $this->bio_medium !== '' ? $this->bio_medium : null,
-            'bio_long'                => $this->bio_long !== '' ? $this->bio_long : null,
-            'bio_full'                => $this->bio_full !== '' ? $this->bio_full : null,
+            'bio_short'               => $this->resolvedText('bio_short'),
+            'bio_medium'              => $this->resolvedText('bio_medium'),
+            'bio_long'                => $this->resolvedText('bio_long'),
+            'bio_full'                => $this->resolvedText('bio_full'),
             'about_bio_variant'       => $this->about_bio_variant,
             'translations'            => [
                 'bio_short'          => $this->getTranslations('bio_short'),
@@ -38,7 +38,7 @@ class BandProfileResource extends JsonResource
             'tech_contact_email'      => $this->tech_contact_email,
             'tech_rider_notes'        => $this->tech_rider_notes,
             'career_level'            => (int) $this->career_level,
-            'artistic_statement'      => $this->artistic_statement !== '' ? $this->artistic_statement : null,
+            'artistic_statement'      => $this->resolvedText('artistic_statement'),
             'stat_spotify_monthly'    => $this->stat_spotify_monthly,
             'stat_instagram_followers'=> $this->stat_instagram_followers,
             'stat_tiktok_followers'   => $this->stat_tiktok_followers,

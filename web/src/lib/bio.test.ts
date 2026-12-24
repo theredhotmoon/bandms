@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bioParagraphs, firstBioWithText, hasBioText, stripHtmlText } from './bio'
+import { bioParagraphs, firstBioWithText, hasBioText, pickBioVariant, stripHtmlText } from './bio'
 
 describe('hasBioText', () => {
   it('treats null, empty and whitespace as blank', () => {
@@ -16,6 +16,10 @@ describe('hasBioText', () => {
     expect(hasBioText('<p>&nbsp;</p>')).toBe(false)
     expect(hasBioText('<p>&#160;</p><p>&#xa0;</p>')).toBe(false) // token-lint-ignore: HTML entities, not colours
     expect(hasBioText('<!-- note --><p></p>')).toBe(false)
+  })
+
+  it('accepts plain text that starts with a "<", as the API does', () => {
+    expect(hasBioText('<3 ska from Gdańsk')).toBe(true)
   })
 
   it('accepts plain text and HTML with text', () => {
@@ -43,6 +47,28 @@ describe('bioParagraphs', () => {
     expect(bioParagraphs('One\n\nTwo\n')).toEqual(['One', 'Two'])
     expect(bioParagraphs('<p></p>')).toEqual([])
     expect(bioParagraphs(null)).toEqual([])
+  })
+})
+
+describe('pickBioVariant', () => {
+  const order = ['long', 'medium', 'short'] as const
+
+  it('takes the first length in order when the page language has it', () => {
+    const own = { long: '<p>Long</p>', medium: 'Medium', short: null }
+    expect(pickBioVariant(order, own, { ...own })).toBe('long')
+  })
+
+  it('prefers another length in this language over the chosen one in the other', () => {
+    const own = { long: '<p></p>', medium: 'Medium', short: null }
+    expect(pickBioVariant(order, own, { long: '<p>Długie</p>', medium: 'Medium', short: null })).toBe('medium')
+  })
+
+  it('falls back to the other language when this one has no bio at all', () => {
+    expect(pickBioVariant(order, {}, { long: null, medium: 'Średnie', short: 'Krótkie' })).toBe('medium')
+  })
+
+  it('returns undefined when no language has one', () => {
+    expect(pickBioVariant(order, {}, { long: '<p></p>', medium: null, short: '' })).toBeUndefined()
   })
 })
 
