@@ -78,11 +78,14 @@ test.describe.serial('Public — About page bio variant', () => {
     const data = (await res.json()).data
     // The per-language bags, not the resolved fields: those fall back to the
     // other language, so writing them back would save Polish text as English.
+    // Every language is named, null included: the API merges a bag, so one
+    // left out would keep this spec's text.
+    const bag = (b: Partial<Bag>): Bag => ({ en: b.en ?? null, pl: b.pl ?? null })
     original = {
-      bio_short: data.translations.bio_short,
-      bio_medium: data.translations.bio_medium,
-      bio_long: data.translations.bio_long,
-      bio_full: data.translations.bio_full,
+      bio_short: bag(data.translations.bio_short),
+      bio_medium: bag(data.translations.bio_medium),
+      bio_long: bag(data.translations.bio_long),
+      bio_full: bag(data.translations.bio_full),
       about_bio_variant: data.about_bio_variant,
     }
   })
