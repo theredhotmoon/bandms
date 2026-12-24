@@ -10,6 +10,8 @@ import { adminHeaders, moduleSectionSlug, rebuildAndWait } from './admin-api'
  *
  * `newest` is the Music page's featured release; `older` and `oldest` are its
  * discography rows. Between them they carry everything the page can show.
+ * `oldest` is titled in Polish only, as a band writing in one language would
+ * leave it: the English pages must show that title, not an empty heading.
  */
 export interface SeededRelease { id: number; title: string }
 export interface Catalogue {
@@ -30,8 +32,10 @@ let switchedOn = false
 
 async function sweep(request: APIRequestContext): Promise<string[]> {
   const failed: string[] = []
-  for (const kind of ['releases', 'clips']) {
-    const res = await request.get(`${API}/api/${kind}?lang=en`, { headers: adminHeaders() })
+  // In both languages: a one-language title must be found even if the API
+  // ever stops filling it in for the other, or the row would be left behind.
+  for (const [kind, lang] of [['releases', 'pl'], ['releases', 'en'], ['clips', 'en']]) {
+    const res = await request.get(`${API}/api/${kind}?lang=${lang}`, { headers: adminHeaders() })
     if (!res.ok()) {
       failed.push(`GET ${kind} → ${res.status()}`)
       continue
@@ -68,14 +72,15 @@ export async function seedCatalogue(request: APIRequestContext): Promise<Catalog
 
   // Dated at the end of the calendar: the page puts the newest first and an
   // undated release (another spec's, say) sorts as "9999", just before these.
-  const release = async (name: string, day: string, extra: Record<string, unknown>): Promise<SeededRelease> => {
+  const release = async (name: string, day: string, extra: Record<string, unknown>, titledIn = ['en', 'pl']): Promise<SeededRelease> => {
     const title = `${PREFIX} ${name} ${stamp}`
-    return { title, id: await post('releases', { title: { en: title, pl: title }, release_date: `9999-12-${day}`, ...extra }) }
+    const titles = Object.fromEntries(titledIn.map(lang => [lang, title]))
+    return { title, id: await post('releases', { title: titles, release_date: `9999-12-${day}`, ...extra }) }
   }
   const tracks = [`Opener ${stamp}`, `Instrumental ${stamp}`, `Closer ${stamp}`]
   const olderSong = `Older song ${stamp}`
 
-  const oldest = await release('Single', '26', { type: 'single' })
+  const oldest = await release('Singiel', '26', { type: 'single' }, ['pl'])
   const older = await release('EP', '27', {
     type: 'EP',
     tracks: [{ title: olderSong, sort_order: 0, lyrics: 'Older verse' }],
