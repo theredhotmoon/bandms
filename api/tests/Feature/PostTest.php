@@ -433,3 +433,62 @@ it('omits press releases for a post with no coverage', function () {
         ->assertOk()
         ->assertJsonPath('data.press_releases', []);
 });
+
+// ── Titles and intros per language ────────────────────────────────────────────
+
+describe('post text per language', function () {
+    beforeEach(function () {
+        $this->polishOnly = Post::factory()->create([
+            'title'        => ['pl' => 'Tylko po polsku'],
+            'intro'        => ['pl' => 'Wstęp po polsku'],
+            'published_at' => now()->subDay(),
+        ]);
+    });
+
+    it('serves a Polish-only post on the English site by fallback', function () {
+        $this->getJson('/api/posts?lang=en')
+            ->assertJsonPath('data.0.title', 'Tylko po polsku')
+            ->assertJsonPath('data.0.intro', 'Wstęp po polsku')
+            // No text block, so the excerpt (meta description) is the intro.
+            ->assertJsonPath('data.0.excerpt', 'Wstęp po polsku');
+
+        $this->getJson("/api/posts/{$this->polishOnly->id}?lang=en")
+            ->assertJsonPath('data.title', 'Tylko po polsku')
+            ->assertJsonPath('data.intro', 'Wstęp po polsku')
+            // What the admin form edits: the fallback must not leak in here.
+            ->assertJsonMissingPath('data.translations.title.en')
+            ->assertJsonMissingPath('data.translations.intro.en');
+    });
+
+    it('serves each language its own title and intro', function () {
+        $post = Post::factory()->create([
+            'title'        => ['en' => 'Summer', 'pl' => 'Lato'],
+            'intro'        => ['en' => 'Hot', 'pl' => 'Gorąco'],
+            'published_at' => now(),
+        ]);
+
+        $this->getJson("/api/posts/{$post->id}?lang=en")
+            ->assertJsonPath('data.title', 'Summer')->assertJsonPath('data.intro', 'Hot');
+        $this->getJson("/api/posts/{$post->id}?lang=pl")
+            ->assertJsonPath('data.title', 'Lato')->assertJsonPath('data.intro', 'Gorąco');
+    });
+
+    it('sends a null intro when no language has one', function () {
+        $post = Post::factory()->create(['title' => ['en' => 'Bare'], 'intro' => [], 'published_at' => now()]);
+
+        $this->getJson("/api/posts/{$post->id}?lang=en")->assertJsonPath('data.intro', null);
+    });
+
+    it('names it by fallback on a press article and in the clip library', function () {
+        $press = \App\Models\PressRelease::factory()->create();
+        $press->posts()->attach($this->polishOnly->id);
+        $this->getJson("/api/press-releases/{$press->id}?lang=en")
+            ->assertJsonPath('data.posts.0.title', 'Tylko po polsku');
+
+        $clip = \App\Models\Clip::factory()->create();
+        $this->polishOnly->clips()->attach($clip->id, ['position' => 0]);
+        app()->setLocale('en');
+        $owners = $clip->fresh()->load(['concerts', 'releases', 'shopItems', 'albums', 'posts'])->ownersList();
+        expect(collect($owners)->firstWhere('type', 'post')['label'])->toBe('Tylko po polsku');
+    });
+});

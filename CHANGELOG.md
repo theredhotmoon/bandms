@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-24 (news written in one language shows on both sites)
+
+### Fixed
+- **A news post written in one language no longer has a blank title on the other site.** A post with only a Polish title and intro showed an empty heading on the English site: in the News list, on the post's own page and in the browser tab. Now the title and intro you did write are shown there, as the text of the post already was. Add the other language whenever you like and it takes over.
+
 ## [Unreleased] — 2026-12-24 (releases written in one language show on both sites)
 
 ### Fixed

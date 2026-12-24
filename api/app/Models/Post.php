@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Models\PressRelease;
+use App\Support\Locales;
 use Illuminate\Support\Str;
 use Spatie\Translatable\HasTranslations;
 
@@ -43,6 +44,25 @@ class Post extends Model
             'is_highlighted' => 'boolean',
             'comments_enabled' => 'boolean',
         ];
+    }
+
+    /**
+     * The title in the request's language, down the declared fallback chain
+     * (Locales::resolve, not Spatie's own fallback config) — as on Album and
+     * Release. Never null: a static build bakes it.
+     */
+    public function resolvedTitle(?string $locale = null): string
+    {
+        return Locales::resolve($this->getTranslations('title'), $locale) ?? '';
+    }
+
+    /**
+     * The intro by the same chain; null when no language has one, so the
+     * site's `intro ?? excerpt` reaches the excerpt.
+     */
+    public function resolvedIntro(?string $locale = null): ?string
+    {
+        return Locales::resolve($this->getTranslations('intro'), $locale);
     }
 
     /**
