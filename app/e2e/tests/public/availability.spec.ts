@@ -1,5 +1,6 @@
 import { anonymousVisitor } from '../../fixtures/visitor'
 import { test, expect } from '@playwright/test'
+import { lastDay, serveLastDayAs } from '../../fixtures/availability'
 
 /**
  * The public Astro site, not the SPA.
@@ -115,37 +116,19 @@ test.describe('Availability calendar — public contact page', () => {
     await expect(dialog).toBeHidden({ timeout: 8000 })
   })
 
-  /**
-   * Opens the calendar and walks forward until a day in `state` turns up,
-   * because whether one exists at all depends entirely on the seeded data —
-   * a check that quietly finds nothing is not a check.
-   *
-   * Returns the dialog and the located day, or null when the bookable window
-   * holds no such day.
-   */
-  async function findDay(page: import('@playwright/test').Page, state: string) {
+  /** Opens the calendar on a month whose last day is in `status`. */
+  async function openWithDay(page: import('@playwright/test').Page, status: 'open' | 'booked') {
+    await serveLastDayAs(page, status)
     await page.goto(`${WEB}/en/contact`)
     await page.getByRole('button', { name: /Book us/i }).first().click()
 
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible({ timeout: 8000 })
-
-    for (let i = 0; i <= 5; i++) {
-      const cells = dialog.locator(`.am-day.${state}`)
-      if (await cells.count()) return { dialog, day: cells.first() }
-
-      const next = dialog.getByRole('button', { name: 'Next month' })
-      if (await next.isDisabled()) break
-      await next.click()
-      await expect(dialog.locator('.am-grid')).not.toHaveClass(/is-loading/, { timeout: 8000 })
-    }
-    return null
+    return { dialog, day: await lastDay(dialog, status) }
   }
 
   test('a booked day can be picked, and warns before handing off', async ({ page }) => {
-    const found = await findDay(page, 'is-booked')
-    test.skip(!found, 'No booked day within the bookable window')
-    const { dialog, day } = found!
+    const { dialog, day } = await openWithDay(page, 'booked')
 
     // The day stays visibly taken — selectable is not the same as available.
     await expect(day).toBeEnabled()
@@ -165,9 +148,7 @@ test.describe('Availability calendar — public contact page', () => {
   })
 
   test('choosing another date dismisses the warning without handing off', async ({ page }) => {
-    const found = await findDay(page, 'is-booked')
-    test.skip(!found, 'No booked day within the bookable window')
-    const { dialog, day } = found!
+    const { dialog, day } = await openWithDay(page, 'booked')
 
     await day.click()
     await dialog.getByRole('button', { name: /Request this date/i }).click()
@@ -182,9 +163,7 @@ test.describe('Availability calendar — public contact page', () => {
   })
 
   test('asking anyway pre-fills a subject that flags the clash', async ({ page }) => {
-    const found = await findDay(page, 'is-booked')
-    test.skip(!found, 'No booked day within the bookable window')
-    const { dialog, day } = found!
+    const { dialog, day } = await openWithDay(page, 'booked')
 
     await day.click()
     await dialog.getByRole('button', { name: /Request this date/i }).click()
@@ -200,9 +179,7 @@ test.describe('Availability calendar — public contact page', () => {
   })
 
   test('an open day hands off with no confirmation step', async ({ page }) => {
-    const found = await findDay(page, 'is-open')
-    test.skip(!found, 'No open day within the bookable window')
-    const { dialog, day } = found!
+    const { dialog, day } = await openWithDay(page, 'open')
 
     await day.click()
     await dialog.getByRole('button', { name: /Request this date/i }).click()

@@ -10,6 +10,8 @@ const API = process.env.E2E_API_URL ?? 'http://localhost:8081'
 test.use({ storageState: anonymousVisitor() })
 
 const STAMP = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+/** Marks this spec's release, so an interrupted run's leftover is found. */
+const RELEASE_PREFIX = 'E2E clip record'
 const REASON = `E2E clips-surfaces ${STAMP}`
 // Ids no other spec seeds — cleanup deletes by id, but a shared video on a
 // shared owner would still collide with a concurrent spec's grid assertions.
@@ -85,7 +87,7 @@ interface Version { id: number; status: 'pending' | 'published' | 'archived'; re
 test.describe.serial('Public clips — release, merch, EPK', () => {
   failOnPageError()
 
-  let releaseId: number
+  let releaseId: number | undefined
   let shopItemId: number
   let shopSlug: string
   let releasesSection: string
@@ -113,11 +115,19 @@ test.describe.serial('Public clips — release, merch, EPK', () => {
       }
     }
 
-    const releases = (await (await api(request, 'get', '/api/releases')).json()).data as { id: number }[]
-    test.skip(releases.length === 0, 'No release to attach to')
-    releaseId = releases[0].id
+    // A prod-synced DB has no releases and no public merch, so seed one of each
+    // rather than skip: a skip here takes the merch and EPK tests with it.
+    // Leftovers go first: a release an interrupted run left behind would sit at
+    // the top of the Music page and the homepage for good.
+    const stale = (await (await api(request, 'get', '/api/releases?lang=en')).json()).data as { id: number; title: string | null }[]
+    for (const row of stale.filter(r => r.title?.startsWith(RELEASE_PREFIX))) {
+      await api(request, 'delete', `/api/releases/${row.id}`)
+    }
+    const releaseTitle = `${RELEASE_PREFIX} ${STAMP}`
+    releaseId = ((await (await api(request, 'post', '/api/releases', {
+      title: { en: releaseTitle, pl: releaseTitle }, type: 'single', release_date: '2099-03-01',
+    })).json()).data as { id: number }).id
 
-    // The dev DB has no public merch, so seed one item rather than skip.
     const item = (await (await api(request, 'post', '/api/shop', {
       name: `E2E clip tee ${STAMP}`, is_available: true, prices: [{ currency: 'EUR', amount: 20 }],
     })).json()).data as { id: number; slug: string }
@@ -180,6 +190,7 @@ test.describe.serial('Public clips — release, merch, EPK', () => {
         if (mine && mine.status !== 'published') await api(request, 'delete', `/api/epk-versions/${publishedEpkId}`)
       }],
       ...clipIds.map((id): [string, () => Promise<unknown>] => [`delete clip ${id}`, () => api(request, 'delete', `/api/clips/${id}`)]),
+      ['delete release', async () => { if (releaseId) await api(request, 'delete', `/api/releases/${releaseId}`) }],
       ['delete shop item', async () => { if (shopItemId) await api(request, 'delete', `/api/shop/${shopItemId}`) }],
       ...enabledByUs.map((slug): [string, () => Promise<unknown>] => [`disable ${slug} again`, () => api(request, 'put', `/api/admin/modules/${slug}`, { enabled: false })]),
     ]
@@ -191,10 +202,10 @@ test.describe.serial('Public clips — release, merch, EPK', () => {
     // rebuilds it.
     await rebuildAndWait(request, Date.now()).catch(e => failures.push(`final rebuild: ${e.message}`))
     // The webhook's publish step must drop what the new build no longer has:
-    // a merge would leave the release page up with its module off.
-    if (enabledByUs.includes('releases')) {
+    // a merge would leave the deleted release's page up.
+    if (releaseId) {
       const res = await request.get(`${WEB}/en/${releasesSection}/${releaseId}`)
-      if (res.status() !== 404) failures.push(`release page still served after its module was switched off (${res.status()})`)
+      if (res.status() !== 404) failures.push(`release page still served after its release was deleted (${res.status()})`)
     }
     expect(failures).toEqual([])
   })
@@ -204,8 +215,8 @@ test.describe.serial('Public clips — release, merch, EPK', () => {
 
     const sec = page.getByTestId('release-clips')
     await expect(sec).toBeVisible()
-    // "Video" when ours is the release's only clip, "Videos" beside others.
-    await expect(sec.locator('.sh-title')).toHaveText(/^Videos?$/)
+    // One clip, so the heading is singular.
+    await expect(sec.locator('.sh-title')).toHaveText('Video')
     const item = sec.locator('.clips-item').filter({ hasText: `${STAMP} studio` })
     await expect(item.locator('iframe')).toHaveAttribute('src', /player\.vimeo\.com\/video\/148751763/)
     await expect(item.locator('.clips-cat')).toHaveText('Studio')
