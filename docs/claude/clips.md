@@ -99,9 +99,10 @@ does — clip titles resolve per locale; the item's own fields are not
 translated.
 
 **Module state on the dev DB drifts — check it rather than assume it.**
-`releases`, `merch` and `epk` used to be switched off there, which made
-`release-detail`, `music`, `gallery` and `epk-modal` skip most of their cases;
-as of 2026-10-05 every module is on. Specs that depend on a module either skip
+`releases`, `merch` and `epk` have been off there, which makes `gallery` and
+`epk-modal` skip most of their cases. `music` and `release-detail` did too,
+until they were given a catalogue of their own (`e2e/fixtures/releases.ts`),
+which a new spec needing releases should reuse. Specs that depend on a module either skip
 on `modules.<key> === false` or, like `clips-surfaces.spec.ts`, switch it on
 for their run and back after — with a trailing rebuild, because the served
 site is what visitors (and the next spec) see, not the row.

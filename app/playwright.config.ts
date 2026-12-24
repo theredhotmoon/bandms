@@ -49,6 +49,10 @@ const ABOUT_VISIBILITY_SPEC = /about-section-visibility\.spec\.ts/
 const LIST_PER_PAGE_SPEC = /list-per-page\.spec\.ts/
 // Switches modules that the epk-public chain also switches: chained after it.
 const ALBUM_LINKS_SPEC = /album-links\.spec\.ts/
+// Both seed a catalogue and switch the releases module on for it
+// (fixtures/releases.ts), so they chain after album-links, one by one.
+const MUSIC_SPEC = /public[\\/]music\.spec\.ts/
+const RELEASE_DETAIL_SPEC = /release-detail\.spec\.ts/
 // Pins posts to the top of News, which a rebuild then bakes there — so it
 // waits for the pool and for list-per-page, which asserts on that top post.
 const POST_HIGHLIGHT_SPEC = /post-highlight\.spec\.ts/
@@ -68,7 +72,7 @@ const COMMENTS_SWITCH_SPEC = /comments-switch\.spec\.ts/
 // the `home` module row, rebuilding the public site each time — a shared-row
 // writer, so a single-file project of its own beside the pool (home-marquee).
 const HOME_MARQUEE_SPEC = /home-marquee\.spec\.ts/
-const WELCOME_AFTER = ['post-highlight', 'about-visibility', 'rider-link-public', 'videos-public', 'home-marquee']
+const WELCOME_AFTER = ['post-highlight', 'about-visibility', 'rider-link-public', 'release-detail-public', 'home-marquee']
 
 export default defineConfig({
   testDir: './e2e/tests',
@@ -153,7 +157,7 @@ export default defineConfig({
         storageState: 'e2e/.auth/admin.json',
       },
       dependencies: ['setup', 'comments-on'],
-      testIgnore: [...EPK_PUBLISHING_SPECS, ...MEMBER_PAGE_READERS, ALBUM_LINKS_SPEC, ABOUT_VISIBILITY_SPEC, LIST_PER_PAGE_SPEC, POST_HIGHLIGHT_SPEC, WELCOME_ADMIN_SPEC, WELCOME_PUBLIC_SPEC, COMMENTS_SWITCH_SPEC, HOME_MARQUEE_SPEC],
+      testIgnore: [...EPK_PUBLISHING_SPECS, ...MEMBER_PAGE_READERS, ALBUM_LINKS_SPEC, MUSIC_SPEC, RELEASE_DETAIL_SPEC, ABOUT_VISIBILITY_SPEC, LIST_PER_PAGE_SPEC, POST_HIGHLIGHT_SPEC, WELCOME_ADMIN_SPEC, WELCOME_PUBLIC_SPEC, COMMENTS_SWITCH_SPEC, HOME_MARQUEE_SPEC],
     },
     {
       name: 'home-marquee',
@@ -264,6 +268,21 @@ export default defineConfig({
       testMatch: ALBUM_LINKS_SPEC,
       use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/admin.json' },
       dependencies: ['videos-public'],
+    },
+    // To run one of these alone, add `--no-deps` (after one normal run has
+    // signed in): each seeds and cleans up for itself, and the chain in front
+    // is only there to keep the module switch from being shared.
+    {
+      name: 'music-public',
+      testMatch: MUSIC_SPEC,
+      use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/admin.json' },
+      dependencies: ['album-links'],
+    },
+    {
+      name: 'release-detail-public',
+      testMatch: RELEASE_DETAIL_SPEC,
+      use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/admin.json' },
+      dependencies: ['music-public'],
     },
     // band-profile.spec.ts performs several whole-form Saves against the same
     // band_profiles row the rider specs link, each resending whatever
