@@ -40,7 +40,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
             </div>
             <h3 :id="titleId" class="text-sm font-semibold" style="color:var(--c-e2e8f0);">{{ title ?? $t('common.confirm.deleteTitle') }}</h3>
           </div>
-          <p class="text-sm mb-5 leading-relaxed" style="color:var(--c-94a3b8);">{{ message ?? $t('common.confirm.deleteMessage') }}</p>
+          <!-- Scrolls when long (a list of names), so the buttons never leave the screen. -->
+          <p class="text-sm mb-5 leading-relaxed max-h-[50vh] overflow-y-auto wrap-anywhere" style="color:var(--c-94a3b8);">{{ message ?? $t('common.confirm.deleteMessage') }}</p>
           <div class="flex gap-2 justify-end">
             <button @click="$emit('cancel')" :disabled="loading" class="btn-ghost">{{ $t('common.actions.cancel') }}</button>
             <button @click="$emit('confirm')" :disabled="loading" class="btn-danger">

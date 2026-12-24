@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-24 (Promotion: a warning before group texts are cleared)
+
+### Changed
+- **You are asked before group texts are cleared.** Changing an announcement's post text or its *Rules for the assistant* deletes the texts already written for posts that are still planned, because they may state an old hour or price. Until now that happened without a word, even to a text you had corrected by hand. Now a window names the groups that would lose their text. *Save and clear* goes ahead; *Cancel* takes you back to the form with your changes still in it. Nothing is asked when there is nothing to lose, or when you change only the name or the link.
+
 ## [Unreleased] — 2026-12-24 (Promotion: edit a group's text before posting)
 
 ### Added

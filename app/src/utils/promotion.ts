@@ -1,5 +1,5 @@
 import type {
-  PlacementStatus, PlacementVerdict, PromotionAnnouncement, PromotionGroup, PromotionLinkPreview, PromotionPlacement,
+  PlacementStatus, PlacementVerdict, PromotionAnnouncement, PromotionAnnouncementPayload, PromotionGroup, PromotionLinkPreview, PromotionPlacement,
 } from '@/types/promotion'
 
 /**
@@ -137,6 +137,19 @@ export function groupsInCountry<T extends Pick<PromotionGroup, 'countries'>>(gro
  */
 export function needsVersion(row: PlacementRow, canWrite: boolean): boolean {
   return canWrite && row.placement.status === 'planned' && !row.placement.body && !!row.announcement.body?.trim()
+}
+
+/**
+ * The planned posts whose own text the API drops when `next` is saved: their
+ * version was written from the post text and the rules as they were. Mirrors
+ * PromotionAnnouncementController::update — a changed name or link drops none.
+ */
+export function clearedByEdit(
+  announcement: PromotionAnnouncement,
+  next: Pick<PromotionAnnouncementPayload, 'body' | 'ai_rules'>,
+): PromotionPlacement[] {
+  const same = (next.body ?? null) === (announcement.body ?? null) && (next.ai_rules ?? null) === (announcement.ai_rules ?? null)
+  return same ? [] : announcement.placements.filter(p => p.status === 'planned' && p.body)
 }
 
 export const GROUP_VIEWS = ['all', 'unposted', 'joining'] as const

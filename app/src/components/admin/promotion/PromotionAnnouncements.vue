@@ -8,7 +8,7 @@ import PromotionAnnouncementForm from './PromotionAnnouncementForm.vue'
 import PromotionPlacementRow from './PromotionPlacementRow.vue'
 import { usePromotionContext } from '@/composables/usePromotionContext'
 import { reportSaveError } from '@/utils/formErrors'
-import { announcementTotals, placementRows } from '@/utils/promotion'
+import { announcementTotals, clearedByEdit, placementRows } from '@/utils/promotion'
 import type { PromotionAnnouncement, PromotionAnnouncementPayload, PromotionGroup } from '@/types/promotion'
 
 /** Each announcement with its round: one row per group it goes to. */
@@ -22,6 +22,8 @@ const showModal = ref(false)
 const editing = ref<PromotionAnnouncement | null>(null)
 const fieldErrors = ref<Record<string, string[]>>({})
 const confirmDelete = ref<PromotionAnnouncement | null>(null)
+/** An edit held back until the admin agrees to lose the group texts it clears. */
+const confirmClear = ref<{ payload: PromotionAnnouncementPayload; groups: string } | null>(null)
 
 const hasArchived = computed(() => props.announcements.some(a => a.archived))
 const cards = computed(() => props.announcements
@@ -41,7 +43,29 @@ function open(announcement: PromotionAnnouncement | null): void {
   showModal.value = true
 }
 
-async function submit({ group_ids: groupIds = [], ...fields }: PromotionAnnouncementPayload): Promise<void> {
+function submit(payload: PromotionAnnouncementPayload): void {
+  // The announcement as it is now, not as it was when the form opened: a
+  // version may have been written since (another tab, a refetch).
+  const current = props.announcements.find(a => a.id === editing.value?.id)
+  const cleared = current ? clearedByEdit(current, payload) : []
+  if (!cleared.length) {
+    void save(payload)
+    return
+  }
+  const names = new Map(props.groups.map(g => [g.id, g.name]))
+  confirmClear.value = {
+    payload,
+    groups: cleared.map(p => names.get(p.group_id) ?? t('content.promotion.unknownGroup')).join(', '),
+  }
+}
+
+function saveAndClear(): void {
+  const held = confirmClear.value
+  confirmClear.value = null
+  if (held) void save(held.payload)
+}
+
+async function save({ group_ids: groupIds = [], ...fields }: PromotionAnnouncementPayload): Promise<void> {
   fieldErrors.value = {}
   try {
     if (editing.value) {
@@ -128,6 +152,17 @@ async function remove(): Promise<void> {
       :loading="store.removeAnnouncement.isPending.value"
       @confirm="remove"
       @cancel="confirmDelete = null"
+    />
+
+    <!-- Asked over the open form (AdminModal paints at 50); Cancel goes back to it with the edit intact. -->
+    <ConfirmDialog
+      :open="confirmClear !== null"
+      :z-index="51"
+      :title="$t('content.promotion.version.clearTitle')"
+      :message="$t('content.promotion.version.clearMessage', { groups: confirmClear?.groups ?? '' })"
+      :confirm-label="$t('content.promotion.version.clearConfirm')"
+      @confirm="saveAndClear"
+      @cancel="confirmClear = null"
     />
   </div>
 </template>
