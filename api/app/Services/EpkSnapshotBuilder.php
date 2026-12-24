@@ -74,11 +74,11 @@ class EpkSnapshotBuilder
             ])->values()->all(),
             'featured_release' => $release ? [
                 'id'           => $release->id,
-                'title'        => $release->title,
+                'title'        => $release->resolvedTitle(),
                 'type'         => $release->type,
                 'release_date' => $release->release_date?->format('Y-m-d'),
                 'cover_image'  => $release->cover_image ? '/storage/' . $release->cover_image : null,
-                'description'  => $release->description,
+                'description'  => $release->resolvedDescription(),
                 'links'        => $release->links->map(fn ($l) => ['platform' => $l->platform, 'url' => $l->url])->values()->all(),
                 'tracks'       => $release->tracks->map(fn ($t) => [
                     'id'         => $t->id,

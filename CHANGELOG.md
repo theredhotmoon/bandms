@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-24 (releases written in one language show on both sites)
+
+### Fixed
+- **A release with a title in one language no longer has a blank name on the other site.** If you filled in only the Polish title, the English pages showed an empty heading on the release's own page, an empty name on the Music page and in the browser tab, and nothing after "Release" where a news post or the press kit named it. Now the title you did write is shown, and the same goes for the description. Fill in the other language whenever you like and it takes over. A press kit you have already published stays as it was; create a new version to pick this up.
+
 ## [Unreleased] — 2026-12-24 (Promotion: a warning before group texts are cleared)
 
 ### Changed

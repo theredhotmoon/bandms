@@ -13,7 +13,7 @@ class ReleaseSummaryResource extends JsonResource
         return [
             'id'           => $this->id,
             'profile_id'   => $this->profile_id,
-            'title'        => $this->title,
+            'title'        => $this->resolvedTitle(),
             // Releases are routed by id; the slug is the default locale's.
             'slug'         => $this->slugIn(Locales::default()),
             'type'         => $this->type,

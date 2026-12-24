@@ -82,7 +82,7 @@ class Clip extends Model
                       'label' => trim(($c->date?->format('Y-m-d') ?? '') . ' — ' . ($c->venue?->name ?? $c->getTranslation('name', Locales::default()) ?? ''), ' —')];
         }
         foreach ($this->releases as $r) {
-            $out[] = ['type' => 'release', 'id' => $r->id, 'label' => $r->title];
+            $out[] = ['type' => 'release', 'id' => $r->id, 'label' => $r->resolvedTitle()];
         }
         foreach ($this->shopItems as $s) {
             $out[] = ['type' => 'shop_item', 'id' => $s->id, 'slug' => $s->slugIn(Locales::default()), 'label' => $s->name];
