@@ -1,196 +1,147 @@
 import { anonymousVisitor } from '../../fixtures/visitor'
-import { test, expect } from '@playwright/test'
+import { test, expect, type Locator, type Page } from '@playwright/test'
 import { failOnPageError } from '../../fixtures/page-errors'
+import { hydrated } from '../../fixtures/releases'
+import { removeGallery, seedGallery, type Gallery, type SeededAlbum } from '../../fixtures/gallery'
 
 /**
- * The Gallery page on the public Astro site.
+ * The Gallery page on the public Astro site, and the lightbox on the album
+ * pages it leads to.
  *
- * Absolute URLs to the `web` container, and every test guards on the data it
- * needs — the page renders what the band actually has.
+ * Seeds its own albums (fixtures/gallery.ts) and asserts on those: the page
+ * also lists the band's. It switches the photos module on when it is off, so
+ * it runs in a chained project of its own — see playwright.config.ts.
  */
 const WEB = process.env.E2E_WEB_URL ?? 'http://localhost:4322'
 
 test.use({ storageState: anonymousVisitor() })
 
-/**
- * Reachable only while the `photos` module is enabled: a disabled module
- * unbuilds its route, so a 404 means "switched off", not "broken".
- */
-async function galleryIsUp(request: import('@playwright/test').APIRequestContext) {
-  try {
-    return (await request.get(`${WEB}/en/photos`, { timeout: 5000 })).ok()
-  } catch {
-    return false
-  }
-}
-
-/**
- * Wait for the island holding `selector` to hydrate.
- *
- * `client:visible` means Astro renders the markup on the server and loads its
- * JavaScript only when the element scrolls into view. Playwright scrolls and
- * clicks in one motion, landing the click on inert markup. Astro removes the
- * `ssr` attribute once the component mounts.
- */
-async function hydrated(page: import('@playwright/test').Page, selector: string) {
-  await page.locator(selector).first().scrollIntoViewIfNeeded()
-  await page.waitForFunction(
-    (sel) => {
-      const island = document.querySelector(sel)?.closest('astro-island')
-      return Boolean(island) && !island!.hasAttribute('ssr')
-    },
-    selector,
-    { timeout: 10_000 },
-  )
-}
-
-test.describe('Gallery page', () => {
+test.describe.serial('Gallery page', () => {
   failOnPageError()
 
-  test.beforeEach(async ({ request, page }) => {
-    test.skip(
-      !(await galleryIsUp(request)),
-      `${WEB}/en/photos unavailable — site down, or the photos module is off`,
-    )
+  let gallery: Gallery
 
+  test.beforeAll(async ({ request }) => {
+    test.setTimeout(120_000) // rebuildAndWait adds its own budget on top
+    gallery = await seedGallery(request)
   })
 
+  test.afterAll(async ({ request }) => {
+    test.setTimeout(60_000)
+    await removeGallery(request)
+  })
+
+  const cardOf = (page: Page, album: SeededAlbum): Locator => page.locator('.gb-card').filter({ hasText: album.title })
+
   test('renders the hero and album cards', async ({ page }) => {
-    await page.goto(`${WEB}/en/photos`)
+    await page.goto(WEB + gallery.path)
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Gallery' })).toBeVisible()
-
-    const cards = page.locator('.gb-card')
-    test.skip((await cards.count()) === 0, 'No published albums on this instance')
-    await expect(cards.first().locator('.gb-title')).not.toBeEmpty()
+    await expect(page.locator('h1.ph-title')).toHaveText(gallery.copy.title)
+    for (const album of [gallery.several, gallery.single]) {
+      await expect(cardOf(page, album)).toBeVisible()
+      await expect(cardOf(page, album).locator('.gb-title')).toHaveText(album.title)
+    }
   })
 
   test('each card shows its photo count', async ({ page }) => {
-    await page.goto(`${WEB}/en/photos`)
+    await page.goto(WEB + gallery.path)
 
-    const counts = page.locator('.gb-count')
-    test.skip((await counts.count()) === 0, 'No published albums on this instance')
+    // "3 photos" and "1 photo", unless the band reworded them.
+    await expect(cardOf(page, gallery.several).locator('.gb-count')).toHaveText(gallery.copy.count(3))
+    await expect(cardOf(page, gallery.single).locator('.gb-count')).toHaveText(gallery.copy.count(1))
 
-    for (let i = 0; i < (await counts.count()); i++) {
-      // "3 photos" — a zero here would mean a card leading to an empty album.
-      await expect(counts.nth(i)).toHaveText(/[1-9]\d*\s+\S+/)
-      // The unit agrees with the number: "1 photo", never "1 photos".
-      const [n, unit] = ((await counts.nth(i).textContent()) ?? '').trim().split(/\s+/)
-      expect(unit, `${n} ${unit}`).toBe(n === '1' ? 'photo' : 'photos')
+    // A zero would mean a card leading to an empty album, the band's included.
+    for (const count of await page.locator('.gb-count').allTextContents()) {
+      expect(count.trim()).toMatch(/^[1-9]\d*\b/)
     }
   })
 
   test('the category filter narrows the grid', async ({ page }) => {
-    await page.goto(`${WEB}/en/photos`)
-
-    const chips = page.locator('.gb-chip')
-    test.skip((await chips.count()) < 2, 'No album tags on this instance')
+    await page.goto(WEB + gallery.path)
     await hydrated(page, '.gb-chip')
 
-    const total = await page.locator('.gb-card').count()
+    const cards = page.locator('.gb-card')
+    const total = await cards.count()
+    const chip = page.locator('.gb-chip').filter({ hasText: gallery.several.tag })
 
-    // The second chip is the first real category; "All" is synthetic and first.
-    await chips.nth(1).click()
-    await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true')
+    await chip.click()
+    await expect(chip).toHaveAttribute('aria-pressed', 'true')
+    await expect(cards).toHaveCount(1)
+    await expect(cardOf(page, gallery.several)).toBeVisible()
 
-    const filtered = await page.locator('.gb-card').count()
-    expect(filtered).toBeGreaterThan(0)
-    expect(filtered).toBeLessThanOrEqual(total)
-
-    // Filter chips are built from tags actually in use, so no category can be
-    // selected into an empty grid.
-    await chips.nth(0).click()
-    await expect(page.locator('.gb-card')).toHaveCount(total)
+    // "All" is synthetic and first.
+    await page.locator('.gb-chip').first().click()
+    await expect(cards).toHaveCount(total)
   })
 
-  /**
-   * Open an album page from the gallery — the first card whose count is at
-   * least `minPhotos`. Albums have their own pages now; the lightbox lives
-   * there. Skips when the instance has no such album.
-   */
-  async function openAlbum(page: import('@playwright/test').Page, minPhotos = 1): Promise<string> {
-    await page.goto(`${WEB}/en/photos`)
-    const cards = page.locator('.gb-card')
-    test.skip((await cards.count()) === 0, 'No published albums on this instance')
-    for (let i = 0; i < (await cards.count()); i++) {
-      const label = (await cards.nth(i).locator('.gb-count').textContent()) ?? ''
-      if (Number.parseInt(label, 10) >= minPhotos) {
-        const title = ((await cards.nth(i).locator('.gb-title').textContent()) ?? '').trim()
-        await cards.nth(i).click()
-        await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
-        await hydrated(page, '.ap-thumb')
-        return title
-      }
-    }
-    test.skip(true, `No album with ${minPhotos}+ photos`)
-    return ''
+  /** Open an album's own page from its gallery card; the lightbox lives there. */
+  async function openAlbum(page: Page, album: SeededAlbum): Promise<void> {
+    await page.goto(WEB + gallery.path)
+    await cardOf(page, album).click()
+    await expect(page.getByRole('heading', { level: 1, name: album.title })).toBeVisible()
+    await hydrated(page, '.ap-thumb')
   }
 
   test('a card opens the album page, whose first photo opens the lightbox', async ({ page }) => {
-    const title = await openAlbum(page)
-
+    await openAlbum(page, gallery.single)
     await page.locator('.ap-thumb').first().click()
 
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible({ timeout: 8000 })
-    await expect(dialog).toHaveAttribute('aria-label', title)
+    await expect(dialog).toHaveAttribute('aria-label', gallery.single.title)
     await expect(dialog.locator('.ap-stage img')).toHaveAttribute('src', /.+/)
-    await expect(dialog.locator('.ap-counter')).toHaveText(/^1 \/ \d+$/)
+    await expect(dialog.locator('.ap-counter')).toHaveText('1 / 1')
+    // Nowhere to step to, so no arrows.
+    await expect(dialog.locator('.ap-nav')).toHaveCount(0)
   })
 
   test('lightbox arrows advance and wrap around', async ({ page }) => {
-    await openAlbum(page, 2)
+    await openAlbum(page, gallery.several)
     await page.locator('.ap-thumb').first().click()
 
     const dialog = page.getByRole('dialog')
     const counter = dialog.locator('.ap-counter')
-    const total = Number.parseInt((await counter.textContent())!.split('/')[1]!.trim(), 10)
+    const next = dialog.getByRole('button', { name: gallery.copy.next })
+    const previous = dialog.getByRole('button', { name: gallery.copy.prev })
+    await expect(counter).toHaveText('1 / 3')
 
-    await expect(counter).toHaveText(`1 / ${total}`)
-
-    await dialog.getByRole('button', { name: 'Next photo' }).click()
-    await expect(counter).toHaveText(`2 / ${total}`)
+    await next.click()
+    await expect(counter).toHaveText('2 / 3')
 
     // Stepping back from the first photo wraps to the last, as the design does.
-    await dialog.getByRole('button', { name: 'Previous photo' }).click()
-    await expect(counter).toHaveText(`1 / ${total}`)
-    await dialog.getByRole('button', { name: 'Previous photo' }).click()
-    await expect(counter).toHaveText(`${total} / ${total}`)
+    await previous.click()
+    await expect(counter).toHaveText('1 / 3')
+    await previous.click()
+    await expect(counter).toHaveText('3 / 3')
+    await next.click()
+    await expect(counter).toHaveText('1 / 3')
   })
 
   test('arrow keys and Escape drive the lightbox', async ({ page }) => {
-    await openAlbum(page)
+    await openAlbum(page, gallery.several)
     await page.locator('.ap-thumb').first().click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible({ timeout: 8000 })
 
-    const total = Number.parseInt(
-      (await dialog.locator('.ap-counter').textContent())!.split('/')[1]!.trim(),
-      10,
-    )
-
-    if (total > 1) {
-      await page.keyboard.press('ArrowRight')
-      await expect(dialog.locator('.ap-counter')).toHaveText(`2 / ${total}`)
-    }
+    await page.keyboard.press('ArrowRight')
+    await expect(dialog.locator('.ap-counter')).toHaveText('2 / 3')
+    await page.keyboard.press('ArrowLeft')
+    await expect(dialog.locator('.ap-counter')).toHaveText('1 / 3')
 
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden({ timeout: 8000 })
   })
 
   test('the press-ready badge only appears where a photo is flagged', async ({ page }) => {
-    await page.goto(`${WEB}/en/photos`)
+    await page.goto(WEB + gallery.path)
 
-    const badges = page.locator('.gb-card .gb-epk')
-    test.skip((await badges.count()) === 0, 'No press-flagged photos on this instance')
-
-    // The flag exists on the API and had never been surfaced publicly before.
-    await expect(badges.first()).toContainText(/press/i)
-    expect(await badges.count()).toBeLessThanOrEqual(await page.locator('.gb-card').count())
+    await expect(cardOf(page, gallery.several).locator('.gb-epk')).toHaveText(gallery.copy.pressReady)
+    await expect(cardOf(page, gallery.single)).toBeVisible()
+    await expect(cardOf(page, gallery.single).locator('.gb-epk')).toHaveCount(0)
   })
 
   test('scrolling is restored after the lightbox closes', async ({ page }) => {
-    await openAlbum(page)
+    await openAlbum(page, gallery.several)
 
     await page.locator('.ap-thumb').first().click()
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 8000 })

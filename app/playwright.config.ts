@@ -49,6 +49,11 @@ const ABOUT_VISIBILITY_SPEC = /about-section-visibility\.spec\.ts/
 const LIST_PER_PAGE_SPEC = /list-per-page\.spec\.ts/
 // Switches modules that the epk-public chain also switches: chained after it.
 const ALBUM_LINKS_SPEC = /album-links\.spec\.ts/
+// Both switch the photos module on for their run, as album-links does, so they
+// chain after it, one by one: in the pool, one would turn the Gallery off
+// under another.
+const ALBUM_GALLERY_SPEC = /public[\\/]album-gallery\.spec\.ts/
+const GALLERY_SPEC = /public[\\/]gallery\.spec\.ts/
 // Both seed a catalogue and switch the releases module on for it
 // (fixtures/releases.ts), so they chain after album-links, one by one.
 const MUSIC_SPEC = /public[\\/]music\.spec\.ts/
@@ -72,7 +77,7 @@ const COMMENTS_SWITCH_SPEC = /comments-switch\.spec\.ts/
 // the `home` module row, rebuilding the public site each time — a shared-row
 // writer, so a single-file project of its own beside the pool (home-marquee).
 const HOME_MARQUEE_SPEC = /home-marquee\.spec\.ts/
-const WELCOME_AFTER = ['post-highlight', 'about-visibility', 'rider-link-public', 'release-detail-public', 'home-marquee']
+const WELCOME_AFTER = ['post-highlight', 'about-visibility', 'rider-link-public', 'release-detail-public', 'gallery-public', 'home-marquee']
 
 export default defineConfig({
   testDir: './e2e/tests',
@@ -157,7 +162,7 @@ export default defineConfig({
         storageState: 'e2e/.auth/admin.json',
       },
       dependencies: ['setup', 'comments-on'],
-      testIgnore: [...EPK_PUBLISHING_SPECS, ...MEMBER_PAGE_READERS, ALBUM_LINKS_SPEC, MUSIC_SPEC, RELEASE_DETAIL_SPEC, ABOUT_VISIBILITY_SPEC, LIST_PER_PAGE_SPEC, POST_HIGHLIGHT_SPEC, WELCOME_ADMIN_SPEC, WELCOME_PUBLIC_SPEC, COMMENTS_SWITCH_SPEC, HOME_MARQUEE_SPEC],
+      testIgnore: [...EPK_PUBLISHING_SPECS, ...MEMBER_PAGE_READERS, ALBUM_LINKS_SPEC, ALBUM_GALLERY_SPEC, GALLERY_SPEC, MUSIC_SPEC, RELEASE_DETAIL_SPEC, ABOUT_VISIBILITY_SPEC, LIST_PER_PAGE_SPEC, POST_HIGHLIGHT_SPEC, WELCOME_ADMIN_SPEC, WELCOME_PUBLIC_SPEC, COMMENTS_SWITCH_SPEC, HOME_MARQUEE_SPEC],
     },
     {
       name: 'home-marquee',
@@ -268,6 +273,18 @@ export default defineConfig({
       testMatch: ALBUM_LINKS_SPEC,
       use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/admin.json' },
       dependencies: ['videos-public'],
+    },
+    {
+      name: 'album-gallery',
+      testMatch: ALBUM_GALLERY_SPEC,
+      use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/admin.json' },
+      dependencies: ['album-links'],
+    },
+    {
+      name: 'gallery-public',
+      testMatch: GALLERY_SPEC,
+      use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/admin.json' },
+      dependencies: ['album-gallery'],
     },
     // To run one of these alone, add `--no-deps` (after one normal run has
     // signed in): each seeds and cleans up for itself, and the chain in front

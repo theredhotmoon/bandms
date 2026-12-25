@@ -1,5 +1,5 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
-import { adminHeaders, moduleSectionSlug, rebuildAndWait } from './admin-api'
+import { adminHeaders, attemptEach, moduleEnabled, moduleSectionSlug, rebuildAndWait } from './admin-api'
 
 /**
  * A small catalogue for the public Music and release pages.
@@ -65,7 +65,7 @@ export async function seedCatalogue(request: APIRequestContext): Promise<Catalog
 
   expect(await sweep(request), 'clearing an interrupted run').toEqual([])
 
-  if (await moduleSectionSlug(request, 'releases', 'en', API) === null) {
+  if (!(await moduleEnabled(request, 'releases', API))) {
     await setModule(request, true)
     switchedOn = true
   }
@@ -116,12 +116,15 @@ export async function seedCatalogue(request: APIRequestContext): Promise<Catalog
 
 /** Deletes the catalogue, restores the module switch and rebuilds, whatever failed before. */
 export async function removeCatalogue(request: APIRequestContext): Promise<void> {
-  const failed = await sweep(request)
-  if (switchedOn) {
-    await setModule(request, false)
-    switchedOn = false
-  }
-  await rebuildAndWait(request, Date.now(), API)
+  const failed = await attemptEach([
+    async () => expect(await sweep(request)).toEqual([]),
+    async () => {
+      if (!switchedOn) return
+      await setModule(request, false)
+      switchedOn = false
+    },
+    () => rebuildAndWait(request, Date.now(), API),
+  ])
   expect(failed, 'catalogue cleanup failed').toEqual([])
 }
 
