@@ -174,6 +174,17 @@ describe('the album side', function () {
         expect($concert->albums()->pluck('albums.id')->all())->toBe([$album->id]);
     });
 
+    it('gives the linked concert\'s description by fallback when it is only in Polish', function () {
+        $album = linkAlbum();
+        $concert = Concert::factory()->create();
+        $concert->replaceTranslations('description', ['pl' => 'Koncert w plenerze'])->save();
+        $album->update(['concert_id' => $concert->id]);
+
+        $this->getJson("/api/albums/{$album->id}?lang=en")
+            ->assertOk()
+            ->assertJsonPath('data.concert.description', 'Koncert w plenerze');
+    });
+
     it('moves the link when the Concert field changes, rather than keeping both', function () {
         $this->actingAsAdmin();
         $album = linkAlbum();

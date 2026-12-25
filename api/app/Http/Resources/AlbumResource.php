@@ -31,7 +31,7 @@ class AlbumResource extends JsonResource
                 ? ['id' => $this->venue->id, 'name' => $this->venue->name]
                 : null),
             'concert'      => $this->whenLoaded('concert', fn () => $this->concert
-                ? ['id' => $this->concert->id, 'date' => $this->concert->date?->format('Y-m-d'), 'description' => $this->concert->description]
+                ? ['id' => $this->concert->id, 'date' => $this->concert->date?->format('Y-m-d'), 'description' => Locales::resolve($this->concert->getTranslations('description'))]
                 : null),
             'tags'         => TagResource::collection($this->whenLoaded('tags')),
             'photos'       => $this->whenLoaded('photos', fn () => $this->photos->map(fn ($p) => [
