@@ -166,6 +166,39 @@ export async function rebuildAndWait(request: APIRequestContext, since: number, 
 }
 
 /**
+ * Whether a website module is switched on, from the admin's own list.
+ *
+ * Throws when it cannot tell. A seed that switches a module on also switches
+ * it back off afterwards, so a failed read taken for "off" would leave a
+ * section the band has on switched off. `moduleSectionSlug`'s null means
+ * either, so it cannot decide this.
+ */
+export async function moduleEnabled(request: APIRequestContext, module: string, apiBase = ''): Promise<boolean> {
+  const res = await request.get(`${apiBase}/api/admin/modules`, { headers: adminHeaders() })
+  if (!res.ok()) throw new Error(`GET /api/admin/modules failed: ${res.status()} ${await res.text()}`)
+  const row = ((await res.json()) as { data: { slug: string; enabled: boolean }[] }).data.find(m => m.slug === module)
+  if (!row) throw new Error(`No website module "${module}"`)
+  return row.enabled
+}
+
+/**
+ * Runs every step in order even when one throws, and returns what failed.
+ * For cleanup: a dropped connection while deleting must not also leave a
+ * module switched on, or the deleted rows on the served site.
+ */
+export async function attemptEach(steps: (() => Promise<unknown>)[]): Promise<string[]> {
+  const failed: string[] = []
+  for (const step of steps) {
+    try {
+      await step()
+    } catch (e) {
+      failed.push(e instanceof Error ? e.message : String(e))
+    }
+  }
+  return failed
+}
+
+/**
  * The public URL segment a module is served under for a locale, or null when
  * the module is switched off (a disabled module unbuilds its routes) or the
  * site config is unreachable. The slug is per locale and band-editable, so a
