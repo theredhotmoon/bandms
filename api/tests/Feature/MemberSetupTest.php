@@ -199,6 +199,34 @@ describe('DELETE /api/band-profile/members/{member}/setups/{setup}', function ()
     });
 });
 
+// ── A member's rigs are their own, on every verb ──────────────────────────────
+
+describe('a setup of another member', function () {
+    beforeEach(function () {
+        $mine        = BandMember::create(['profile_id' => 1, 'first_name' => 'Alice', 'last_name' => 'A', 'can_login' => false]);
+        $this->other = BandMember::create(['profile_id' => 1, 'first_name' => 'Bob',   'last_name' => 'B', 'can_login' => false]);
+        $this->rig   = BandMemberSetup::create(['band_member_id' => $this->other->id, 'name' => 'Bob Rig', 'signal_chain_type' => 'amp_mic']);
+        $this->url   = "/api/band-profile/members/{$this->other->id}/setups/{$this->rig->id}";
+        $this->actingAsMember($mine->id);
+    });
+
+    it('cannot be read by a member', function () {
+        $this->getJson($this->url)->assertForbidden();
+    });
+
+    it('cannot be changed by a member', function () {
+        $this->putJson($this->url, ['name' => 'Hijacked'])->assertForbidden();
+
+        expect($this->rig->fresh()->name)->toBe('Bob Rig');
+    });
+
+    it('cannot be deleted by a member', function () {
+        $this->deleteJson($this->url)->assertForbidden();
+
+        $this->assertDatabaseHas('band_member_setups', ['id' => $this->rig->id]);
+    });
+});
+
 // ── GET /api/band-profile/member-setups (all setups, admin only) ──────────────
 
 describe('GET /api/band-profile/member-setups', function () {

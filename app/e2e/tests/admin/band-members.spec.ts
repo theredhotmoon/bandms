@@ -73,11 +73,8 @@ test.describe.serial('Admin Band Members', () => {
     await memberItem.click()
 
     // Profile form is in the detail pane (not a modal)
-    // Email is required but may not be pre-filled from the list API response
-    const emailInput = page.locator('.tab-content').locator('input[placeholder="member@example.com"]')
-    if (await emailInput.isVisible().catch(() => false)) {
-      await emailInput.fill(EMAIL)
-    }
+    // Required on this screen, and the list sends an admin the address to fill it.
+    await expect(page.locator('.tab-content').locator('input[placeholder="member@example.com"]')).toHaveValue(EMAIL)
 
     // There is no role field any more: the form describes a member by instruments.
     await expect(page.locator('.tab-content').locator('input[placeholder*="Vocalist"]')).toHaveCount(0)

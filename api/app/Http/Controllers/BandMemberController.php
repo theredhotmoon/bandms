@@ -6,6 +6,7 @@ use App\Http\Resources\BandMemberResource;
 use App\Models\Album;
 use App\Models\BandMember;
 use App\Models\BandProfile;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -21,6 +22,14 @@ class BandMemberController extends Controller
         'microphone', 'amp_head', 'amp_combo', 'cabinet', 'di_box', 'keyboard',
         'drum_kit', 'drum_hardware', 'pedal_board', 'wireless_system', 'other',
     ];
+
+    /** Members may only change their own record; admins can change anyone's. */
+    private function authorizeOwnRecord(User $user, BandMember $member): void
+    {
+        if ($user->isMember() && $user->band_member_id !== $member->id) {
+            abort(403);
+        }
+    }
 
     private function profile(): BandProfile
     {
@@ -132,10 +141,7 @@ class BandMemberController extends Controller
         /** @var \App\Models\User $authUser */
         $authUser = $request->user();
 
-        // Members may only edit their own record; admins can edit anyone.
-        if ($authUser->isMember() && $authUser->band_member_id !== $member->id) {
-            abort(403);
-        }
+        $this->authorizeOwnRecord($authUser, $member);
 
         $data = $request->validate([
             'first_name'              => ['sometimes', 'required', 'string', 'max:255'],
@@ -172,10 +178,14 @@ class BandMemberController extends Controller
             'default_gear.*.notes'       => ['nullable', 'string', 'max:2000'],
         ]);
 
-        // `photo` too: the upload is admin-only, and an older admin bundle sent
-        // `photo: null` beside a file the member could never upload.
         if ($authUser->isMember()) {
-            unset($data['can_login'], $data['login_email'], $data['is_current'], $data['sort_order'], $data['joined_at'], $data['quit_at'], $data['photo']);
+            unset($data['can_login'], $data['login_email'], $data['is_current'], $data['sort_order'], $data['joined_at'], $data['quit_at']);
+
+            // A member's picture arrives as a file through uploadPhoto(). Here
+            // they may only remove it: a path typed by hand is not theirs to set.
+            if (($data['photo'] ?? null) !== null) {
+                unset($data['photo']);
+            }
         }
 
         $this->ensureHasPart($request, $member);
@@ -247,6 +257,8 @@ class BandMemberController extends Controller
 
     public function uploadPhoto(Request $request, BandMember $member): BandMemberResource
     {
+        $this->authorizeOwnRecord($request->user(), $member);
+
         $request->validate(['photo' => 'required|image|mimes:jpg,jpeg,png,gif,webp|max:4096']);
 
         // Delete previous locally-stored photo

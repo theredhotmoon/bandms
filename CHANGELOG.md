@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-30 (musicians upload their own photo)
+
+### Added
+- **Musicians with an account can change their own photo on My Profile.** They can upload a new one or remove it, for their own profile only. An admin can still change anyone's under Band Members.
+
+### Fixed
+- **A photo that fails to upload no longer deletes the current one.** On Band Members, choosing a new photo that was then rejected, for example a file over 4 MB, removed the old photo and left the member with none. The old photo now stays until the new one is stored.
+
 ## [Unreleased] — 2026-12-24 (a bio written in one language shows on both sites)
 
 ### Fixed

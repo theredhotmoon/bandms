@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { TEST_PNG } from '../../fixtures/admin-api'
 import { expectToast } from '../../fixtures/test-base'
 
 /**
@@ -41,7 +42,12 @@ const MEMBER_USER = {
   band_member_id: MEMBER_ID,
 }
 
-async function openAsMember(page: Page): Promise<() => string | null> {
+const PHOTO_FILE = { name: 'me.png', mimeType: 'image/png', buffer: TEST_PNG }
+
+async function openAsMember(
+  page: Page,
+  row: Record<string, unknown> = MEMBER_ROW,
+): Promise<() => string | null> {
   let saved: string | null = null
 
   await page.addInitScript((user) => {
@@ -59,7 +65,7 @@ async function openAsMember(page: Page): Promise<() => string | null> {
   // (`refreshUserOnce`); the catch-all's `{data: []}` would replace the member
   // with a user that has no `band_member_id`, and the page reports "not linked".
   await page.route('**/api/user', (route) => route.fulfill({ json: MEMBER_USER }))
-  await page.route('**/api/band-profile/members', (route) => route.fulfill({ json: { data: [MEMBER_ROW] } }))
+  await page.route('**/api/band-profile/members', (route) => route.fulfill({ json: { data: [row] } }))
   await page.route(`**/api/band-profile/members/${MEMBER_ID}`, (route) => {
     saved = route.request().postData() ?? ''
     return route.fulfill({ json: { data: { ...MEMBER_ROW, nickname: 'Rhythm' } } })
@@ -96,25 +102,44 @@ test.describe('My Profile', () => {
     await expect(page.locator('input[type="date"]')).toHaveCount(0)
   })
 
-  // The upload and `POST /instruments` are admin-only, and the old photo control
-  // sent `photo: null` with the file: a save deleted the picture, kept nothing
-  // and still said "Profile updated".
-  test('the member is not offered the actions their role cannot perform', async ({ page }) => {
+  // `POST /instruments` is admin-only, so the quick add could only ever fail.
+  test('the member is not offered the instrument quick add', async ({ page }) => {
     await openAsMember(page)
 
-    await expect(page.locator('input[type="file"]')).toHaveCount(0)
     await expect(page.getByRole('button', { name: /new instrument/i })).toHaveCount(0)
   })
 
-  test('the save never touches the existing photo', async ({ page }) => {
-    const savedBody = await openAsMember(page)
+  test('saving without choosing a file keeps the photo and uploads nothing', async ({ page }) => {
+    const uploads: string[] = []
+    page.on('request', (r) => {
+      if (r.url().endsWith(`/members/${MEMBER_ID}/photo`)) uploads.push(r.url())
+    })
+    const savedBody = await openAsMember(page, { ...MEMBER_ROW, photo: '/storage/members/old.jpg' })
 
     await page.getByRole('button', { name: 'Update member' }).click()
 
     await expectToast(page, 'Profile updated')
-    const body = JSON.parse(savedBody()!)
-    expect(body).not.toHaveProperty('photo')
-    expect(body).not.toHaveProperty('photo_file')
+    expect(JSON.parse(savedBody()!).photo).toBe('/storage/members/old.jpg')
+    expect(uploads).toEqual([])
+  })
+
+  // The PUT goes first, so a `photo: null` there would delete the current
+  // picture before the upload has had a chance to fail.
+  test('a rejected upload reports the error and leaves the current photo alone', async ({ page }) => {
+    const savedBody = await openAsMember(page, { ...MEMBER_ROW, photo: '/storage/members/old.jpg' })
+    await page.route(`**/api/band-profile/members/${MEMBER_ID}/photo`, (route) =>
+      route.fulfill({
+        status: 422,
+        json: { message: 'Too large', errors: { photo: ['The photo is too large.'] } },
+      }),
+    )
+
+    await page.locator('input[type="file"]').setInputFiles(PHOTO_FILE)
+    await page.getByRole('button', { name: 'Update member' }).click()
+
+    await expect(page.getByText('The photo is too large.')).toBeVisible()
+    await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Profile updated' })).toHaveCount(0)
+    expect(JSON.parse(savedBody()!)).not.toHaveProperty('photo')
   })
 
   // This form is the page, so there is nowhere for Cancel to go back to.
