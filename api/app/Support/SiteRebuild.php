@@ -96,6 +96,29 @@ final class SiteRebuild
         return true;
     }
 
+    /**
+     * Whether the site being served is the result of the last rebuild asked
+     * for. `rebuild()` clears the pending areas when the web container takes
+     * the request, which is before the build has run and says nothing about
+     * whether it worked: a failed build leaves the old pages up with nothing
+     * pending. So anything that must not get ahead of the public site (a file
+     * the old pages still show) asks here as well.
+     *
+     * False while a build runs, after one failed, and when the web container
+     * cannot be asked. `idle` is a container that has built nothing since it
+     * started, and it builds the site before it starts serving.
+     */
+    public static function settled(): bool
+    {
+        try {
+            $response = Http::timeout(5)->get('http://web:3001/status');
+        } catch (\Exception $e) {
+            return false;
+        }
+
+        return $response->successful() && in_array($response->json('status'), ['idle', 'done'], true);
+    }
+
     public static function pendingAreas(): array
     {
         return SiteDirtyArea::pending();

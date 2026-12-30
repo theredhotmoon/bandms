@@ -102,19 +102,28 @@ export async function memberRequiredFields(
 ): Promise<{ main_instrument_id: number; instrument_ids: number[] }> {
   // Looked up on every call, never cached: `e2e:purge` deletes the row (it is
   // content, and a content push would ship it), and a cached id outliving it
-  // would 422 every later seed in the worker. Two workers seeding at once can
-  // each create one; the purge removes both, and the lookup takes either.
-  const res = await request.get(`${apiBase}/api/instruments`, { headers: adminHeaders() })
-  if (!res.ok()) throw new Error(`GET /api/instruments failed: ${res.status()} ${await res.text()}`)
-  const list = ((await res.json()) as { data: { id: number; name: string }[] }).data
-  let id = list.find(i => i.name === REQUIRED_INSTRUMENT)?.id
+  // would 422 every later seed in the worker.
+  const find = async (): Promise<number | undefined> => {
+    const res = await request.get(`${apiBase}/api/instruments`, { headers: adminHeaders() })
+    if (!res.ok()) throw new Error(`GET /api/instruments failed: ${res.status()} ${await res.text()}`)
+    const list = ((await res.json()) as { data: { id: number; name: string }[] }).data
+    return list.find(i => i.name === REQUIRED_INSTRUMENT)?.id
+  }
+
+  let id = await find()
   if (id === undefined) {
     const created = await request.post(`${apiBase}/api/instruments`, {
       headers: adminHeaders(),
       data: { name: { en: REQUIRED_INSTRUMENT, pl: REQUIRED_INSTRUMENT } },
     })
-    if (!created.ok()) throw new Error(`POST /api/instruments failed: ${created.status()} ${await created.text()}`)
-    id = ((await created.json()) as { data: { id: number } }).data.id
+    if (created.ok()) {
+      id = ((await created.json()) as { data: { id: number } }).data.id
+    } else if (created.status() === 422) {
+      // The name is unique, and two workers seeding at once both find none:
+      // the one that loses the insert takes the row the other just made.
+      id = await find()
+    }
+    if (id === undefined) throw new Error(`POST /api/instruments failed: ${created.status()} ${await created.text()}`)
   }
   return { main_instrument_id: id, instrument_ids: [id] }
 }

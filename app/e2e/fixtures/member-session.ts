@@ -44,33 +44,52 @@ async function seedBandMember(request: APIRequestContext, name: string): Promise
 export async function createMemberSession(request: APIRequestContext, label: string): Promise<MemberSession> {
   const stamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`
   const firstName = `e2e${label}${stamp}`
-  const memberId = await seedBandMember(request, firstName)
-  const otherId = await seedBandMember(request, `e2eother${label}${stamp}`)
   const email = `e2e-${label}-${stamp}@bandms.test`
+  // What exists so far, user first: the order they have to be deleted in.
+  const seeded: string[] = []
 
-  const userRes = await request.post('/api/users', {
-    headers: adminHeaders(),
-    data: {
-      first_name: 'Self',
-      last_name: 'Edit',
-      email,
-      password: PASSWORD,
-      password_confirmation: PASSWORD,
-      role: 'member',
-      band_member_id: memberId,
-    },
-  })
-  expect(userRes.ok(), `Seeding the user: ${userRes.status()}`).toBe(true)
-  const userId: number = (await userRes.json()).id
+  try {
+    const memberId = await seedBandMember(request, firstName)
+    seeded.push(`${MEMBERS}/${memberId}`)
+    const otherId = await seedBandMember(request, `e2eother${label}${stamp}`)
+    seeded.push(`${MEMBERS}/${otherId}`)
 
-  const login = await request.post('/api/auth/login', { data: { email, password: PASSWORD } })
-  expect(login.ok(), `Signing in: ${login.status()}`).toBe(true)
-  const body = await login.json()
+    const userRes = await request.post('/api/users', {
+      headers: adminHeaders(),
+      data: {
+        first_name: 'Self',
+        last_name: 'Edit',
+        email,
+        password: PASSWORD,
+        password_confirmation: PASSWORD,
+        role: 'member',
+        band_member_id: memberId,
+      },
+    })
+    expect(userRes.ok(), `Seeding the user: ${userRes.status()}`).toBe(true)
+    const userId: number = (await userRes.json()).id
+    seeded.unshift(`/api/users/${userId}`)
 
-  return { firstName, memberId, otherId, userId, token: body.token, user: body.user }
+    // Rate-limited (LOGIN_RATE_LIMIT, 10 a minute): a 429 here is the suite,
+    // or a loop of runs, signing in too often, not this fixture.
+    const login = await request.post('/api/auth/login', { data: { email, password: PASSWORD } })
+    expect(login.ok(), `Signing in: ${login.status()}`).toBe(true)
+    const body = await login.json()
+
+    return { firstName, memberId, otherId, userId, token: body.token, user: body.user }
+  } catch (e) {
+    // `beforeAll` threw, so the spec has no session to hand to
+    // `deleteMemberSession`: what was seeded would stay on the About page.
+    for (const path of seeded) {
+      await request.delete(path, { headers: adminHeaders() }).catch(() => undefined)
+    }
+    throw e
+  }
 }
 
-export async function deleteMemberSession(request: APIRequestContext, session: MemberSession) {
+export async function deleteMemberSession(request: APIRequestContext, session: MemberSession | undefined) {
+  // Nothing to delete: `createMemberSession` failed and cleaned up after itself.
+  if (!session) return
   // One at a time, user first: deleting the member nulls `users.band_member_id`,
   // so run side by side the two deletes contend for the same row.
   for (const path of [`/api/users/${session.userId}`, `${MEMBERS}/${session.memberId}`, `${MEMBERS}/${session.otherId}`]) {

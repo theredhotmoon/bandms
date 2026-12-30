@@ -96,3 +96,30 @@ a swallowed exception from a log INSERT hid an already-aborted transaction.
 - No pruning yet — nothing schedules `model:prune` in this stack.
 
 Spec: `docs/superpowers/specs/2026-10-30-activity-log-design.md`.
+
+## A replaced member photo is deleted a week later, never with the save
+
+`BandMemberController` does not delete the old file when a photo is replaced,
+removed or its member deleted. It calls `MemberPhotoFiles::retire()`, which
+stamps the file's modification time, and `members:prune-photos` (nightly,
+04:30 Warsaw) deletes files under `members/` that no member has shown for
+`GRACE_DAYS` (7).
+
+**Why not at once.** The public site is baked, so its pages keep the old
+`/storage/members/…` address until the next build: a delete with the save is
+a broken portrait for every visitor until someone rebuilds. An admin form
+loaded before the change also sends its old path back on the next save, which
+would put the row on a file already gone. Posters, covers and post images are
+still deleted with the save and have that window.
+
+The prune deletes nothing while `band-members` waits for a rebuild or the last
+rebuild has not finished and worked (`SiteRebuild::settled()`), keeps a
+file a published rider version froze (`snapshot` holds the photo path; nothing
+prints it today), and only touches files directly under `members/`: an admin
+can point `photo` at any path, a gallery picture included.
+
+**The old cleanup never ran.** It compared the stored `/storage/members/x.jpg`
+with `Storage::disk('public')->url('')`, which starts with `APP_URL`.
+`Storage::fake('public')` answers a bare `/storage`, so it matched in tests
+only. `MemberPhotoFilesTest` fakes the disk with a host in its URL for that
+reason. `--dry-run` lists what a run would delete.
