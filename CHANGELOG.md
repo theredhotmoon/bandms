@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-12-30 (old member photos are cleaned up)
+
+### Fixed
+- **Old band member photos are now cleaned up from the server.** Until now every photo ever uploaded for a band member stayed there for good, also after it was replaced or the member was deleted, and could still be opened by its address. A photo is now deleted a week after it was replaced or removed, once the public site has been rebuilt, so the site never shows a missing picture in between. Photos replaced before this change are cleaned up too.
+
 ## [Unreleased] — 2026-12-30 (musicians upload their own photo)
 
 ### Added

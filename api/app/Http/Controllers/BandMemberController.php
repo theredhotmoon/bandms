@@ -7,6 +7,7 @@ use App\Models\Album;
 use App\Models\BandMember;
 use App\Models\BandProfile;
 use App\Models\User;
+use App\Support\MemberPhotoFiles;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -190,6 +191,8 @@ class BandMemberController extends Controller
 
         $this->ensureHasPart($request, $member);
 
+        $oldPhoto = $member->photo;
+
         DB::transaction(function () use ($member, $data, $request) {
             $member->update($data);
 
@@ -211,6 +214,10 @@ class BandMemberController extends Controller
                 $member->instruments()->sync($request->input('instrument_ids') ?? []);
             }
         });
+
+        if ($member->photo !== $oldPhoto) {
+            MemberPhotoFiles::retire($oldPhoto);
+        }
 
         SiteRebuild::markDirty('band-members');
 
@@ -261,17 +268,12 @@ class BandMemberController extends Controller
 
         $request->validate(['photo' => 'required|image|mimes:jpg,jpeg,png,gif,webp|max:4096']);
 
-        // Delete previous locally-stored photo
-        if ($member->photo) {
-            $localPrefix = Storage::disk('public')->url('');
-            if (str_starts_with($member->photo, $localPrefix)) {
-                $storedPath = substr($member->photo, strlen($localPrefix));
-                Storage::disk('public')->delete($storedPath);
-            }
-        }
-
-        $path = $request->file('photo')->store('members', 'public');
+        // The old file is not deleted here: the public site shows it until its
+        // next build. MemberPhotoFiles cleans it up later.
+        $oldPhoto = $member->photo;
+        $path     = $request->file('photo')->store('members', 'public');
         $member->update(['photo' => '/storage/' . $path]);
+        MemberPhotoFiles::retire($oldPhoto);
 
         SiteRebuild::markDirty('band-members');
 
@@ -301,7 +303,9 @@ class BandMemberController extends Controller
 
     public function destroy(BandMember $member): JsonResponse
     {
+        $photo = $member->photo;
         $member->delete();
+        MemberPhotoFiles::retire($photo);
 
         SiteRebuild::markDirty('band-members');
 
