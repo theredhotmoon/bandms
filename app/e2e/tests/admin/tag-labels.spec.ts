@@ -77,7 +77,7 @@ test.describe('Tag labels', () => {
   test('the album edit picker names the tag in the band\'s first language', async ({ page }) => {
     await page.goto('/admin/photos')
     const rows = page.locator('tbody tr')
-    await expect(rows.first().or(page.locator('.empty-state'))).toBeVisible()
+    await expect(rows.first().or(page.getByText('No albums yet.'))).toBeVisible()
     test.skip((await rows.count()) === 0, 'No albums to open — read-only check skipped')
 
     await rows.first().getByRole('button', { name: 'Edit' }).click()

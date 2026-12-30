@@ -12,7 +12,7 @@ import { reportSaveError } from '@/utils/formErrors'
 
 const { t } = useI18n()
 const { user } = useAuth()
-const { query, update } = useBandMembers()
+const { query, update, uploadPhoto } = useBandMembers()
 const { query: instrumentsQuery } = useInstruments()
 
 const myMember = computed(() =>
@@ -26,8 +26,14 @@ async function handleSubmit(payload: BandMemberPayload) {
   if (!myMember.value) return
   errors.value = {}
   saving.value = true
+  const id = myMember.value.id
+  const photoFile = payload.photo_file ?? null
+  const { photo_file: _, ...rest } = payload
   try {
-    await update.mutateAsync({ id: myMember.value.id, payload })
+    await update.mutateAsync({ id, payload: rest })
+    if (photoFile) {
+      await uploadPhoto.mutateAsync({ id, file: photoFile })
+    }
     toast.success(t('band.myProfile.updated'))
   } catch (e) {
     reportSaveError(e, t('common.state.somethingWentWrong'), errors)

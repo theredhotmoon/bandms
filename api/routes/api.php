@@ -318,6 +318,10 @@ Route::middleware('auth:api')->group(function () {
         ->middleware('role:admin,member')
         ->name('api.band-profile.members.update');
 
+    Route::post('/band-profile/members/{member}/photo', [BandMemberController::class, 'uploadPhoto'])
+        ->middleware('role:admin,member')
+        ->name('api.band-profile.members.photo.upload');
+
     Route::get('/band-profile/members/{member}/setups', [BandMemberSetupController::class, 'index'])
         ->middleware('role:admin,member')
         ->name('api.member-setups.index');
@@ -414,7 +418,6 @@ Route::middleware('auth:api')->group(function () {
         Route::put('/band-profile', [BandProfileController::class, 'update'])->name('api.band-profile.update');
         Route::post('/band-profile/sync-facebook-likes', [FacebookSyncController::class, 'syncLikes'])->name('api.band-profile.sync-facebook-likes');
         Route::post('/band-profile/members', [BandMemberController::class, 'store'])->name('api.band-profile.members.store');
-        Route::post('/band-profile/members/{member}/photo', [BandMemberController::class, 'uploadPhoto'])->name('api.band-profile.members.photo.upload');
         Route::delete('/band-profile/members/{member}', [BandMemberController::class, 'destroy'])->name('api.band-profile.members.destroy');
 
         // All setups across all members (for tech rider import panel)

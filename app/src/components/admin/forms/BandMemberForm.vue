@@ -21,9 +21,8 @@ const props = defineProps<{
   /**
    * A member editing their own row. The form shows only what the role can
    * change: `BandMemberController::update` drops `login_email`, `is_current`,
-   * `joined_at` and `quit_at` from a member, and the photo upload and
-   * `POST /instruments` are admin-only. Those fields are not sent either:
-   * `photo: null` beside a file nobody could upload deleted the picture.
+   * `joined_at` and `quit_at` from a member, so they are not sent either, and
+   * `POST /instruments` is admin-only.
    */
   selfEdit?: boolean
 }>()
@@ -147,13 +146,15 @@ function submit() {
     first_name:          form.first_name,
     nickname:            form.nickname || null,
     last_name:           form.last_name,
+    // Left out while a file waits: the view uploads it after this save, and a
+    // null here would delete the current photo before that upload can fail.
+    ...(photoFile.value ? {} : { photo: form.photo || null }),
+    photo_file:          photoFile.value,
     bio:                 form.bio || null,
     public_page:         form.public_page,
     // Withheld from anyone but an admin and the member themselves; see the util.
     ...calendarUrlPatch(props.initial, form.calendar_url),
     ...(props.selfEdit ? {} : {
-      photo:             photoFile.value ? null : (form.photo || null),
-      photo_file:        photoFile.value,
       is_current:        form.is_current,
       joined_at:         form.joined_at || null,
       quit_at:           form.is_current ? null : (form.quit_at || null),
@@ -221,7 +222,7 @@ function submit() {
       <div class="form-col-aside">
 
         <!-- Photo -->
-        <div v-if="!selfEdit">
+        <div>
           <label class="field-label">{{ $t('band.members.form.photo') }}</label>
           <div class="aside-avatar-wrap">
             <img

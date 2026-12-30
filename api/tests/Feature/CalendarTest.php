@@ -53,6 +53,35 @@ describe('GET /api/band-profile/calendar/events', function () {
             ->assertSuccessful()
             ->assertJsonPath('data', []);
     });
+
+    // band-calendar.spec.ts stubs this response, so this is what keeps that
+    // stub honest.
+    it('turns a feed into events the calendar page can read', function () {
+        $this->actingAsAdmin();
+        memberWithFeed(ical('20250110', '20250111', 'Rehearsal'));
+        $member = BandMember::first();
+
+        $this->getJson('/api/band-profile/calendar/events?start=2025-01-01&end=2025-02-01')
+            ->assertSuccessful()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.title', "{$member->first_name}: Rehearsal")
+            ->assertJsonPath('data.0.start', '2025-01-10')
+            ->assertJsonPath('data.0.end', '2025-01-11')
+            ->assertJsonPath('data.0.allDay', true)
+            ->assertJsonPath('data.0.extendedProps.source', 'member')
+            ->assertJsonPath('data.0.extendedProps.memberId', $member->id)
+            ->assertJsonPath('data.0.extendedProps.memberName', "{$member->first_name} {$member->last_name}");
+    });
+
+    it('leaves out the feed of a former member', function () {
+        $this->actingAsAdmin();
+        memberWithFeed(ical('20250110', '20250111'));
+        BandMember::query()->update(['is_current' => false]);
+
+        $this->getJson('/api/band-profile/calendar/events?start=2025-01-01&end=2025-02-01')
+            ->assertSuccessful()
+            ->assertJsonPath('data', []);
+    });
 });
 
 // ── GET /api/band-profile/calendar/availability ───────────────────────────────

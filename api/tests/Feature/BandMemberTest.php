@@ -2,6 +2,8 @@
 
 use App\Models\BandMember;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Passport\Passport;
 
 // ── GET /api/band-profile/members ─────────────────────────────────────────────
@@ -295,7 +297,7 @@ describe('PUT /api/band-profile/members/{member}', function () {
             'sort_order'  => 0,
             'joined_at'   => '2022-02-02',
             'quit_at'     => '2023-03-03',
-            'photo'       => null,
+            'photo'       => 'https://example.com/not-mine.jpg',
         ])->assertSuccessful();
 
         $member->refresh();
@@ -307,6 +309,20 @@ describe('PUT /api/band-profile/members/{member}', function () {
             ->and($member->joined_at->toDateString())->toBe('2020-01-01')
             ->and($member->quit_at->toDateString())->toBe('2021-01-01')
             ->and($member->photo)->toBe('/storage/members/original.jpg');
+    });
+
+    // They can upload one, so they can take it down too.
+    it('lets a member remove their own photo', function () {
+        $member = BandMember::create([
+            'profile_id' => 1, 'first_name' => 'John', 'last_name' => 'Doe',
+            'can_login'  => false, 'photo' => '/storage/members/original.jpg',
+        ]);
+        $this->actingAsMember($member->id);
+
+        $this->putJson("/api/band-profile/members/{$member->id}", ['photo' => null])
+            ->assertSuccessful();
+
+        expect($member->fresh()->photo)->toBeNull();
     });
 
     it('forbids a member from updating another member', function () {
@@ -548,5 +564,73 @@ describe('a member has an instrument', function () {
             ->assertJsonValidationErrors(['instrument_ids']);
 
         expect($member->fresh()->main_instrument_id)->toBe($this->trumpet->id);
+    });
+});
+
+describe('POST /api/band-profile/members/{member}/photo', function () {
+    beforeEach(function () {
+        Storage::fake('public');
+        $this->createProfile();
+        $this->owner = BandMember::create(['profile_id' => 1, 'first_name' => 'Own', 'last_name' => 'Er', 'can_login' => true]);
+        $this->other = BandMember::create(['profile_id' => 1, 'first_name' => 'Oth', 'last_name' => 'Er', 'can_login' => false]);
+    });
+
+    it('lets a member with an account upload their own photo', function () {
+        $this->actingAsMember($this->owner->id);
+
+        $this->postJson("/api/band-profile/members/{$this->owner->id}/photo", ['photo' => UploadedFile::fake()->image('me.jpg', 200, 200)])
+            ->assertOk();
+
+        $stored = $this->owner->fresh()->photo;
+        expect($stored)->toStartWith('/storage/members/');
+        Storage::disk('public')->assertExists(substr($stored, strlen('/storage/')));
+    });
+
+    it("forbids a member from uploading to another member's record", function () {
+        $this->actingAsMember($this->owner->id);
+
+        $this->postJson("/api/band-profile/members/{$this->other->id}/photo", ['photo' => UploadedFile::fake()->image('me.jpg', 200, 200)])
+            ->assertForbidden();
+
+        expect($this->other->fresh()->photo)->toBeNull();
+    });
+
+    it('forbids a member account that is linked to no band member', function () {
+        $this->actingAsMember(null);
+
+        $this->postJson("/api/band-profile/members/{$this->owner->id}/photo", ['photo' => UploadedFile::fake()->image('me.jpg', 200, 200)])
+            ->assertForbidden();
+    });
+
+    it('forbids a publisher, who owns no band member', function () {
+        Passport::actingAs(User::factory()->create(['role' => 'publisher', 'band_member_id' => $this->owner->id]));
+
+        $this->postJson("/api/band-profile/members/{$this->owner->id}/photo", ['photo' => UploadedFile::fake()->image('me.jpg', 200, 200)])
+            ->assertForbidden();
+    });
+
+    it('still lets an admin upload for any member', function () {
+        $this->actingAsAdmin();
+
+        $this->postJson("/api/band-profile/members/{$this->other->id}/photo", ['photo' => UploadedFile::fake()->image('me.jpg', 200, 200)])
+            ->assertOk();
+
+        expect($this->other->fresh()->photo)->toStartWith('/storage/members/');
+    });
+
+    it('rejects an anonymous upload', function () {
+        $this->postJson("/api/band-profile/members/{$this->owner->id}/photo", ['photo' => UploadedFile::fake()->image('me.jpg', 200, 200)])
+            ->assertUnauthorized();
+    });
+
+    it('rejects a file that is not an image and keeps the current photo', function () {
+        $this->owner->update(['photo' => '/storage/members/old.jpg']);
+        $this->actingAsMember($this->owner->id);
+
+        $this->postJson("/api/band-profile/members/{$this->owner->id}/photo", [
+            'photo' => UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf'),
+        ])->assertUnprocessable()->assertJsonValidationErrors('photo');
+
+        expect($this->owner->fresh()->photo)->toBe('/storage/members/old.jpg');
     });
 });
