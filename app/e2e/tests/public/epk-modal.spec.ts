@@ -9,9 +9,9 @@ import { readFileSync } from 'node:fs'
  * container, skipped when it is not up, since it sits outside the Playwright
  * webServer config.
  *
- * Every assertion here is data-dependent by design — the modal lists what the
- * band actually has, so a row is proof the data exists rather than proof of a
- * hardcoded list. Tests guard rather than assume.
+ * The modal lists what the band actually has, so the first block only checks
+ * what holds for any kit, an empty one included, and guards on the card. What
+ * needs a row runs in the second block, which seeds one.
  */
 const WEB = process.env.E2E_WEB_URL ?? 'http://localhost:4322'
 const API = process.env.E2E_API_URL ?? 'http://localhost:8081'
@@ -100,59 +100,6 @@ test.describe('Press kit modal — public contact page', () => {
     await expect(dialog!).toContainText('Press kit (EPK)')
   })
 
-  test('lists at least one asset with a format line', async ({ page }) => {
-    const dialog = await openKit(page)
-    test.skip(dialog === null, 'No press-kit assets on this instance')
-
-    const rows = dialog!.locator('.ek-row')
-    expect(await rows.count()).toBeGreaterThan(0)
-
-    // Every row must carry both a title and a meta line — a row with an empty
-    // meta means a field was read that the API does not actually send.
-    for (let i = 0; i < (await rows.count()); i++) {
-      await expect(rows.nth(i).locator('.ek-title')).not.toBeEmpty()
-      await expect(rows.nth(i).locator('.ek-meta')).not.toBeEmpty()
-    }
-  })
-
-  test('every asset row links somewhere real', async ({ page }) => {
-    const dialog = await openKit(page)
-    test.skip(dialog === null, 'No press-kit assets on this instance')
-
-    const rows = dialog!.locator('.ek-row')
-    for (let i = 0; i < (await rows.count()); i++) {
-      const href = await rows.nth(i).getAttribute('href')
-      expect(href, 'asset row has an href').toBeTruthy()
-      expect(href).not.toBe('')
-    }
-  })
-
-  // A file opens in a new tab; a page on this site navigates in place. The
-  // distinction is what `isFile` exists to carry.
-  test('file assets open in a new tab, pages do not', async ({ page }) => {
-    const dialog = await openKit(page)
-    test.skip(dialog === null, 'No press-kit assets on this instance')
-
-    const rows = dialog!.locator('.ek-row')
-    let sawFile = false
-
-    for (let i = 0; i < (await rows.count()); i++) {
-      const row = rows.nth(i)
-      const href = (await row.getAttribute('href')) ?? ''
-      const target = await row.getAttribute('target')
-
-      if (href.startsWith('/storage/')) {
-        expect(target, `${href} should open in a new tab`).toBe('_blank')
-        expect(await row.getAttribute('rel')).toContain('noopener')
-        sawFile = true
-      } else {
-        expect(target, `${href} should navigate in place`).toBeNull()
-      }
-    }
-
-    test.skip(!sawFile, 'No file-backed assets on this instance')
-  })
-
   test('closes on Escape', async ({ page }) => {
     const dialog = await openKit(page)
     test.skip(dialog === null, 'No press-kit assets on this instance')
@@ -237,5 +184,62 @@ test.describe('Press kit modal — linked tech rider', () => {
     await riderRow.click()
     await expect(page).toHaveURL(new RegExp(`/rider/${token}$`))
     await expect(page.locator('.preview-root')).toBeVisible({ timeout: 15000 })
+  })
+
+  // The three below read whatever rows the kit has. They live here, with the
+  // seeded rider, because a kit can be empty: the card still opens the modal
+  // (the EPK module is on) and it says the kit is being put together, so
+  // "at least one row" is only true once something is in it.
+  test('lists at least one asset with a format line', async ({ page }) => {
+    const dialog = await openKit(page)
+    expect(dialog, 'press kit trigger present once a rider is linked').not.toBeNull()
+
+    const rows = dialog!.locator('.ek-row')
+    await expect(rows.first()).toBeVisible()
+
+    // Every row must carry both a title and a meta line — a row with an empty
+    // meta means a field was read that the API does not actually send.
+    for (let i = 0; i < (await rows.count()); i++) {
+      await expect(rows.nth(i).locator('.ek-title')).not.toBeEmpty()
+      await expect(rows.nth(i).locator('.ek-meta')).not.toBeEmpty()
+    }
+  })
+
+  test('every asset row links somewhere real', async ({ page }) => {
+    const dialog = await openKit(page)
+    expect(dialog, 'press kit trigger present once a rider is linked').not.toBeNull()
+
+    const rows = dialog!.locator('.ek-row')
+    for (let i = 0; i < (await rows.count()); i++) {
+      const href = await rows.nth(i).getAttribute('href')
+      expect(href, 'asset row has an href').toBeTruthy()
+      expect(href).not.toBe('')
+    }
+  })
+
+  // A file opens in a new tab; a page on this site navigates in place. The
+  // distinction is what `isFile` exists to carry.
+  test('file assets open in a new tab, pages do not', async ({ page }) => {
+    const dialog = await openKit(page)
+    expect(dialog, 'press kit trigger present once a rider is linked').not.toBeNull()
+
+    const rows = dialog!.locator('.ek-row')
+    let sawFile = false
+
+    for (let i = 0; i < (await rows.count()); i++) {
+      const row = rows.nth(i)
+      const href = (await row.getAttribute('href')) ?? ''
+      const target = await row.getAttribute('target')
+
+      if (href.startsWith('/storage/')) {
+        expect(target, `${href} should open in a new tab`).toBe('_blank')
+        expect(await row.getAttribute('rel')).toContain('noopener')
+        sawFile = true
+      } else {
+        expect(target, `${href} should navigate in place`).toBeNull()
+      }
+    }
+
+    test.skip(!sawFile, 'No file-backed assets on this instance')
   })
 })
