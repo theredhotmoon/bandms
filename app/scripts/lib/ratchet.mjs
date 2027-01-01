@@ -103,6 +103,7 @@ export const MIGRATED = [
   'views/admin/PitchGeneratorView.vue',
   'views/admin/ClipsAdminView.vue',
   'components/admin/BandLogoManager.vue',
+  'components/admin/HeaderLogoSwitchCard.vue',
   'components/admin/CareerLevelWidget.vue',
   'components/admin/forms/AboutBioVariantSelect.vue',
   'components/admin/EntityRelationsPanel.vue',

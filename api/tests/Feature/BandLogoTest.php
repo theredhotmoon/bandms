@@ -354,14 +354,15 @@ describe('DELETE /api/band-profile/logos/{logo}', function () {
         $this->assertDatabaseMissing('band_logos', ['id' => $default->id]);
     });
 
-    it('deletes the stored file from disk', function () {
+    // logos:prune deletes it later — see BandLogoFilesTest.
+    it('leaves the stored file for the pages that still show it', function () {
         $this->actingAsAdmin();
         Storage::disk('public')->put('logos/test.png', 'fake');
         $logo = BandLogo::factory()->create(['file_path' => 'logos/test.png', 'is_default' => false]);
 
         $this->deleteJson("/api/band-profile/logos/{$logo->id}")->assertNoContent();
 
-        Storage::disk('public')->assertMissing('logos/test.png');
+        Storage::disk('public')->assertExists('logos/test.png');
     });
 
     it('returns 404 for a non-existent logo', function () {

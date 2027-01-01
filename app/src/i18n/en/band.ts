@@ -210,6 +210,14 @@ export default {
     pinWebsite: 'Website logo',
     useDefault: '— Use default —',
     savePins: 'Save pins',
+    header: {
+      title: 'Logo in the website header',
+      label: 'Show the logo in the top-left corner of the website',
+      hint: 'The logo replaces the band name there and links to the home page. It is the one chosen as “Website logo” below, or the default logo. The header is dark, so pick a light version.',
+      noLogo: 'There is no logo to show yet, so the website still shows the band name. Upload one below.',
+      onDone: 'The logo will show in the website header',
+      offDone: 'The website header will show the band name',
+    },
   },
   // Distinct from common.clips, which is the *field* embedded in other forms
   // (AttachedClipsField: "Clips", "Add clip", "Detach clip"). These are the

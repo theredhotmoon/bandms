@@ -2,10 +2,13 @@ import { computed, inject, onBeforeUnmount, provide, ref, watch } from 'vue'
 import type { ComputedRef, InjectionKey, Ref } from 'vue'
 import { cloneState, deepEqual } from '@/utils/deepEqual'
 
-export interface DirtyGuard {
+export interface DirtyGuard<T = unknown> {
   isDirty: ComputedRef<boolean>
-  /** Take the current state as the new baseline (after load, reset or save). */
-  markClean(): void
+  /**
+   * Take the current state as the new baseline (after load, reset or save), or
+   * `state` when the form already holds edits on top of it.
+   */
+  markClean(state?: T): void
 }
 
 /**
@@ -19,13 +22,13 @@ export interface DirtyGuard {
  * handler having to remember `markClean()`. The watch is pre-flush, so it
  * sees the populated state before the modal renders.
  */
-export function useDirtyGuard<T>(getState: () => T, resetOn?: Ref<boolean>): DirtyGuard {
+export function useDirtyGuard<T>(getState: () => T, resetOn?: Ref<boolean>): DirtyGuard<T> {
   const baseline = ref(cloneState(getState())) as Ref<T>
 
   const isDirty = computed(() => !deepEqual(baseline.value, getState()))
 
-  function markClean(): void {
-    baseline.value = cloneState(getState())
+  function markClean(state: T = getState()): void {
+    baseline.value = cloneState(state)
   }
 
   if (resetOn) watch(resetOn, (open) => { if (open) markClean() })

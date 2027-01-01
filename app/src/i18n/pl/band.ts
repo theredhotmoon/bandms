@@ -210,6 +210,14 @@ export default {
     pinWebsite: 'Logotyp strony',
     useDefault: '— Użyj domyślnego —',
     savePins: 'Zapisz przypisania',
+    header: {
+      title: 'Logo w nagłówku strony',
+      label: 'Pokazuj logo w lewym górnym rogu strony',
+      hint: 'Logo zastępuje tam nazwę zespołu i prowadzi do strony głównej. Wyświetla się to wybrane niżej jako „Logotyp strony”, a bez wyboru – domyślne. Nagłówek jest ciemny, więc wybierz jasną wersję.',
+      noLogo: 'Nie ma jeszcze logo do pokazania, więc strona nadal wyświetla nazwę zespołu. Dodaj logo poniżej.',
+      onDone: 'Logo pojawi się w nagłówku strony',
+      offDone: 'W nagłówku strony będzie nazwa zespołu',
+    },
   },
   // Distinct from common.clips, which is the *field* embedded in other forms
   // (AttachedClipsField: "Clips", "Add clip", "Detach clip"). These are the

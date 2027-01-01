@@ -59,6 +59,37 @@ test.describe('Band Profile Admin', () => {
       await expect(nameInput).toHaveValue(original)
     })
 
+    // The save is answered here, slowly, so nothing is written to the dev DB.
+    for (const [what, after] of [['more text', ' sent and more'], ['the edit undone', '']] as const)
+    test(`${what} while a save is running stays, and stays unsaved`, async ({ page }) => {
+      const nameInput = page.locator('input[placeholder="Your band name"]')
+      const saveBtn = page.locator('form button[type="submit"]')
+      await expect(nameInput).not.toHaveValue('')
+      const original = await nameInput.inputValue()
+      const current = await (await page.request.get('/api/band-profile')).json()
+
+      let release = () => {}
+      const held = new Promise<void>((resolve) => { release = resolve })
+      // The refetch after the save too, which carries ?lang=.
+      await page.route(/\/api\/band-profile(\?|$)/, async (route) => {
+        if (route.request().method() === 'PUT') {
+          await held
+          current.data.name = route.request().postDataJSON().name
+        }
+        await route.fulfill({ json: current })
+      })
+
+      await nameInput.fill(`${original} sent`)
+      await saveBtn.click()
+      await expect(page.getByRole('button', { name: /Saving/ })).toBeVisible()
+      await nameInput.fill(`${original}${after}`)
+      release()
+
+      await expect(page.locator('[data-sonner-toast]').last()).toContainText('Profile saved')
+      await expect(nameInput).toHaveValue(`${original}${after}`)
+      await expect(saveBtn).toBeEnabled()
+    })
+
     // 3. Clear name, save → validation error
     test('clear band name and save shows validation error', async ({ page }) => {
       const nameInput = page.locator('input[placeholder="Your band name"]')

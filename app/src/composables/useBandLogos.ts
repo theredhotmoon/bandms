@@ -37,7 +37,11 @@ export function useBandLogos() {
   const update = useMutation({
     mutationFn: ({ id, payload }: { id: number; payload: BandLogoPayload }) =>
       updateBandLogo(token.value!, id, payload),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: qk }),
+    // The profile lists the non-deprecated logos, so it goes stale too.
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: qk })
+      queryClient.invalidateQueries({ queryKey: profileQk })
+    },
   })
 
   const setDefault = useMutation({
@@ -50,7 +54,10 @@ export function useBandLogos() {
 
   const remove = useMutation({
     mutationFn: (id: number) => deleteBandLogo(token.value!, id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: qk }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: qk })
+      queryClient.invalidateQueries({ queryKey: profileQk })
+    },
   })
 
   return { list, upload, update, setDefault, remove }

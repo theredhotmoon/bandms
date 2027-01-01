@@ -25,6 +25,11 @@ export interface BandProfile {
   stat_youtube_subscribers: number | null
   stat_facebook_followers: number | null
   logo_url: string | null
+  website_logo_id: number | null
+  /** The header shows the logo instead of the name — see lib/headerLogo.ts. */
+  show_header_logo: boolean
+  /** Every logo but the deprecated ones. */
+  logos?: { id: number; url: string; width: number | null; height: number | null }[]
   tech_rider_url: string | null
   career_level: 1 | 2 | 3 | 4
   members?: BandMember[]

@@ -59,6 +59,34 @@ describe('PUT /api/band-profile', function () {
         expect(BandProfile::findOrFail(1)->name)->toBe('Skanking Storks');
     });
 
+    it('keeps the header logo off until it is switched on, and off again', function () {
+        $this->getJson('/api/band-profile')->assertJsonPath('data.show_header_logo', false);
+
+        $this->actingAsAdmin();
+        foreach ([true, false] as $on) {
+            $this->putJson('/api/band-profile', ['show_header_logo' => $on])
+                ->assertSuccessful()
+                ->assertJsonPath('data.show_header_logo', $on);
+            $this->getJson('/api/band-profile')->assertJsonPath('data.show_header_logo', $on);
+        }
+    });
+
+    it('leaves the header logo switch alone when other fields are saved', function () {
+        $this->actingAsAdmin();
+        $this->putJson('/api/band-profile', ['show_header_logo' => true])->assertSuccessful();
+
+        $this->putJson('/api/band-profile', ['name' => 'Skanking Storks'])
+            ->assertJsonPath('data.show_header_logo', true);
+    });
+
+    it('rejects a header logo switch that is not a boolean', function (mixed $value) {
+        $this->actingAsAdmin();
+
+        $this->putJson('/api/band-profile', ['show_header_logo' => $value])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['show_header_logo']);
+    })->with([null, 'maybe']);
+
     it('validates name max length is 255', function () {
         $this->actingAsAdmin();
 

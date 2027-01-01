@@ -83,6 +83,8 @@ class BandProfileController extends Controller
             'epk_logo_id'              => ['nullable', 'integer', 'exists:band_logos,id'],
             'tech_rider_logo_id'       => ['nullable', 'integer', 'exists:band_logos,id'],
             'website_logo_id'          => ['nullable', 'integer', 'exists:band_logos,id'],
+            // The public header shows the logo instead of the band's name.
+            'show_header_logo'         => ['sometimes', 'required', 'boolean'],
         ]);
 
         $profile = $this->profile();

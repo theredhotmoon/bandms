@@ -192,10 +192,11 @@ const pins = reactive({
 
 watch(
   () => [props.epkLogoId, props.techRiderLogoId, props.websiteLogoId] as const,
-  ([epk, rider, web]) => {
-    pins.epk_logo_id        = epk
-    pins.tech_rider_logo_id = rider
-    pins.website_logo_id    = web
+  // Only the pin that changed: a refetch must not undo a choice not saved yet.
+  ([epk, rider, web], [oldEpk, oldRider, oldWeb]) => {
+    if (epk !== oldEpk) pins.epk_logo_id = epk
+    if (rider !== oldRider) pins.tech_rider_logo_id = rider
+    if (web !== oldWeb) pins.website_logo_id = web
   },
 )
 

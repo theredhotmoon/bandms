@@ -35,6 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('assistant:digest')->weeklyOn(1, '08:00')->timezone('Europe/Warsaw')->withoutOverlapping();
         $schedule->command('geoip:update')->weeklyOn(3, '04:00')->timezone('Europe/Warsaw')->withoutOverlapping();
         $schedule->command('members:prune-photos')->dailyAt('04:30')->timezone('Europe/Warsaw')->withoutOverlapping();
+        $schedule->command('logos:prune')->dailyAt('04:35')->timezone('Europe/Warsaw')->withoutOverlapping();
     })
     ->withMiddleware(function (Middleware $middleware) {
         // Every request arrives through Caddy on a private Docker network, and
