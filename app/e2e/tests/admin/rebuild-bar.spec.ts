@@ -21,6 +21,21 @@ const QUESTION_PL = `${QUESTION_EN}-pl`
  * this test starts. Assertions compare against a captured baseline rather
  * than an absolute count for that reason.
  */
+type PendingArea = { area: string; changedAt: string }
+
+const STATUS = '/api/admin/site/rebuild/status'
+
+/**
+ * The pending list as the API has it now, or null when it could not be read
+ * (a poll tries again). Asked outside the page, with the page's token, so the
+ * bar's own status requests stay the only ones the page sees.
+ */
+async function pendingAreas(page: import('@playwright/test').Page): Promise<PendingArea[] | null> {
+  const token = await page.evaluate(() => localStorage.getItem('auth_token'))
+  const res = await page.request.get(STATUS, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } })
+  return res.ok() ? (await res.json()).pendingAreas : null
+}
+
 test.describe('Rebuild Bar', () => {
   test.describe.configure({ mode: 'serial' })
 
@@ -68,8 +83,43 @@ test.describe('Rebuild Bar', () => {
     // 0 without another reload. That needs the dev `web` container up and on
     // the queueing webhook: a down one, or an image old enough to answer 409,
     // makes this a 503 and the badge stays — not a bug in the bar.
-    await page.getByRole('button', { name: /Rebuild Public Site/ }).click()
-    await expect(pendingCount).toHaveText('0', { timeout: 8000 })
+    //
+    // Not "reaches 0": the other worker keeps saving. A rebuild clears what
+    // was pending when it was asked for, and a save landing after that stays
+    // pending for the next one (SiteRebuild::rebuild), so with posts.spec.ts
+    // running beside this the badge went 12 -> 1 and sat there. What the
+    // rebuild owes is that nothing pending before the click is still pending
+    // unchanged, and what the bar owes is that it shows what it was last told.
+    //
+    // `before` is read here and not asserted on: another worker's rebuild may
+    // already have cleared `faqs`, and the popover above has shown it pending.
+    const before = (await pendingAreas(page)) ?? []
+
+    // What the bar is told from the click on. It asks again once the rebuild
+    // is accepted, and after that only every few seconds, so the badge is
+    // held against the bar's last answer, not against the API this instant.
+    let told: number | null = null
+    page.on('response', async (res) => {
+      if (!res.url().endsWith(STATUS) || !res.ok()) return
+      const body = await res.json().catch(() => null)
+      if (body) told = body.pendingAreas.length
+    })
+
+    const [asked] = await Promise.all([
+      page.waitForResponse(res => res.url().endsWith('/api/admin/site/rebuild') && res.request().method() === 'POST'),
+      page.getByRole('button', { name: /Rebuild Public Site/ }).click(),
+    ])
+    expect(asked.status(), 'the web container took the rebuild').toBeLessThan(300)
+
+    await expect
+      .poll(async () => {
+        const now = await pendingAreas(page)
+        if (now === null || told === null) return 'not read yet'
+        const left = now.filter(a => before.some(b => b.area === a.area && b.changedAt === a.changedAt))
+        const shown = Number((await pendingCount.textContent())?.trim() || '0')
+        return { left: left.map(a => a.area), badgeShowsWhatTheBarWasTold: shown === told }
+      }, { timeout: 8000 })
+      .toEqual({ left: [], badgeShowsWhatTheBarWasTold: true })
 
     // Clean up the probe FAQ so it does not linger on the shared dev database
     // into the next real rebuild.
