@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2027-01-01 (the band's logo in the website header)
+
+### Added
+- **The website can show your logo in the top-left corner.** A new switch under *Band Profile → Logo* puts the logo there in place of the band's name; switch it off and the name is back. It uses the logo chosen as *Website logo*, or the default one. The header is dark, so a light version of the logo works best. The switch starts off, so nothing changes until you turn it on, and as with other changes the public site has to be rebuilt to show it.
+
+### Fixed
+- **Saving something on the Logo tab no longer drops unsaved edits on the other Band Profile tabs.** Uploading a logo or saving the logo settings used to reload the whole form, so a bio you had not saved yet was lost.
+- **Deleting a logo no longer leaves a broken picture on the website.** The file was removed at once, while the public pages still showed it until the next rebuild. It is now cleaned up a week after you delete the logo, once the site has been rebuilt.
+
 ## [Unreleased] — 2026-12-30 (old member photos are cleaned up)
 
 ### Fixed

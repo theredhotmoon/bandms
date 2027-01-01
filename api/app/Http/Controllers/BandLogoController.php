@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use App\Support\BandLogoFiles;
 use App\Support\SiteRebuild;
 
 class BandLogoController extends Controller
@@ -146,8 +147,9 @@ class BandLogoController extends Controller
             abort_if($hasOther, 422, 'Set another logo as the default before deleting this one.');
         }
 
-        Storage::disk('public')->delete($logo->file_path);
         $logo->delete();
+        // Not deleted now: the baked site shows the file until its next build.
+        BandLogoFiles::retire($logo->file_path);
 
         SiteRebuild::markDirty('band-profile');
 

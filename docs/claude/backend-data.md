@@ -123,3 +123,7 @@ with `Storage::disk('public')->url('')`, which starts with `APP_URL`.
 `Storage::fake('public')` answers a bare `/storage`, so it matched in tests
 only. `MemberPhotoFilesTest` fakes the disk with a host in its URL for that
 reason. `--dry-run` lists what a run would delete.
+
+**Band logos work the same way** (`BandLogoFiles`, `logos:prune`, 04:35): the
+public header can carry a logo on every page. It waits on the `band-profile`
+area, and keeps a logo any rider version froze, because the rider prints it.

@@ -77,7 +77,10 @@ const COMMENTS_SWITCH_SPEC = /comments-switch\.spec\.ts/
 // the `home` module row, rebuilding the public site each time — a shared-row
 // writer, so a single-file project of its own beside the pool (home-marquee).
 const HOME_MARQUEE_SPEC = /home-marquee\.spec\.ts/
-const WELCOME_AFTER = ['post-highlight', 'about-visibility', 'rider-link-public', 'release-detail-public', 'gallery-public', 'home-marquee']
+// Switches the public header's logo on and off and pins a logo on the shared
+// band_profiles row, rebuilding each time: a single-file project (header-logo).
+const HEADER_LOGO_SPEC = /header-logo\.spec\.ts/
+const WELCOME_AFTER = ['post-highlight', 'about-visibility', 'rider-link-public', 'release-detail-public', 'gallery-public', 'home-marquee', 'header-logo']
 
 export default defineConfig({
   testDir: './e2e/tests',
@@ -162,11 +165,17 @@ export default defineConfig({
         storageState: 'e2e/.auth/admin.json',
       },
       dependencies: ['setup', 'comments-on'],
-      testIgnore: [...EPK_PUBLISHING_SPECS, ...MEMBER_PAGE_READERS, ALBUM_LINKS_SPEC, ALBUM_GALLERY_SPEC, GALLERY_SPEC, MUSIC_SPEC, RELEASE_DETAIL_SPEC, ABOUT_VISIBILITY_SPEC, LIST_PER_PAGE_SPEC, POST_HIGHLIGHT_SPEC, WELCOME_ADMIN_SPEC, WELCOME_PUBLIC_SPEC, COMMENTS_SWITCH_SPEC, HOME_MARQUEE_SPEC],
+      testIgnore: [...EPK_PUBLISHING_SPECS, ...MEMBER_PAGE_READERS, ALBUM_LINKS_SPEC, ALBUM_GALLERY_SPEC, GALLERY_SPEC, MUSIC_SPEC, RELEASE_DETAIL_SPEC, ABOUT_VISIBILITY_SPEC, LIST_PER_PAGE_SPEC, POST_HIGHLIGHT_SPEC, WELCOME_ADMIN_SPEC, WELCOME_PUBLIC_SPEC, COMMENTS_SWITCH_SPEC, HOME_MARQUEE_SPEC, HEADER_LOGO_SPEC],
     },
     {
       name: 'home-marquee',
       testMatch: HOME_MARQUEE_SPEC,
+      use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/admin.json' },
+      dependencies: ['setup'],
+    },
+    {
+      name: 'header-logo',
+      testMatch: HEADER_LOGO_SPEC,
       use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/admin.json' },
       dependencies: ['setup'],
     },

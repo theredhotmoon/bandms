@@ -16,12 +16,15 @@ import { useEpkVersionHistory } from '@/composables/useEpkVersionHistory'
 import EpkVersionHistory from '@/components/admin/EpkVersionHistory.vue'
 import { useSocialLinks } from '@/composables/useSocialLinks'
 import type { SocialLinkPayload } from '@bandms/rider-core'
-import type { BioVariant } from '@/types/bandProfile'
+import type { BandProfile, BioVariant } from '@/types/bandProfile'
 import BandLogoManager from '@/components/admin/BandLogoManager.vue'
+import HeaderLogoSwitchCard from '@/components/admin/HeaderLogoSwitchCard.vue'
 import { useDirtyGuard } from '@/composables/useDirtyGuard'
 import { useContentLocales } from '@/composables/useContentLocales'
 import { LOCALES, bagFrom, compactBag, emptyBag, shortLabel, type Lang } from '@/locales'
 import { reportSaveError } from '@/utils/formErrors'
+import { cloneState } from '@/utils/deepEqual'
+import { mergeForm } from '@/utils/mergeForm'
 
 const { t } = useI18n()
 
@@ -112,38 +115,62 @@ const contextPins = reactive({
   website_logo_id: null as number | null,
 })
 
+type ProfileForm = typeof form
+
+function toForm(val: BandProfile): ProfileForm {
+  return {
+    name: val.name       ?? '',
+    bio_short: bagFrom(val.translations?.bio_short,  val.bio_short),
+    bio_medium: bagFrom(val.translations?.bio_medium, val.bio_medium),
+    bio_long: bagFrom(val.translations?.bio_long,   val.bio_long),
+    bio_full: bagFrom(val.translations?.bio_full,   val.bio_full),
+    about_bio_variant: val.about_bio_variant  ?? 'medium',
+    formation_year: val.formation_year     ?? '',
+    hometown: val.hometown           ?? '',
+    genres: val.genres             ?? '',
+    comparable_artists: val.comparable_artists ?? '',
+    booking_email: val.booking_email        ?? '',
+    press_email: val.press_email          ?? '',
+    contact_email: val.contact_email        ?? '',
+    tech_contact_phone: val.tech_contact_phone   ?? '',
+    tech_contact_email: val.tech_contact_email   ?? '',
+    tech_rider_notes: val.tech_rider_notes     ?? '',
+    stat_spotify_monthly: val.stat_spotify_monthly     ?? '',
+    stat_instagram_followers: val.stat_instagram_followers ?? '',
+    stat_tiktok_followers: val.stat_tiktok_followers    ?? '',
+    stat_youtube_subscribers: val.stat_youtube_subscribers ?? '',
+    stat_facebook_followers: val.stat_facebook_followers  ?? '',
+    epk_release_id: val.epk_release_id ?? null,
+    epk_tech_rider_id: val.epk_tech_rider_id ?? null,
+    career_level: (val.career_level ?? 1) as 1 | 2 | 3 | 4,
+  }
+}
+
+let loaded: ProfileForm = cloneState(form)
+
+/**
+ * Puts a fetched or just-saved profile into the form. The Logo tab saves on
+ * its own and refetches the profile, so edits still unsaved on another tab
+ * must survive this. `base` is what the edits are measured against: the last
+ * loaded profile, or after a save, what was sent.
+ */
+function applyProfile(val: BandProfile, base: ProfileForm = loaded) {
+  const incoming = toForm(val)
+  Object.assign(form, cloneState(mergeForm<ProfileForm>(form, base, incoming)))
+  loaded = incoming
+  markClean(incoming)
+}
+
 watch(
   () => query.data.value,
   (val) => {
     if (!val) return
-    form.name          = val.name       ?? ''
-    form.bio_short     = bagFrom(val.translations?.bio_short,  val.bio_short)
-    form.bio_medium    = bagFrom(val.translations?.bio_medium, val.bio_medium)
-    form.bio_long      = bagFrom(val.translations?.bio_long,   val.bio_long)
-    form.bio_full      = bagFrom(val.translations?.bio_full,   val.bio_full)
-    form.about_bio_variant  = val.about_bio_variant  ?? 'medium'
-    form.formation_year     = val.formation_year     ?? ''
-    form.hometown           = val.hometown           ?? ''
-    form.genres             = val.genres             ?? ''
-    form.comparable_artists = val.comparable_artists ?? ''
-    form.booking_email        = val.booking_email        ?? ''
-    form.press_email          = val.press_email          ?? ''
-    form.contact_email        = val.contact_email        ?? ''
-    form.tech_contact_phone   = val.tech_contact_phone   ?? ''
-    form.tech_contact_email   = val.tech_contact_email   ?? ''
-    form.tech_rider_notes     = val.tech_rider_notes     ?? ''
-    form.stat_spotify_monthly     = val.stat_spotify_monthly     ?? ''
-    form.stat_instagram_followers = val.stat_instagram_followers ?? ''
-    form.stat_tiktok_followers    = val.stat_tiktok_followers    ?? ''
-    form.stat_youtube_subscribers = val.stat_youtube_subscribers ?? ''
-    form.stat_facebook_followers  = val.stat_facebook_followers  ?? ''
-    form.epk_release_id = val.epk_release_id ?? null
-    form.epk_tech_rider_id = val.epk_tech_rider_id ?? null
-    form.career_level   = (val.career_level ?? 1) as 1 | 2 | 3 | 4
     contextPins.epk_logo_id        = val.epk_logo_id        ?? null
     contextPins.tech_rider_logo_id = val.tech_rider_logo_id ?? null
     contextPins.website_logo_id    = val.website_logo_id    ?? null
-    markClean()
+    // A save applies its own answer, against what it sent. Measured against the
+    // old profile, an edit undone meanwhile would pass for an untouched field.
+    if (!saving.value) applyProfile(val)
   },
   { immediate: true },
 )
@@ -164,8 +191,9 @@ function numOrNull(v: string | number): number | null {
 async function saveProfile() {
   fieldErrors.value = {}
   saving.value = true
+  const sent = cloneState(form)
   try {
-    await update.mutateAsync({
+    const stored = await update.mutateAsync({
       name:       form.name || undefined,
       // compactBag sends a cleared locale as null. The old `|| undefined`
       // omitted it, and the API's setTranslations() merges, so clearing one
@@ -195,11 +223,14 @@ async function saveProfile() {
       career_level:   form.career_level,
     })
     saved.value = true
-    markClean()
+    // Measured against what was sent: text typed meanwhile stays, and unsaved.
+    applyProfile(stored, sent)
     setTimeout(() => { saved.value = false }, 2000)
     toast.success(t('band.profile.saved'))
   } catch (e) {
     reportSaveError(e, t('band.profile.saveFailed'), fieldErrors)
+    // Whatever was fetched during the save was held back above.
+    if (query.data.value) applyProfile(query.data.value)
   } finally {
     saving.value = false
   }
@@ -601,6 +632,7 @@ async function saveSocialLinks() {
         </form>
 
         <template v-if="section === 'logo'">
+          <HeaderLogoSwitchCard />
           <BandLogoManager
             :epk-logo-id="contextPins.epk_logo_id"
             :tech-rider-logo-id="contextPins.tech_rider_logo_id"
