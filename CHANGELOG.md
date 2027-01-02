@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2027-01-02 (logo and name together in the website header)
+
+### Added
+- **The website header can show the logo, the band name or both.** *Band Profile → Logo* now has a separate switch for each. The name is switched on, so if you already show the logo, the name appears beside it after the next rebuild; switch it off to keep the logo alone. On screens where the full menu barely fits, the logo stands without the name.
+- **The Logo tab now shows which logo is in the header, and why.** A logo chosen as *Website logo* comes before the default one, so making another logo the default did not change the header, and nothing said so.
+
 ## [Unreleased] — 2027-01-01 (the band's logo in the website header)
 
 ### Added

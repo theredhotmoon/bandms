@@ -59,33 +59,39 @@ describe('PUT /api/band-profile', function () {
         expect(BandProfile::findOrFail(1)->name)->toBe('Skanking Storks');
     });
 
-    it('keeps the header logo off until it is switched on, and off again', function () {
-        $this->getJson('/api/band-profile')->assertJsonPath('data.show_header_logo', false);
-
-        $this->actingAsAdmin();
-        foreach ([true, false] as $on) {
-            $this->putJson('/api/band-profile', ['show_header_logo' => $on])
-                ->assertSuccessful()
-                ->assertJsonPath('data.show_header_logo', $on);
-            $this->getJson('/api/band-profile')->assertJsonPath('data.show_header_logo', $on);
-        }
+    it('has the header logo off and the name on until they are switched', function () {
+        $this->getJson('/api/band-profile')
+            ->assertJsonPath('data.show_header_logo', false)
+            ->assertJsonPath('data.show_header_name', true);
     });
 
-    it('leaves the header logo switch alone when other fields are saved', function () {
+    it('switches the header logo and name on and off', function (string $field) {
         $this->actingAsAdmin();
-        $this->putJson('/api/band-profile', ['show_header_logo' => true])->assertSuccessful();
+
+        foreach ([false, true, false] as $on) {
+            $this->putJson('/api/band-profile', [$field => $on])
+                ->assertSuccessful()
+                ->assertJsonPath("data.{$field}", $on);
+            $this->getJson('/api/band-profile')->assertJsonPath("data.{$field}", $on);
+        }
+    })->with(['show_header_logo', 'show_header_name']);
+
+    it('leaves the header switches alone when other fields are saved', function () {
+        $this->actingAsAdmin();
+        $this->putJson('/api/band-profile', ['show_header_logo' => true, 'show_header_name' => false])->assertSuccessful();
 
         $this->putJson('/api/band-profile', ['name' => 'Skanking Storks'])
-            ->assertJsonPath('data.show_header_logo', true);
+            ->assertJsonPath('data.show_header_logo', true)
+            ->assertJsonPath('data.show_header_name', false);
     });
 
-    it('rejects a header logo switch that is not a boolean', function (mixed $value) {
+    it('rejects a header switch that is not a boolean', function (string $field, mixed $value) {
         $this->actingAsAdmin();
 
-        $this->putJson('/api/band-profile', ['show_header_logo' => $value])
+        $this->putJson('/api/band-profile', [$field => $value])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['show_header_logo']);
-    })->with([null, 'maybe']);
+            ->assertJsonValidationErrors([$field]);
+    })->with(['show_header_logo', 'show_header_name'])->with([null, 'maybe']);
 
     it('validates name max length is 255', function () {
         $this->actingAsAdmin();
