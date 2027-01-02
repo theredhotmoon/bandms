@@ -62,7 +62,8 @@ export interface BandProfile {
   epk_logo_id: number | null
   tech_rider_logo_id: number | null
   website_logo_id: number | null
-  show_header_logo: boolean            // public header: logo instead of the name
+  show_header_logo: boolean            // public header: the logo…
+  show_header_name: boolean            // …and the band's name
   logos?: BandLogo[]                   // non-deprecated logos (public API)
   career_level: 1 | 2 | 3 | 4
   members?: BandMember[]
@@ -137,6 +138,7 @@ export interface BandProfilePayload {
   tech_rider_logo_id?: number | null
   website_logo_id?: number | null
   show_header_logo?: boolean
+  show_header_name?: boolean
   career_level?: 1 | 2 | 3 | 4
 }
 

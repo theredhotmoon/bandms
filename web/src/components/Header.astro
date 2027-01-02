@@ -3,7 +3,7 @@ import type { Locale } from '@/types/shared'
 import { getSiteConfig, getBandProfile } from '@/lib/cms'
 import { merchCopy, siteCopy } from '@/lib/copy'
 import { getSlugMap } from '@/lib/slugs'
-import { headerLogo } from '@/lib/headerLogo'
+import { headerLogo, showsHeaderName } from '@/lib/headerLogo'
 import MobileNav from './MobileNav.vue'
 import CartIcon from './CartIcon.vue'
 
@@ -26,8 +26,10 @@ const [siteConfig, slugMap, profile] = await Promise.all([
 // hostname — language-neutral, and honest about what went wrong.
 const site = siteCopy(siteConfig, lang)
 const brand = profile?.name?.trim() || (Astro.site ? new URL(Astro.site).hostname : '')
-// The logo's alt text is the brand, so the home link reads the same either way.
+// The link is named after the band once: by the name when it is there, by the
+// logo's alt text when it is not.
 const logo = headerLogo(profile)
+const withName = showsHeaderName(profile, logo)
 const cartLabel = merchCopy(siteConfig, lang).cartOpen
 // The cart is the shop's, so it follows the merch module like the nav link
 // does — `!== false`, failing open with the rest of the module map.
@@ -54,10 +56,9 @@ const current = Astro.url.pathname
 
 <header class="ss-header" data-shop={shopEnabled ? 'on' : 'off'}>
   <div class="ss-header-inner">
-    <a href={`/${lang}`} class="ss-logo">
-      {logo
-        ? <img src={logo.url} alt={brand} width={logo.width ?? undefined} height={logo.height ?? undefined} class="ss-logo-img" />
-        : brand}
+    <a href={`/${lang}`} class:list={['ss-logo', logo && withName && 'ss-logo--both']}>
+      {logo && <img src={logo.url} alt={withName ? '' : brand} width={logo.width ?? undefined} height={logo.height ?? undefined} class="ss-logo-img" />}
+      {withName && <span class="ss-logo-name">{brand}</span>}
     </a>
 
     <nav class="ss-desktop-nav" aria-label={site.navLabel}>
@@ -93,6 +94,9 @@ const current = Astro.url.pathname
   }
 
   .ss-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     font-family: var(--font-display);
     font-size: 22px;
     font-weight: var(--display-weight);
@@ -117,11 +121,32 @@ const current = Astro.url.pathname
     object-fit: contain;
     object-position: left center;
   }
+  /* Beside a logo the name gives way when room runs out, so neither the menu
+     nor the phone's menu button is pushed off the page. The padding keeps the
+     clipping clear of letters taller than the line. */
+  .ss-logo--both { flex-shrink: 1; min-width: 0; }
+  .ss-logo--both .ss-logo-img { max-width: 100px; flex-shrink: 0; }
+  .ss-logo--both .ss-logo-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-block: 6px;
+    margin-block: -6px;
+  }
 
   /* The narrowest widths with the full menu: a wide logo would push it off the
      page. Past 1100px too, where the gutter below widens and takes the room back. */
-  @media (min-width: 1024px) and (max-width: 1240px) {
+  @media (min-width: 1024px) and (max-width: 1260px) {
     .ss-logo-img { max-width: 100px; }
+    /* Beside a logo the name is hidden from sight only: it still names the link. */
+    .ss-logo--both .ss-logo-name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
   }
 
   .ss-desktop-nav {
@@ -165,5 +190,6 @@ const current = Astro.url.pathname
     .ss-header-inner { padding: 18px calc(var(--page-gutter) * 0.25); }
     .ss-logo { font-size: 18px; }
     .ss-logo-img { height: 36px; max-width: 150px; margin-block: -9px; }
+    .ss-logo--both .ss-logo-img { max-width: 72px; }
   }
 </style>

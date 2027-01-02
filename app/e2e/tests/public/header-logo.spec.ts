@@ -4,19 +4,20 @@ import { anonymousVisitor } from '../../fixtures/visitor'
 import { failOnPageError } from '../../fixtures/page-errors'
 
 /**
- * The band's logo in the public header, both halves: the switch on Band
- * Profile → Logo (band_profiles.show_header_logo) and what the site bakes.
+ * The band's logo and name in the public header, both halves: the switches on
+ * Band Profile → Logo (band_profiles.show_header_logo / show_header_name) and
+ * what the site bakes.
  *
  * Writes the shared band_profiles row and uploads a logo of its own, which it
  * pins as the website logo — so a single-file project (header-logo in
- * playwright.config.ts). afterAll puts the switch and the pin back, deletes the
+ * playwright.config.ts). afterAll puts the switches and the pin back, deletes the
  * logo and rebuilds, so the served header ends as it started.
  */
 const WEB = process.env.E2E_WEB_URL ?? 'http://localhost:4322'
 
 test.use({ storageState: anonymousVisitor() })
 
-interface Profile { name: string; show_header_logo: boolean; website_logo_id: number | null }
+interface Profile { name: string; show_header_logo: boolean; show_header_name: boolean; website_logo_id: number | null }
 
 async function readProfile(request: APIRequestContext): Promise<Profile> {
   const res = await request.get('/api/band-profile')
@@ -49,12 +50,12 @@ test.describe.serial('Public header logo', () => {
     })
     if (!res.ok()) throw new Error(`Uploading the logo failed: ${res.status()} ${await res.text()}`)
     logo = (await res.json()).data
-    await saveProfile(request, { show_header_logo: false, website_logo_id: logo!.id })
+    await saveProfile(request, { show_header_logo: false, show_header_name: true, website_logo_id: logo!.id })
   })
 
   test.afterAll(async ({ request }) => {
     const failed = await attemptEach([
-      () => saveProfile(request, { show_header_logo: original.show_header_logo, website_logo_id: original.website_logo_id }),
+      () => saveProfile(request, { show_header_logo: original.show_header_logo, show_header_name: original.show_header_name, website_logo_id: original.website_logo_id }),
       async () => {
         if (!logo) return
         const res = await request.delete(`/api/band-profile/logos/${logo.id}`, { headers: adminHeaders() })
@@ -73,7 +74,7 @@ test.describe.serial('Public header logo', () => {
     heightWithName = await headerHeight(page)
   })
 
-  test('the admin switch puts the logo in the header', async ({ browser, baseURL, request, page }) => {
+  test('the admin switch puts the logo in the header, beside the name', async ({ browser, baseURL, request, page }) => {
     const adminCtx = await browser.newContext({ storageState: 'e2e/.auth/admin.json', baseURL })
     try {
       const admin = await adminCtx.newPage()
@@ -88,9 +89,14 @@ test.describe.serial('Public header logo', () => {
       const toggle = admin.getByTestId('header-logo-switch')
       await expect(toggle).not.toBeChecked()
       await toggle.click()
-      await expect(admin.locator('[data-sonner-toast]').last()).toContainText('The logo will show')
+      await expect(admin.locator('[data-sonner-toast]').last()).toContainText('Website header saved')
       await expect(toggle).toBeChecked()
-      await expect(admin.getByTestId('header-logo-missing')).toHaveCount(0)
+      // The card names the logo the site will use: the pin, not the default.
+      await expect(admin.getByTestId('header-logo-current')).toContainText('“E2E header logo”, chosen as “Website logo”')
+      await expect(admin.getByTestId('header-logo-current').locator('img')).toHaveAttribute('src', logo!.url)
+
+      const nameSwitch = admin.getByTestId('header-name-switch')
+      await expect(nameSwitch).toBeChecked()
 
       await admin.getByRole('tab', { name: 'Bio' }).click()
       await expect(name).toHaveValue(`${original.name} unsaved`)
@@ -102,16 +108,56 @@ test.describe.serial('Public header logo', () => {
     await rebuildAndWait(request, Date.now())
     for (const path of ['/en/', '/pl/']) {
       await page.goto(`${WEB}${path}`)
-      // Named by its alt text, so the home link reads the same as before.
+      // Named after the band once, so the home link reads the same as before.
       const link = page.locator('.ss-header').getByRole('link', { name: original.name, exact: true })
       await expect(link).toHaveAttribute('href', path.replace(/\/$/, ''))
       await expect(link.locator('img')).toHaveAttribute('src', logo!.url)
-      await expect(link).toHaveText('')
+      await expect(link.locator('.ss-logo-name')).toBeVisible()
     }
     expect(await headerHeight(page)).toBe(heightWithName)
+
+    // A long name beside a wide logo gives way; the page never scrolls sideways.
+    await page.locator('a.ss-logo').evaluate((a) => {
+      a.querySelector<HTMLElement>('.ss-logo-name')!.textContent = 'A Very Long Band Name That Cannot Fit Beside A Logo In Any Menu Bar'
+      a.querySelector<HTMLElement>('img')!.style.width = '100px'
+    })
+    for (const width of [320, 390, 1261, 1280]) {
+      await page.setViewportSize({ width, height: 700 })
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `at ${width}px`).toBeLessThanOrEqual(width)
+    }
+    await page.reload()
+
+    // Where the full menu barely fits, the name leaves the screen, not the link.
+    await page.setViewportSize({ width: 1100, height: 700 })
+    const link = page.locator('.ss-header').getByRole('link', { name: original.name, exact: true })
+    await expect(link).toBeVisible()
+    expect((await link.locator('.ss-logo-name').boundingBox())!.width).toBeLessThanOrEqual(1)
   })
 
-  test('switching it off again brings the name back', async ({ browser, baseURL, request, page }) => {
+  test('with the name switched off, the logo stands alone', async ({ browser, baseURL, request, page }) => {
+    const adminCtx = await browser.newContext({ storageState: 'e2e/.auth/admin.json', baseURL })
+    try {
+      const admin = await adminCtx.newPage()
+      await admin.goto('/admin/band-profile')
+      await admin.getByRole('tab', { name: 'Logo' }).click()
+      const toggle = admin.getByTestId('header-name-switch')
+      await expect(toggle).toBeChecked()
+      await toggle.click()
+      await expect(admin.locator('[data-sonner-toast]').last()).toContainText('Website header saved')
+      await expect(toggle).not.toBeChecked()
+    } finally {
+      await adminCtx.close()
+    }
+
+    await rebuildAndWait(request, Date.now())
+    await page.goto(`${WEB}/en/`)
+    const link = page.locator('.ss-header').getByRole('link', { name: original.name, exact: true })
+    await expect(link.locator('img')).toHaveAttribute('src', logo!.url)
+    await expect(link).toHaveText('')
+  })
+
+  // The name is still switched off here: with no logo it shows regardless.
+  test('switching the logo off brings the name back', async ({ browser, baseURL, request, page }) => {
     const adminCtx = await browser.newContext({ storageState: 'e2e/.auth/admin.json', baseURL })
     try {
       const admin = await adminCtx.newPage()
@@ -120,7 +166,8 @@ test.describe.serial('Public header logo', () => {
       const toggle = admin.getByTestId('header-logo-switch')
       await expect(toggle).toBeChecked()
       await toggle.click()
-      await expect(admin.locator('[data-sonner-toast]').last()).toContainText('will show the band name')
+      await expect(admin.locator('[data-sonner-toast]').last()).toContainText('Website header saved')
+      await expect(admin.getByTestId('header-name-kept')).toBeVisible()
     } finally {
       await adminCtx.close()
     }

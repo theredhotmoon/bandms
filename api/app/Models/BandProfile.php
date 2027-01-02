@@ -25,7 +25,7 @@ class BandProfile extends Model
         'stat_youtube_subscribers', 'stat_facebook_followers',
         'facebook_likes', 'facebook_likes_synced_at',
         'epk_release_id', 'epk_album_id', 'epk_tech_rider_id',
-        'epk_logo_id', 'tech_rider_logo_id', 'website_logo_id', 'show_header_logo',
+        'epk_logo_id', 'tech_rider_logo_id', 'website_logo_id', 'show_header_logo', 'show_header_name',
         'shop_currencies',
     ];
 
@@ -34,6 +34,7 @@ class BandProfile extends Model
         'facebook_likes_synced_at' => 'datetime',
         'shop_currencies'          => 'array',
         'show_header_logo'         => 'boolean',
+        'show_header_name'         => 'boolean',
     ];
 
     /**

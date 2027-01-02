@@ -62,6 +62,7 @@ class BandProfileResource extends JsonResource
             'tech_rider_logo_id'      => $this->tech_rider_logo_id,
             'website_logo_id'         => $this->website_logo_id,
             'show_header_logo'        => (bool) $this->show_header_logo,
+            'show_header_name'        => (bool) $this->show_header_name,
             'logos'                   => $this->whenLoaded('logos', fn () =>
                 BandLogoResource::collection(
                     $this->logos->filter(fn ($l) => !$l->is_deprecated)
